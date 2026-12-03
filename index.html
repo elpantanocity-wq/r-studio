@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v219</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v220</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -1149,7 +1149,17 @@ function fitPage(i) {
 }
 function zoomAt(f2, sx, sy) {
   const nz = Math.max(.05, Math.min(16, S.zoom * f2)); const k = nz / S.zoom;
-  S.ox = sx - (sx - S.ox) * k; S.oy = sy - (sy - S.oy) * k; S.zoom = nz; render();
+  S.ox = sx - (sx - S.ox) * k; S.oy = sy - (sy - S.oy) * k; S.zoom = nz; renderView();
+}
+/* v220 · zoom y desplazamiento rápidos: mientras haces zoom o mueves la vista solo cambia la escala/posición del dibujo (y las guías,
+   reglas y selección); el dibujo completo (lo que entra en pantalla, etiquetas, sombras) se rehace como mucho cada 250 ms y al parar.
+   Antes cada paso de la rueda regeneraba todo el documento (~80–120 ms con el menú: el zoom iba a saltos). */
+let rvRaf = 0, rvThr = 0, rvEnd = 0;
+function renderView() {
+  if (raf || !RC.on || !(S.mode === 'maqueta' || S.mode === 'vector') || S.editing) { render(); return; }
+  if (!rvRaf) rvRaf = requestAnimationFrame(() => { rvRaf = 0; if (raf) return; const tf = `translate(${S.ox} ${S.oy}) scale(${S.zoom})`; if (world.getAttribute('transform') !== tf) world.setAttribute('transform', tf); renderOverlay(); updStatus(); });
+  if (!rvThr) rvThr = setTimeout(() => { rvThr = 0; render(); }, 250);
+  clearTimeout(rvEnd); rvEnd = setTimeout(render, 140);
 }
 let raf = 0;
 function render() { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; renderNow(); }); }
@@ -1162,14 +1172,14 @@ function pgLabelFit(name, dims, wpx, fs) { /* que la etiqueta no pise a la de la
   const cap = Math.floor((wpx - 4) / (0.62 * (fs || 12))), full = name + ' · ' + dims; if (full.length <= cap) return full; if (dims.length + 5 <= cap) return name.slice(0, Math.max(1, cap - dims.length - 4)) + '… · ' + dims; if (name.length <= cap) return name; return cap >= 4 ? name.slice(0, cap - 1) + '…' : '';
 }
 function renderContent2() {
-  const defs = [], z = S.zoom; let pg = '', pgSpine = '';
+  const defs = [], z = S.zoom; let pg = '', pgSpine = '', pgSh = '', pgLb = ''; /* v220: lo que depende del zoom (sombras, etiquetas) va aparte: al hacer zoom ya no se rehacen las páginas con su maestra */
   const VW = cv.clientWidth || 1200, VH = cv.clientHeight || 800, M = 240 / z, vx0 = -S.ox / z - M, vy0 = -S.oy / z - M, vx1 = (VW - S.ox) / z + M, vy1 = (VH - S.oy) / z + M;
   const vis = r => !(r.x > vx1 || r.y > vy1 || r.x + r.w < vx0 || r.y + r.h < vy0);
   defs.push('<filter id="pgsh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#000" flood-opacity=".28"/></filter>');
   S.pages.forEach((p, i) => {
     { /* sombra barata (rectángulos apilados): el filtro feDropShadow repintaba la página entera con desenfoque en cada fotograma */
       const u = 1 / z, sd = fcSide(p), mt = sd ? fcMate(p) : null, sw = sd === 'L' && mt ? p.w + mt.w : p.w, sh = sd === 'L' && mt ? Math.max(p.h, mt.h) : p.h; /* v146: un pliego lleva una sola sombra (la de la derecha taparía el borde de la izquierda) */
-      if (!(sd === 'R' && mt)) pg += [[8, .05], [5, .06], [3, .07], [1.5, .08]].map(([g, o]) => `<rect x="${p.x - g * u}" y="${p.y + (3 - g * .4) * u}" width="${sw + 2 * g * u}" height="${sh + 2 * g * u}" rx="${g * u}" fill="#000" fill-opacity="${o}" pointer-events="none"/>`).join('');
+      if (!(sd === 'R' && mt)) pgSh += [[8, .05], [5, .06], [3, .07], [1.5, .08]].map(([g, o]) => `<rect x="${p.x - g * u}" y="${p.y + (3 - g * .4) * u}" width="${sw + 2 * g * u}" height="${sh + 2 * g * u}" rx="${g * u}" fill="#000" fill-opacity="${o}" pointer-events="none"/>`).join('');
       if (sd === 'R' && mt) pgSpine += `<line x1="${p.x}" y1="${Math.min(p.y, mt.y)}" x2="${p.x}" y2="${Math.max(p.y + p.h, mt.y + mt.h)}" stroke="#000" stroke-opacity=".22" stroke-width="1" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
     }
     pg += `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="${p.bg}"/>`;
@@ -1180,11 +1190,11 @@ function renderContent2() {
     }
     const fsS = Math.max(8, Math.min(13, p.w * z * 0.035)), en = !!(window.__i18n && window.__i18n.lang === 'en'), nmL = pageLabel(p), dmL = typeof pageDimsLabel === 'function' ? pageDimsLabel(p) : p.w + '×' + p.h, /* el lienzo no pasa por el traductor: la etiqueta se traduce aquí (los nombres que puso el usuario se respetan) */
       lbl = p.w * z < 48 ? '' : pgLabelFit((p.master ? (en ? 'Master · ' : 'Maestra · ') : '') + (en ? nmL.replace(/^Página (\d+)$/, 'Page $1').replace(/^Maestra$/, 'Master') : nmL), en ? dmL.replace(/ ppp$/, ' dpi') : dmL, p.w * z, fsS);
-    if (lbl) pg += `<text x="${p.x}" y="${p.y - 8 / z}" font-size="${fsS / z}" font-family="IBM Plex Mono, monospace" fill="${i === S.pg ? 'var(--accent)' : 'var(--ink-2)'}" pointer-events="none">${esc(lbl)}</text>`;
+    if (lbl) pgLb += `<text x="${p.x}" y="${p.y - 8 / z}" font-size="${fsS / z}" font-family="IBM Plex Mono, monospace" fill="${i === S.pg ? 'var(--accent)' : 'var(--ink-2)'}" pointer-events="none">${esc(lbl)}</text>`;
   });
   const parts = S.objs.map(o => { let r = null; try { r = bb(o); } catch (e) { } return r && !vis(r) && !S.sel.includes(o.id) && o.type !== 'group' ? '' : objSvg(o, defs, false); });
   { const tf = `translate(${S.ox} ${S.oy}) scale(${z})`; if (world.getAttribute('transform') !== tf) world.setAttribute('transform', tf); } /* v156: solo si cambia: ponerla igual hacía medir de nuevo todo el dibujo */
-  rcPatch(defs, pg + pgSpine, parts, S.objs);
+  rcPatch(defs, pg, parts, S.objs, pgSh, pgSpine + pgLb);
 }
 /* ---------- dibujo incremental: solo se rehace en pantalla lo que cambió (antes cada movimiento del ratón
    recreaba todo el documento: fotos, textos y páginas). Cada objeto sigue siendo hijo directo de #content. ---------- */
@@ -1193,10 +1203,11 @@ function rcNodes(s) { const t = RC.tmp || (RC.tmp = document.createElementNS(NS,
 /* v156: lo que ya no está se quita antes de comparar; si no, al cambiar un elemento del medio se movían uno a uno todos los que venían detrás (en cada fotograma de un arrastre) */
 function rcSync(parent, nodes) { const keep = new Set(nodes); let cur = parent.firstChild; const skip = () => { while (cur && !keep.has(cur)) { const nx = cur.nextSibling; parent.removeChild(cur); cur = nx; } }; skip(); for (const n of nodes) { if (n === cur) { cur = cur.nextSibling; skip(); continue; } parent.insertBefore(n, cur); } while (cur) { const nx = cur.nextSibling; parent.removeChild(cur); cur = nx; } }
 function rcReset() { RC.on = false; }
-function rcPatch(defs, pg, parts, objs) {
+function rcPatch(defs, pg, parts, objs, sh, lb) {
   if (!RC.on || !RC.c || RC.c.parentNode !== world) {
-    world.innerHTML = '<defs></defs><g id="rc-pages"></g><g id="content"></g>'; [RC.d, RC.p, RC.c] = world.children; RC.defs = new Map(); RC.objs = new Map(); RC.pg = null; RC.on = true;
+    world.innerHTML = '<defs></defs><g id="rc-sh"></g><g id="rc-pages"></g><g id="rc-lb"></g><g id="content"></g>'; [RC.d, RC.s, RC.p, RC.l, RC.c] = world.children; RC.defs = new Map(); RC.objs = new Map(); RC.pg = null; RC.sh = null; RC.lb = null; RC.on = true;
   }
+  if ((sh || '') !== RC.sh) { RC.s.innerHTML = sh || ''; RC.sh = sh || ''; } if ((lb || '') !== RC.lb) { RC.l.innerHTML = lb || ''; RC.lb = lb || ''; }
   const dm = new Map(), dn = [];
   for (const s of defs) { if (dm.has(s)) continue; const n = RC.defs.get(s) || rcNodes(s); dm.set(s, n); dn.push(...n); }
   RC.defs = dm; rcSync(RC.d, dn);
@@ -2950,7 +2961,7 @@ cv.addEventListener('pointermove', e => {
     if (!d.g) { if (Math.hypot(sx - (d.sx0 = d.sx0 == null ? sx : d.sx0), sy - (d.sy0 = d.sy0 == null ? sy : d.sy0)) < 3 || d.out) return; const pg = S.pages.find(p => w.x >= p.x && w.x <= p.x + p.w && w.y >= p.y && w.y <= p.y + p.h) || S.pages[Math.max(0, S.pg)]; d.pg = pg; d.g = { a: d.a, p: 0 }; (pg.gd = pg.gd || []).push(d.g); }
     d.g.p = Math.round((d.a === 'v' ? w.x - d.pg.x : w.y - d.pg.y) * 10) / 10; $('#st-pos').textContent = `guía ${d.a === 'v' ? 'x' : 'y'} ${d.g.p}`; render(); return;
   }
-  if (d.k === 'pan') { S.ox = d.ox + e.clientX - d.sx; S.oy = d.oy + e.clientY - d.sy; render(); return; }
+  if (d.k === 'pan') { S.ox = d.ox + e.clientX - d.sx; S.oy = d.oy + e.clientY - d.sy; renderView(); return; }
   if (d.k === 'move') {
     if (!d.moved) { const dd = Math.hypot(sx - d.sx, sy - d.sy), dt = performance.now() - (d.t0 || 0); if (dd < 3 || (dd < 7 && dt < 180)) return; } d.moved = true; /* v177: 3 px; v208: en los primeros 180 ms hacen falta 7 px (el temblor de un clic ya no mueve) */
     if (e.altKey && !d.copied) { /* v114: Alt/Option + arrastrar = copia (como Affinity): el original se queda y se mueve la copia */
@@ -3102,7 +3113,7 @@ cv.addEventListener('dblclick', e => {
 cv.addEventListener('wheel', e => {
   e.preventDefault(); const r = cv.getBoundingClientRect();
   if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0025)), e.clientX - r.left, e.clientY - r.top);
-  else { S.ox -= e.shiftKey ? e.deltaY : e.deltaX; S.oy -= e.shiftKey ? 0 : e.deltaY; render(); }
+  else { S.ox -= e.shiftKey ? e.deltaY : e.deltaX; S.oy -= e.shiftKey ? 0 : e.deltaY; renderView(); }
 }, { passive: false });
 cv.addEventListener('wheel', () => { if (S.editing && S.tedPlace) S.tedPlace(); }, { passive: true });
 { const ted = document.getElementById('ted'); if (ted) ted.addEventListener('wheel', e => { /* también se mueve/zoom del escritorio con dos dedos mientras se edita texto */
@@ -10866,7 +10877,7 @@ function setPreview(on) {
   if (typeof closeRulerMenu === 'function') closeRulerMenu();
   render(); toast(S.preview ? 'Vista previa: sin reglas, guías, cuadrícula ni etiquetas; lo que elijas sigue mostrando su recuadro (Ctrl+Mayús+P para salir)' : 'Vista previa desactivada');
 }
-(() => { const st = document.createElement('style'); st.textContent = 'body.pv #world > text,body.pv #rc-pages > text{display:none} body.pv #selbar, body.pv .locbar, body.pv #ted{outline:none} body.pv #selbar, body.pv .locbar{display:none!important}'; document.head.appendChild(st); })();
+(() => { const st = document.createElement('style'); st.textContent = 'body.pv #world > text,body.pv #rc-pages > text,body.pv #rc-lb > text{display:none} body.pv #selbar, body.pv .locbar, body.pv #ted{outline:none} body.pv #selbar, body.pv .locbar{display:none!important}'; document.head.appendChild(st); })();
 $('#c-prev').onchange = e => setPreview(e.target.checked);
 FNM.preview = () => setPreview();
 window.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'P' || e.key === 'p')) { e.preventDefault(); setPreview(); } }, true);
@@ -21345,7 +21356,7 @@ window.__fz = { down: () => FZ_DOWN };
     const [p, q] = pts(), c = mid(p, q), r = cv.getBoundingClientRect(), nz = Math.max(.05, Math.min(16, G.z0 * dist(p, q) / G.d0));
     if (Math.abs(nz / G.z0 - 1) > .03 || Math.hypot(c.x - G.c0.x, c.y - G.c0.y) > 6) moved2 = true;
     const wx = (G.c0.x - r.left - G.ox0) / G.z0, wy = (G.c0.y - r.top - G.oy0) / G.z0; /* el punto que estaba bajo los dedos sigue bajo los dedos */
-    S.zoom = nz; S.ox = c.x - r.left - wx * nz; S.oy = c.y - r.top - wy * nz; render();
+    S.zoom = nz; S.ox = c.x - r.left - wx * nz; S.oy = c.y - r.top - wy * nz; renderView();
   }, true);
   const up = e => {
     if (syn || e.pointerType !== 'touch') return; if (!T.has(e.pointerId)) return; T.delete(e.pointerId); clearLP();
@@ -22309,6 +22320,12 @@ window.__regresion = async function () {
           const x = document.querySelector('#opts button[data-tfb="off"]'); if (x) { x.click(); await wait(100); quitado = !('tfb' in t); } }
         S.objs = S.objs.filter(o => o !== t); S.sel = []; buildPanel(); render();
         chk('Fondo del recuadro de texto: cuadro «Fondo» en la barra, se dibuja detrás de las letras (SVG y PDF) y ✕ lo quita', !!inp && sinCambio && puesto && svgOk && pdfOk && quitado, JSON.stringify({ inp: !!inp, sinCambio, puesto, svgOk, pdfOk, quitado })); }
+      { /* v220 · zoom rápido: la rueda solo cambia la escala; las páginas (con su maestra) no se rehacen al hacer zoom */
+        const mb = S.mode; setMode('maqueta'); renderNow(); const z0 = S.zoom, ox0 = S.ox, oy0 = S.oy, pgEl = document.getElementById('rc-pages'), first = pgEl && pgEl.firstElementChild;
+        zoomAt(1.25, 300, 300); await new Promise(r => requestAnimationFrame(() => r())); await wait(20); const tf = document.getElementById('world').getAttribute('transform'), rapido = tf.includes('scale(' + S.zoom + ')');
+        await wait(400); const igual = document.getElementById('rc-pages') === pgEl && (!first || pgEl.firstElementChild === first);
+        S.zoom = z0; S.ox = ox0; S.oy = oy0; setMode(mb); renderNow();
+        chk('Zoom rápido: la rueda cambia solo la escala y no rehace las páginas ni su maestra', rapido && igual, JSON.stringify({ rapido, igual, tf })); }
       { /* v217 · Capas se pega en columna a un lado; barra de iconos con secciones sueltas */
         const mb = S.mode, tb = S.tab, f0 = localStorage.getItem('pliego-float'), d0 = localStorage.getItem('pliego-fdock'), i0 = localStorage.getItem('pliego.iconbar'); setMode('maqueta'); S.tab = 'text'; buildTabs(); buildPanel(); await wait(40);
         const r0 = mkRect(10, 10, 40, 40, { fill: '#cc3333' }); S.objs.push(r0); S.sel = [r0.id]; buildPanel(); await wait(40);
