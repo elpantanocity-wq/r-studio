@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v217</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v219</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -670,6 +670,21 @@ function masterItems(p) {
   });
 }
 const pageItems = i => masterItems(S.pages[i]).concat(S.objs);
+/* v219 · rapidez: en pantalla (dibujo, miniaturas de Páginas, Navegador) las copias de la maestra se guardan y solo se rehacen cuando
+   cambia el documento (cada paso del historial), se edita, se arrastra o carga una fuente. Antes se copiaba TODA la maestra (fotos incluidas)
+   en cada redibujo y para cada página que la usa: la mitad del tiempo de dibujo del menú. Las exportaciones siguen usando masterItems (al momento). */
+const MI_C = new Map(); let MI_K = null, MI_O = null;
+const miDirty = () => { MI_C.clear(); MI_K = null; };
+/* solo se rehace en cada movimiento si lo que arrastras o escribes está en una maestra (si no, la maestra no cambia) */
+const miOnMaster = id => { const o = id && top(id); if (!o) return false; const pi = pageOf(o); return pi >= 0 && !!S.pages[pi].master; };
+const miLive = () => (S.drag && (S.sel || []).some(miOnMaster)) || (S.editing && miOnMaster(S.editing));
+function masterItemsC(p) {
+  const hk = H.a[H.i]; if (!p || hk == null || miLive()) return masterItems(p);
+  if (MI_K !== hk || MI_O !== S.objs) { MI_C.clear(); MI_K = hk; MI_O = S.objs; }
+  const k = [p.id, p.x, p.y, p.mid || '', typeof fcSide === 'function' ? fcSide(p) : '', pageNumber(p), regPages().length].join('|');
+  let r = MI_C.get(k); if (!r) { r = masterItems(p); MI_C.set(k, r); } return r;
+}
+const pageItemsC = i => masterItemsC(S.pages[i]).concat(S.objs);
 
 /* ---------- history + persistence ---------- */
 const H = { a: [], i: -1 };
@@ -690,6 +705,10 @@ function commit() {
   H.a.length = H.i + 1; H.l = H.l || []; H.l.length = H.i + 1; H.a.push(j); H.l.push(S.lastLabel || (typeof toolLabel === 'function' ? toolLabel() : 'Cambio')); S.lastLabel = null; if (H.a.length > 120) { H.a.shift(); H.l.shift(); } H.i = H.a.length - 1; pruneRefs();
   updUndo(); persist();
 }
+/* v219: la versión completa (con fotos) del último paso del historial se calcula una sola vez para todo lo que guarda en segundo plano
+   (copia automática, registro de vínculos, copias de seguridad); antes se hacía 3 veces tras cada cambio (~150 ms cada una en el menú) */
+const SNF = { k: null, o: null, p: null, v: null };
+function snapFullC() { const k = H.a[H.i]; if (k != null && SNF.k === k && SNF.o === S.objs && SNF.p === S.pages) return SNF.v; const v = snapshot(true); SNF.k = k; SNF.o = S.objs; SNF.p = S.pages; SNF.v = v; return v; }
 function loadJSON(j, keepSel) {
   const d = typeof j === 'string' ? JSON.parse(j) : j;
   S.pages = d.pages; S.objs = d.objs; expandRefs(S.objs); restoreSel(d.sel); S.styles = d.styles || defaultStyles(); S.presets = d.presets || {}; S.chst = d.chst || {}; S.symbols = d.symbols || {}; Object.values(S.symbols).forEach(m => { if (m && m.obj) expandRefs([m.obj]); }); S.gsw = d.gsw || []; S.pals = Array.isArray(d.pals) ? d.pals : []; S.swatches = d.swatches && d.swatches.length ? d.swatches : PALETTE.slice(); _id = Math.max(_id, maxId(d) + 1);
@@ -1154,7 +1173,7 @@ function renderContent2() {
       if (sd === 'R' && mt) pgSpine += `<line x1="${p.x}" y1="${Math.min(p.y, mt.y)}" x2="${p.x}" y2="${Math.max(p.y + p.h, mt.y + mt.h)}" stroke="#000" stroke-opacity=".22" stroke-width="1" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
     }
     pg += `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="${p.bg}"/>`;
-    const pvis = vis({ x: p.x, y: p.y - 30 / z, w: p.w, h: p.h + 30 / z}); const mg = pvis ? masterItems(p) : []; if (mg.length) pg += '<g pointer-events="none">' + mg.map(o => objSvg(o, defs, true)).join('') + '</g>';
+    const pvis = vis({ x: p.x, y: p.y - 30 / z, w: p.w, h: p.h + 30 / z}); const mg = pvis ? masterItemsC(p) : []; if (mg.length) pg += '<g pointer-events="none">' + mg.map(o => objSvg(o, defs, true)).join('') + '</g>';
     if (S.grid) {
       defs.push(`<pattern id="grid${i}" x="${p.x}" y="${p.y}" width="${S.gs}" height="${S.gs}" patternUnits="userSpaceOnUse"><path d="M${S.gs} 0H0V${S.gs}" fill="none" stroke="#7a8696" stroke-opacity=".35" stroke-width="1" vector-effect="non-scaling-stroke"/></pattern>`);
       pg += `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="url(#grid${i})" pointer-events="none"/>`;
@@ -2799,14 +2818,17 @@ let saveWarned = false, lastSaveOk = true;
 /* v156: preparar y escribir el documento (varios MB con fotos) bloqueaba la app 30–60 ms a los 0,5 s de cada cambio:
    ahora espera a que dejes de trabajar (1,2 s y un momento libre del navegador). Al cerrar o recargar se guarda en el acto. */
 let persistDue = false;
-function persistSync() { if (!persistDue) return; persistDue = false; clearTimeout(pt); try { const j = snapshot(true), t = Date.now(); localStorage.setItem('pliego.doc.v1', j); localStorage.setItem('pliego.doc.ts', String(t)); IDB.put('current', { t, j }).catch(() => { }); } catch (e) { } }
+/* v219: un documento grande (fotos: decenas de MB) ya no se escribe en localStorage (síncrono: congelaba la ventana ~0,2–0,5 s tras cada
+   cambio); va solo a IndexedDB, que no bloquea. Al arrancar se lee de IndexedDB como siempre que localStorage no lo tiene. */
+const LS_MAX = 3e6;
+function lsDoc(j, t) { if (j.length > LS_MAX) { try { localStorage.removeItem('pliego.doc.v1'); localStorage.removeItem('pliego.doc.ts'); } catch (e) { } return false; } localStorage.setItem('pliego.doc.v1', j); localStorage.setItem('pliego.doc.ts', String(t)); return true; }
+function persistSync() { if (!persistDue) return; persistDue = false; clearTimeout(pt); try { const j = snapshot(true), t = Date.now(); try { lsDoc(j, t); } catch (e) { } IDB.put('current', { t, j }).catch(() => { }); } catch (e) { } }
 window.addEventListener('pagehide', persistSync); window.addEventListener('beforeunload', persistSync);
 function persist() {
   persistDue = true; clearTimeout(pt); pt = setTimeout(() => { const go = async () => {
     if (!persistDue) return; persistDue = false;
-    const j = snapshot(true), t = Date.now(); let ls = false, idb = false;
-    try { localStorage.setItem('pliego.doc.v1', j); ls = true; } catch (e) { try { localStorage.removeItem('pliego.doc.v1'); } catch (e2) { } }
-    try { localStorage.setItem('pliego.doc.ts', String(t)); } catch (e) { }
+    const j = snapFullC(), t = Date.now(); let ls = false, idb = false;
+    try { ls = lsDoc(j, t); } catch (e) { try { localStorage.removeItem('pliego.doc.v1'); } catch (e2) { } }
     try { await IDB.put('current', { t, j }); idb = true; } catch (e) { }
     lastSaveOk = ls || idb; if (!lastSaveOk && !saveWarned) { saveWarned = true; toast('No se puede guardar automáticamente en este navegador: exporta el proyecto (.json) para no perder el trabajo'); } if (lastSaveOk) saveWarned = false;
     window.__lastSave = { ls, idb, t };
@@ -3499,11 +3521,18 @@ $('#tabbody').addEventListener('drop', e => {
 
 /* ---------- pages ---------- */
 S.shut = new Set();
+/* v219: miniatura de cada página guardada hasta que cambia el documento (Páginas se redibujaba entera en cada clic: ~300 ms en el menú) */
+const PGT_C = new Map(); let PGT_K = null;
+function pgThumb(p, i) {
+  const hk = H.a[H.i], live = hk == null || miLive(); if (live) return svgDoc(p, pageItemsC(i), { thumb: true, idp: 't' + i });
+  if (PGT_K !== hk) { PGT_C.clear(); PGT_K = hk; }
+  const k = [i, p.id, p.x, p.y, p.w, p.h, p.bg, p.mid || ''].join('|'); let v = PGT_C.get(k); if (v == null) { v = svgDoc(p, pageItemsC(i), { thumb: true, idp: 't' + i }); PGT_C.set(k, v); } return v;
+}
 function pagesPanel(body) {
   const cur = S.pages[S.pg], idx = S.pages.map((p, i) => [p, i]), regs = idx.filter(([p]) => !p.master), mas = idx.filter(([p]) => p.master);
   const open = id => !S.shut.has(id);
   const head = (id, t, btns) => `<div class="shead"><button class="ib chev" data-a="sh-tog" data-id="${id}" aria-label="Abrir o cerrar">${open(id) ? '▾' : '▸'}</button><span>${t}</span><span style="flex:1"></span>${btns}</div>`;
-  const th = ([p, i]) => `<div class="pgt ${i === S.pg ? 'cur' : ''}" draggable="${p.master ? 'false' : 'true'}" data-pi="${i}" data-i="${i}" data-a="pg-go"><div class="pgthumb">${svgDoc(p, pageItems(i), { thumb: true, idp: 't' + i })}</div><div class="pgl">${esc(pageLabel(p))}</div></div>`;
+  const th = ([p, i]) => `<div class="pgt ${i === S.pg ? 'cur' : ''}" draggable="${p.master ? 'false' : 'true'}" data-pi="${i}" data-i="${i}" data-a="pg-go"><div class="pgthumb">${pgThumb(p, i)}</div><div class="pgl">${esc(pageLabel(p))}</div></div>`;
   const presetNames = Object.keys(PRESETS), curPreset = presetNames.find(n => PRESETS[n] && PRESETS[n][0] === cur.w && PRESETS[n][1] === cur.h) || 'Personalizado';
   body.innerHTML =
     `<div class="sec">${head('masters', 'Páginas maestras', `${ib('ms-add', 'Nueva maestra', '+')}${ib('ms-dup', 'Duplicar maestra seleccionada', '⧉')}${ib('ms-two', 'Maestra de dos páginas: añadir su página izquierda', '◨')}${ib('ms-apply', 'Aplicar maestra a páginas…', '⇉')}${ib('ms-del', 'Borrar maestra seleccionada', '✕')}`)}${open('masters') ? ((mas.length ? '<div class="msrow">' + mas.map(th).join('') + '</div>' : '') || '<p class="hint">Una maestra repite objetos (encabezado, pie, número de página) en las páginas que la usan. Escribe {n} en un texto para el número de página y {N} para el total.</p>') : ''}</div>` +
@@ -3621,7 +3650,7 @@ function pdfSheets(regs) { const on = (window.__pdfPrint || {}).spreads && fcMod
 function pdfSheetBox(sheet) { const ps = sheet.map(q => q[0]), x = Math.min(...ps.map(p => p.x)), y = Math.min(...ps.map(p => p.y)); return Object.assign({}, ps[0], { x, y, w: Math.max(...ps.map(p => p.x + p.w)) - x, h: Math.max(...ps.map(p => p.y + p.h)) - y, dpi: pgDpi(ps[0]) }); }
 async function buildPDF(k) {
   const pages = [];
-  for (const sheet of pdfSheets(S.pages.map((p, i) => [p, i]).filter(([p]) => !p.master))) {
+  for (const sheet of pdfSheets(S.pages.map((p, i) => [p, i]).filter(([p]) => !p.master && (!window.PDF_ONLY || PDF_ONLY.has(p.id))))) {
     const box = sheet.length > 1 ? pdfSheetBox(sheet) : sheet[0][0]; let cvn = await renderPageCanvas(sheet[0][1], k);
     if (sheet.length > 1) { const u = document.createElement('canvas'), x = u.getContext('2d'), at = (c2, q) => x.drawImage(c2, Math.round((q.x - box.x) * k), Math.round((q.y - box.y) * k)); u.width = Math.round(box.w * k); u.height = Math.round(box.h * k); x.fillStyle = '#fff'; x.fillRect(0, 0, u.width, u.height); at(cvn, sheet[0][0]); for (const [q, qi] of sheet.slice(1)) at(await renderPageCanvas(qi, k), q); cvn = u; }
     const blob = await new Promise(r => cvn.toBlob(r, 'image/jpeg', .92)); if (!blob) throw new Error('jpeg');
@@ -3644,7 +3673,7 @@ async function buildPDF(k) {
   return new Blob(parts, { type: 'application/pdf' });
 }
 async function exportPDF() {
-  try { toast('Generando PDF…'); const blob = await buildPDF(3); saveFile((regPages().length > 1 ? 'documento' : slug()) + '.pdf', blob); }
+  try { toast('Generando PDF…'); const blob = await buildPDF(window.PDF_IMG_K || 3); saveFile((regPages().length > 1 ? 'documento' : slug()) + '.pdf', blob); }
   catch (e) { console.error(e); toast('No se pudo generar el PDF'); }
 }
 function addImageHref(href, name) {
@@ -3732,7 +3761,7 @@ function waText(t) { return String(t).replace(/[^\x20-\x7E\xA0-\xFF]/g, c => ({ 
 async function rasterBytes(cnv) { const d = cnv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, cnv.width, cnv.height).data, n = cnv.width * cnv.height, rgb = new Uint8Array(n * 3), al = new Uint8Array(n); let tr = false; for (let i = 0; i < n; i++) { rgb[i * 3] = d[i * 4]; rgb[i * 3 + 1] = d[i * 4 + 1]; rgb[i * 3 + 2] = d[i * 4 + 2]; al[i] = d[i * 4 + 3]; if (al[i] < 255) tr = true; } return { rgb, al, tr }; }
 async function buildVectorPDF() {
   await adjReady();
-  const W = new PDFW(), regs = S.pages.map((p, i) => [p, i]).filter(([p]) => !p.master), pagesId = W.reserve(), kids = [], fontId = W.add('/Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding');
+  const W = new PDFW(), regs = S.pages.map((p, i) => [p, i]).filter(([p]) => !p.master && (!window.PDF_ONLY || PDF_ONLY.has(p.id))), /* v218: PDF_ONLY = páginas elegidas en el cuadro Exportar */ pagesId = W.reserve(), kids = [], fontId = W.add('/Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding');
   const info = W.add(`/Title (${waText(slug())}) /Producer (R Studio)`);
   for (const sheet of pdfSheets(regs)) { /* v146: una hoja del PDF = una página, o un pliego entero si se exporta por pliegos */
     const two = sheet.length > 1, p = two ? pdfSheetBox(sheet) : sheet[0][0];
@@ -4050,7 +4079,7 @@ function allowPanel(body, key, emptyHtml) {
 }
 function navPanel(body) {
   const p = S.pages[Math.max(0, S.pg)], one = selObjs().length === 1 && selObjs()[0].type === 'image' ? selObjs()[0] : null;
-  let th = ''; try { th = svgDoc(p, pageItems(S.pg), { thumb: true, idp: 'nv' }); } catch (e) { }
+  let th = ''; try { th = svgDoc(p, pageItemsC(S.pg), { thumb: true, idp: 'nv' }); } catch (e) { }
   body.innerHTML = `<div class="sec"><h4>Navegador</h4><div class="navbox" id="navbox" title="Clic para centrar la vista aquí">${th}</div><div class="row"><span class="lbl">Zoom</span><input type="range" id="nav-z" min="5" max="800" value="${Math.round(S.zoom * 100)}" style="flex:1"><output id="nav-zo">${Math.round(S.zoom * 100)}%</output></div><div class="row">${btn('nav-fit', 'Ajustar')}${btn('nav-100', '100%')}</div></div>` +
     `<div class="sec"><h4>Histograma</h4>${one ? '<canvas id="hist" width="240" height="70" style="width:100%;height:70px;background:#0d0f13;border-radius:6px;display:block"></canvas>' : '<p class="hint">Selecciona una foto para ver su histograma.</p>'}</div>`;
   if (one) drawHist(one);
@@ -4221,7 +4250,7 @@ function menuDefs() {
   const toolsOf = m => MODES[m][1].map(k => I(TOOLNAME(k), { t: k }, TOOLKEY(k)));
   return [
     ['Archivo', [I('Nuevo documento', { c: '#b-new' }), I('Abrir…', { c: '#b-open' }, 'SVG, imagen, proyecto o IDML'), I('Documentos recientes…', { fn: 'recover' }), I('Guardar', { fn: 'save' }, 'Ctrl+S'), I('Guardar como…', { fn: 'saveas' }, 'Ctrl+Shift+S'), I('Importar varias fotos…', { a: 'ph-import' }), I('Cargar el cartel de ejemplo', { c: '#b-sample' }), I('Configuración del documento…', { a: 'doc-setup' }), I('Nueva página…', { a: 'pg-new' }), I('Tamaño de la página…', { a: 'pg-size' }), I('Tamaño del documento…', { a: 'doc-size' }), I('Páginas enfrentadas (pliegos)…', { a: 'pg-facing' }), SEP,
-      I('Exportar', { sub: [I('SVG de la página', { a: 'exp-svg' }), I('PNG de la página (2×)', { a: 'exp-png' }), I('JPEG', { a: 'exp-jpg' }), I('WebP', { a: 'exp-webp' }), I('PDF vectorial', { a: 'exp-pdf' }), I('PDF para imprenta: marcas, sangrado, pliegos…', { a: 'pdf-opts' }), I('PDF como imagen', { a: 'exp-pdfi' }), I('Proyecto editable (.json)', { a: 'exp-json' }), I('InDesign / Affinity (.idml)', { a: 'exp-idml' })] }), I('Exportar selección…', { a: 'exp-sel' })]],
+      I('Exportar…', { a: 'export-dlg' }, '⌥⇧⌘S'), I('Exportar', { sub: [I('SVG de la página', { a: 'exp-svg' }), I('PNG de la página (2×)', { a: 'exp-png' }), I('JPEG', { a: 'exp-jpg' }), I('WebP', { a: 'exp-webp' }), I('PDF vectorial', { a: 'exp-pdf' }), I('PDF para imprenta: marcas, sangrado, pliegos…', { a: 'pdf-opts' }), I('PDF como imagen', { a: 'exp-pdfi' }), I('Proyecto editable (.json)', { a: 'exp-json' }), I('InDesign / Affinity (.idml)', { a: 'exp-idml' })] }), I('Exportar selección…', { a: 'exp-sel' })]],
     ['Edición', [I('Deshacer', { fn: 'undo' }, 'Ctrl+Z'), I('Rehacer', { fn: 'redo' }, 'Ctrl+Shift+Z'), SEP, I('Cortar', { fn: 'cut' }), I('Copiar', { fn: 'copy' }, 'Ctrl+C'), I('Pegar', { fn: 'paste' }, 'Ctrl+V'), I('Duplicar', { a: 'dup' }, 'Ctrl+J'), I('Borrar', { a: 'del' }, 'Supr'), SEP, I('Buscar y reemplazar…', { a: 'find-replace' }, 'Ctrl+H'), I('Seleccionar todo', { fn: 'selall' }, 'Ctrl+A'), I('Deseleccionar', { fn: 'desel' }, 'Ctrl+D'), SEP, I('Historial de cambios…', { tab: 'hist' })]],
     ['Ver', [I('Ajustar página', { a: 'zfit' }, '0'), I('Zoom 100%', { fn: 'z100' }, '1'), I('Zoom 200%', { fn: 'z200' }, '2'), I('Zoom 400%', { fn: 'z400' }, '3'), I('Acercar', { a: 'zin' }, 'Ctrl++'), I('Alejar', { a: 'zout' }, 'Ctrl+−'), I('Zoom a la selección', { a: 'zoom-sel' }), SEP,
       I('Reglas', { chk: '#c-rul' }), I('Regla en píxeles', { fn: 'rulerPx' }), I('Regla a escala real (unidad del plano)', { fn: 'rulerReal' }), I('Guías', { chk: '#c-gd' }), I('Filetes de párrafo', { chk: '#c-prl' }), I('Revisar ortografía al escribir', { chk: '#c-spell' }), I('Herramientas en dos columnas', { chk: '#c-rail2' }), I('Cuadrícula', { chk: '#c-grid' }), I('Imán', { chk: '#c-snap' }), I('Opciones de imán…', { fn: 'snapOpts' }), I('Paletas de color…', { fn: 'palMgr' }), I('Vista previa (sin reglas ni guías)', { fn: 'preview' }, 'Ctrl+Mayús+P'), I('Márgenes y guías…', { a: 'margins' }), I('Borrar guías de la página', { a: 'gd-clear' }), I('Cuadrícula de línea base…', { a: 'baseline' }), SEP,
@@ -8398,11 +8427,37 @@ Quitado de la barra · «+» para volver a ponerlo ⇒ Removed from the bar · �
 Secciones sueltas ⇒ Single sections
 Paneles ⇒ Panels
 Volver a la barra de siempre ⇒ Back to the default bar
+PDF (imagen) ⇒ PDF (image)
+Página actual ⇒ Current page
+Páginas… ⇒ Pages…
+Selección ⇒ Selection
+Resolución ⇒ Resolution
+Calidad ⇒ Quality
+Fondo transparente ⇒ Transparent background
+sin el color de la página ⇒ without the page colour
+Marcas de corte ⇒ Crop marks
+Sangrado ⇒ Bleed
+mm · 3 es lo habitual ⇒ mm · 3 is usual
+Por pliegos ⇒ As spreads
+izquierda y derecha juntas ⇒ left and right together
+necesita páginas enfrentadas ⇒ needs facing pages
+Texto ⇒ Text
+Se queda como texto editable; las fotos van dentro del archivo. ⇒ Stays as editable text; photos are embedded in the file.
+Tamaño estimado ⇒ Estimated size
+Guardar ⇒ Save
+Opciones ⇒ Options
+Mostrar en Finder al terminar ⇒ Show in Finder when done
+Escribe qué páginas: por ejemplo 1-3, 5 ⇒ Type which pages: for example 1-3, 5
+No se pudo exportar ⇒ Could not export
+muy grande ⇒ very large
+ej. 1-3, 5 ⇒ e.g. 1-3, 5
+Área ⇒ Area
 `;
 const I18N = (() => {
   const M = new Map(); I18N_RAW.split('\n').forEach(l => { const i = l.indexOf(' ⇒ '); if (i > 0) { const k = l.slice(0, i).trim(), v = l.slice(i + 3).trim(); if (k && v && !M.has(k)) M.set(k, v); } });
   const keys = [...M.keys()].filter(k => k.length >= 16 && k.includes(' ')).sort((a, b) => b.length - a.length);
   const RULES = [
+    [/^Página actual \((.+)\)$/, (m, r) => 'Current page (' + tr(r) + ')'], [/^Todas las páginas \((\d+)\)$/, 'All pages ($1)'], [/^Selección \((\d+)\)$/, 'Selection ($1)'], [/^Selección \(no hay nada elegido\)$/, 'Selection (nothing selected)'], [/^Un PDF con (\d+) páginas\.$/, 'One PDF with $1 pages.'], [/^Se guardan (\d+) archivos: nombre-1, nombre-2…$/, '$1 files are saved: name-1, name-2…'], [/^(\d+) archivos exportados$/, '$1 files exported'],
     [/^«(.+)» está en la página maestra «(.+)» · doble clic para editarlo allí$/, '“$1” is on the master page “$2” · double-click to edit it there'], [/^Editando la maestra «(.+)»: lo que cambies sale en (\d+) página\(s\)$/, 'Editing master “$1”: your changes show on $2 page(s)'],
     [/^Revelando la foto de «(.+)»: los cambios se ven también en (.+)$/, (m, a, b) => `Developing the photo from “${a}”: the changes also show in ${b}`], [/^«(.+)» tiene una versión nueva, pero lo retocaste aquí: no se actualizó solo \(Conectar › Vínculos\)$/, (m, a) => `“${a}” has a new version, but you edited it here: it was not updated automatically (Connect › Links)`],
     [/^Abrir en su módulo \((.+)\)$/, (m, a) => `Open in its module (${a})`],
@@ -12534,10 +12589,10 @@ const regEmit = () => REG.listeners.forEach(f => { try { f(); } catch (e) { } })
 async function regPublish(force) {
   const d = DOCS.list[DOCS.cur]; if (!d || DOCS.home || !d.uid) return null;
   /* todo lo que depende del estado actual se calcula ANTES de esperar nada */
-  const uid = d.uid, mod = d.mod, name = regCurName(d), light = snapshot(), h = regHash(light), pages = S.pages.length, n = S.objs.length;
+  const uid = d.uid, mod = d.mod, name = regCurName(d), light = H.a[H.i] != null ? H.a[H.i] : snapshot(), h = regHash(light), pages = S.pages.length, n = S.objs.length;
   const idx = await regLoad(), e = idx[uid]; if (!n) return e || null; /* un documento vacío no se ofrece para vincular */
   if (e && e.h === h && !force) { if (e.name !== name || e.mod !== mod) { idx[uid] = Object.assign({}, e, { name, mod }); try { await IDB.put('reg:index', idx); } catch (x) { } regEmit(); } return idx[uid]; }
-  const full = snapshot(true); if (full.length > 80e6) return e || null; /* demasiado grande para el registro: no se publica */
+  const full = snapFullC(); if (full.length > 80e6) return e || null; /* demasiado grande para el registro: no se publica */
   const v = (e ? e.ver : 0) + 1, t = Date.now(), arch = e && e.h === h ? (e.arch || []) : await regKeep(e, t), ent = { uid, name, mod, ver: v, t, h, pages, n, hist: ((e && e.hist) || []).concat([{ v, t, h }]).slice(-20) }; if (arch.length) ent.arch = arch;
   try { await IDB.put(regKey(uid), { snap: full }); idx[uid] = ent; await IDB.put('reg:index', idx); } catch (x) { return e || null; } /* primero el contenido, después el índice: nunca queda un índice apuntando a nada */
   REG.thumbs.delete(uid); regEmit(); return ent;
@@ -13627,7 +13682,7 @@ window.__fnm = FNM;
 { /* al cerrar una pestaña se guarda antes una copia completa */
   const pageNm = j => { const p = (j.pages || []).find(q => !q.master && q.name); return p ? p.name : null; };
   const _dc = window.docClose; window.docClose = function (i) {
-    try { const d = DOCS.list[i]; if (d) { let j = null; if (i === DOCS.cur) j = snapshot(true); else if (d.snap) { const o = JSON.parse(d.snap); expandRefs(o.objs); o.sel = null; j = JSON.stringify(o); } if (j) { const o = JSON.parse(j); backup(true, j, d.name || pageNm(o) || 'Sin título', (o.pages[0] ? o.pages[0].id : '?') + ':' + o.pages.length); } } } catch (e) { }
+    try { const d = DOCS.list[i]; if (d) { let j = null; if (i === DOCS.cur) j = snapFullC(); else if (d.snap) { const o = JSON.parse(d.snap); expandRefs(o.objs); o.sel = null; j = JSON.stringify(o); } if (j) { const o = JSON.parse(j); backup(true, j, d.name || pageNm(o) || 'Sin título', (o.pages[0] ? o.pages[0].id : '?') + ':' + o.pages.length); } } } catch (e) { }
     return _dc.apply(this, arguments);
   };
 }
@@ -14047,7 +14102,7 @@ window.__fnm = FNM;
 function msPick(e) {
   const w = evPt(e), pi = S.pages.findIndex(p => !p.master && w.x >= p.x && w.x <= p.x + p.w && w.y >= p.y && w.y <= p.y + p.h); if (pi < 0) return null;
   const p = S.pages[pi], m = masterOf(p); if (!m) return null; const tol = 3 / S.zoom;
-  const its = masterItems(p);
+  const its = masterItemsC(p);
   for (let i = its.length - 1; i >= 0; i--) {
     const it = its[i], hit = leaves(it).some(l => { if (l.hidden) return false; const b = bb(l); return b && w.x >= b.x - tol && w.x <= b.x + b.w + tol && w.y >= b.y - tol && w.y <= b.y + b.h + tol; });
     if (hit && top(it.id)) return { id: it.id, page: p, master: m };
@@ -14071,6 +14126,9 @@ cv.addEventListener('dblclick', e => {
   const mp = msPick(e); if (!mp) return; e.preventDefault(); e.stopImmediatePropagation(); msGo(mp);
 }, true);
 window.__msp = { pick: msPick, go: msGo };
+/* v219: lo guardado de la maestra y las miniaturas se rehace al cambiar algo desde el panel o al cargar una fuente (sin esperar al historial) */
+{ const _sp = setProp; setProp = function () { miDirty(); PGT_C.clear(); return _sp.apply(this, arguments); }; }
+try { document.fonts.addEventListener('loadingdone', () => { miDirty(); PGT_C.clear(); }); } catch (e) { }
 /* ============ Páginas enfrentadas (pliegos) ============
    Para libros, revistas y folletos: las páginas se colocan de dos en dos, pegadas por el lomo (izquierda | derecha). La primera puede ir
    sola a la derecha (portada) o empezar ya en pliego. Los márgenes pasan a ser interior/exterior (las izquierdas van en espejo) y, si se
@@ -20997,6 +21055,132 @@ function expaAsk(ext, label) {
 }
 window.__expa = EXPA;
 /* ============================================================
+   v218 · Cuadro «Exportar» con opciones (como Affinity)
+   Archivo › Exportar (y los botones de exportar) abren un solo cuadro donde se elige:
+   - Formato: PNG · JPEG · WebP · PDF · SVG · PDF (imagen).
+   - Área: página actual, todas las páginas, un rango («1-3, 5») o la selección.
+   - Imágenes: resolución en ppp (con el tamaño en píxeles), calidad (JPEG/WebP) y fondo transparente (PNG/WebP).
+   - PDF: marcas de corte, sangrado y pliegos (lo mismo que «PDF para imprenta»); PDF imagen: resolución.
+   - Tamaño estimado del archivo, nombre, carpeta y «Mostrar en Finder» al terminar (app de Mac).
+   «Guardar como» con un formato de imagen/PDF y las pruebas siguen exportando directo (traen su nombre).
+   ============================================================ */
+{
+  const LS = 'pliego.expdlg';
+  const FM = [['png', 'PNG'], ['jpeg', 'JPEG'], ['webp', 'WebP'], ['pdf', 'PDF'], ['svg', 'SVG'], ['pdfi', 'PDF (imagen)']];
+  const EXT = { png: 'png', jpeg: 'jpg', webp: 'webp', pdf: 'pdf', svg: 'svg', pdfi: 'pdf' };
+  const W0 = { svg: exportSVG, png: exportPNG, img: exportImage, pdf: exportPDFVector, pdfi: exportPDF };
+  const O = Object.assign({ fmt: 'png', area: 'page', rng: '', dpi: 0, q: 90, tr: false, reveal: true, pdpi: 216 }, (() => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } })());
+  const save = () => { try { localStorage.setItem(LS, JSON.stringify(O)); } catch (e) { } };
+  const raster = f => f === 'png' || f === 'jpeg' || f === 'webp';
+  const regs = () => S.pages.map((p, i) => [p, i]).filter(([p]) => !p.master);
+  const curReg = () => { const p = S.pages[S.pg]; return p && !p.master ? S.pg : (regs()[0] || [null, 0])[1]; };
+  function parseRng(s) { const n = regs().length, out = new Set(); String(s || '').split(/[,;\s]+/).filter(Boolean).forEach(t => { const r = t.match(/^(\d+)(?:-(\d+))?$/); if (!r) return; let a = +r[1], b = r[2] ? +r[2] : a; if (a > b) [a, b] = [b, a]; for (let i = Math.max(1, a); i <= Math.min(n, b); i++) out.add(i); }); return [...out].sort((a, b) => a - b); }
+  /* páginas (índices en S.pages) del área elegida */
+  function pagesOf(area, rng) { const R = regs(); if (area === 'all') return R.map(r => r[1]); if (area === 'rng') return parseRng(rng).map(n => R[n - 1][1]); return [curReg()]; }
+  const docDpi = () => pgDpi(S.pages[curReg()] || S.pages[0]) || 96;
+  const hb = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(0) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+  async function rasterBlob(pi, fmt, k, q, tr) {
+    const p = S.pages[pi], bg = p.bg; if (tr && fmt !== 'jpeg') p.bg = 'rgba(0,0,0,0)';
+    try { const c = await renderPageCanvas(pi, k); return await new Promise(r => c.toBlob(r, 'image/' + fmt, q / 100)); } finally { p.bg = bg; }
+  }
+  /* ---------- el cuadro ---------- */
+  function open(fmt) {
+    if (fmt) O.fmt = fmt; const hasSel = !!(selObjs().length && selBounds());
+    if (O.area === 'sel' && !hasSel) O.area = 'page';
+    const nd = NAT() ? natDir() : '';
+    const dirRow = NAT() || canDir() ? `<div class="mg-f xd-row"><span>Carpeta</span><div style="display:flex;gap:8px;align-items:center"><b id="xp-dir" title="${esc(nd)}" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left">${esc(NAT() ? (nd ? prettyDir(nd) : 'Se elige al exportar') : (SAVEDIR ? SAVEDIR.name : 'Se elige al exportar'))}</b><button type="button" class="btn" id="xp-dir-b">Cambiar…</button></div></div>` : '';
+    const html = `<style>#dlg13 .xd-seg{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}#dlg13 .xd-seg button{flex:1 1 auto;padding:6px 8px;border:1px solid var(--line);background:var(--chrome-2);color:var(--ink-2);border-radius:6px;cursor:pointer;font-weight:600}#dlg13 .xd-seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+      #dlg13 .xd-g{display:grid;grid-template-columns:130px 1fr;gap:8px 10px;align-items:center;margin:6px 0}#dlg13 .xd-g>span{color:var(--ink-2);font-size:12px}#dlg13 .xd-g input[type=number],#dlg13 .xd-g input[type=text],#dlg13 .xd-g select{width:100%}#dlg13 .xd-h{font:600 11px var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin:12px 0 2px;border-top:1px solid var(--line);padding-top:10px}#dlg13 .xd-sw{display:flex;align-items:center;gap:8px}#dlg13 .xd-note{font-size:11px;color:var(--ink-2)}#dlg13 [hidden]{display:none!important}#dlg13 .xd-est{font-variant-numeric:tabular-nums;font-weight:600}</style>
+      <div class="xd-seg" role="tablist">${FM.map(([k, l]) => `<button type="button" data-xf="${k}" class="${O.fmt === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="xd-g"><span>Área</span><select id="xd-area"><option value="page">Página actual (${esc(pageLabel(S.pages[curReg()]))})</option><option value="all">Todas las páginas (${regs().length})</option><option value="rng">Páginas…</option><option value="sel" ${hasSel ? '' : 'disabled'}>Selección${hasSel ? ' (' + selObjs().length + ')' : ' (no hay nada elegido)'}</option></select>
+        <span class="xd-rng">Páginas</span><input class="xd-rng" type="text" id="xd-rng" placeholder="ej. 1-3, 5" value="${esc(O.rng)}"></div>
+      <div class="xd-h">Opciones</div>
+      <div class="xd-g xd-ras"><span>Resolución</span><div class="xd-sw"><input type="number" id="xd-dpi" min="18" max="2400" step="1" style="width:90px"><span>ppp</span><span class="xd-note" id="xd-px"></span></div>
+        <span class="xd-q">Calidad</span><div class="xd-sw xd-q"><input type="range" id="xd-q" min="10" max="100" step="1" value="${O.q}" style="flex:1"><b id="xd-qv" style="width:34px;text-align:right">${O.q}</b></div>
+        <span class="xd-tr">Fondo transparente</span><label class="xd-sw xd-tr"><input type="checkbox" id="xd-tr" ${O.tr ? 'checked' : ''}> <span class="xd-note">sin el color de la página</span></label></div>
+      <div class="xd-g xd-pdf"><span>Marcas de corte</span><label class="xd-sw"><input type="checkbox" id="xd-mk" ${(window.__pdfPrint || {}).marks ? 'checked' : ''}></label>
+        <span>Sangrado</span><div class="xd-sw"><input type="number" id="xd-bl" min="0" max="20" step=".5" value="${(window.__pdfPrint || {}).bleed || 0}" style="width:90px"><span>mm · 3 es lo habitual</span></div>
+        <span>Por pliegos</span><label class="xd-sw"><input type="checkbox" id="xd-sp" ${(window.__pdfPrint || {}).spreads ? 'checked' : ''} ${fcMode() ? '' : 'disabled'}> <span class="xd-note">${fcMode() ? 'izquierda y derecha juntas' : 'necesita páginas enfrentadas'}</span></label></div>
+      <div class="xd-g xd-pdfi"><span>Resolución</span><div class="xd-sw"><input type="number" id="xd-pdpi" min="72" max="600" step="1" value="${O.pdpi}" style="width:90px"><span>ppp</span></div></div>
+      <div class="xd-g xd-svg"><span>Texto</span><span class="xd-note">Se queda como texto editable; las fotos van dentro del archivo.</span></div>
+      <div class="xd-g"><span>Tamaño estimado</span><span class="xd-est" id="xd-est">—</span></div>
+      <div class="xd-h">Guardar</div>
+      <label class="mg-f"><span>Nombre del archivo</span><div style="display:flex;gap:6px;align-items:center"><input type="text" id="xp-name" value="${esc(expaBase())}" style="flex:1;min-width:0"><b id="xd-ext">.${EXT[O.fmt]}</b></div></label>
+      ${dirRow}${NAT() ? `<label class="xd-sw" style="margin-top:8px"><input type="checkbox" id="xd-rv" ${O.reveal ? 'checked' : ''}> Mostrar en Finder al terminar</label>` : ''}
+      <p class="xd-note" id="xd-multi" style="margin:8px 0 0"></p>`;
+    let estT = 0, estN = 0;
+    const m = window.PLG_dlg('Exportar', html, { w: 520, ok: 'Exportar', onOk: dl => { read(dl); const name = dl.querySelector('#xp-name').value.trim().replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[\\/:*?"<>|]+/g, '-'); if (!name) return false; if (O.area === 'rng' && !parseRng(O.rng).length) { toast('Escribe qué páginas: por ejemplo 1-3, 5'); return false; } save(); setTimeout(() => run(name), 0); } });
+    m.querySelector('#xd-area').value = O.area;
+    const dpiI = m.querySelector('#xd-dpi'); dpiI.value = O.dpi || docDpi();
+    function read(dl) { O.area = dl.querySelector('#xd-area').value; O.rng = dl.querySelector('#xd-rng').value; O.dpi = Math.max(18, Math.min(2400, +dpiI.value || docDpi())); O.q = +dl.querySelector('#xd-q').value; O.tr = dl.querySelector('#xd-tr').checked; O.pdpi = Math.max(72, Math.min(600, +dl.querySelector('#xd-pdpi').value || 216)); const rv = dl.querySelector('#xd-rv'); if (rv) O.reveal = rv.checked;
+      const P = window.__pdfPrint; if (P) { P.marks = dl.querySelector('#xd-mk').checked ? 1 : 0; P.bleed = Math.max(0, Math.min(20, +dl.querySelector('#xd-bl').value || 0)); if (fcMode()) P.spreads = dl.querySelector('#xd-sp').checked ? 1 : 0; try { localStorage.setItem('pliego.pdfprint', JSON.stringify(P)); } catch (e) { } } }
+    function show() {
+      const f = O.fmt, area = m.querySelector('#xd-area').value;
+      m.querySelectorAll('[data-xf]').forEach(b => b.classList.toggle('on', b.dataset.xf === f));
+      m.querySelectorAll('.xd-ras').forEach(e => e.hidden = !raster(f)); m.querySelectorAll('.xd-q').forEach(e => e.hidden = !(f === 'jpeg' || f === 'webp')); m.querySelectorAll('.xd-tr').forEach(e => e.hidden = f === 'jpeg');
+      m.querySelectorAll('.xd-pdf').forEach(e => e.hidden = f !== 'pdf'); m.querySelectorAll('.xd-pdfi').forEach(e => e.hidden = f !== 'pdfi'); m.querySelectorAll('.xd-svg').forEach(e => e.hidden = f !== 'svg');
+      m.querySelectorAll('.xd-rng').forEach(e => e.hidden = area !== 'rng');
+      const sel = m.querySelector('#xd-area option[value=sel]'); sel.disabled = !hasSel || f === 'pdf' || f === 'pdfi'; if (sel.disabled && area === 'sel') m.querySelector('#xd-area').value = 'page';
+      m.querySelector('#xd-ext').textContent = '.' + EXT[f];
+      const pi = curReg(), p = S.pages[pi], k = (+dpiI.value || docDpi()) / (pgDpi(p) || 96), b = area === 'sel' && hasSel ? selBounds() : p;
+      m.querySelector('#xd-px').textContent = b ? `${Math.round(b.w * k)} × ${Math.round(b.h * k)} px` : '';
+      m.querySelector('#xd-q').nextElementSibling.textContent = m.querySelector('#xd-q').value;
+      const area2 = m.querySelector('#xd-area').value, n = area2 === 'sel' ? 1 : pagesOf(area2, m.querySelector('#xd-rng').value).length;
+      m.querySelector('#xd-multi').textContent = (f === 'pdf' || f === 'pdfi') ? (n > 1 ? `Un PDF con ${n} páginas.` : '') : n > 1 ? `Se guardan ${n} archivos: nombre-1, nombre-2…` : '';
+      if (typeof I18N !== 'undefined' && I18N.lang === 'en') I18N.walk(m);
+      clearTimeout(estT); m.querySelector('#xd-est').textContent = '…'; estT = setTimeout(est, 650);
+    }
+    /* tamaño estimado: se hace el archivo de la primera página de verdad (en segundo plano) y se multiplica */
+    async function est() {
+      const my = ++estN, el = m.querySelector('#xd-est'); if (!el || !m.isConnected) return;
+      const f = O.fmt, area = m.querySelector('#xd-area').value, L = area === 'sel' ? [] : pagesOf(area, m.querySelector('#xd-rng').value); let bytes = 0;
+      try {
+        if (f === 'svg') { if (area === 'sel') bytes = svgDoc(Object.assign({}, selBounds(), { bg: 'none' }), selObjs(), { noBg: true }).length; else bytes = L.reduce((s, pi) => s + svgDoc(S.pages[pi], pageItems(pi)).length, 0); }
+        else if (raster(f)) { if (area === 'sel') { el.textContent = '—'; return; } const pi = L[0], p = S.pages[pi], k = (+dpiI.value || docDpi()) / (pgDpi(p) || 96); if (p.w * k * p.h * k > 60e6) { el.textContent = 'muy grande'; return; } const bl = await rasterBlob(pi, f, k, +m.querySelector('#xd-q').value, m.querySelector('#xd-tr').checked); bytes = (bl ? bl.size : 0) * L.length; }
+        else if (f === 'pdf') { window.PDF_ONLY = new Set(L.map(pi => S.pages[pi].id)); try { bytes = (await buildVectorPDF()).length; } finally { window.PDF_ONLY = null; } }
+        else if (f === 'pdfi') { const pi = L[0], k = (+m.querySelector('#xd-pdpi').value || 216) / (pgDpi(S.pages[pi]) || 96); const c = await renderPageCanvas(pi, k), bl = await new Promise(r => c.toBlob(r, 'image/jpeg', .92)); bytes = (bl ? bl.size : 0) * L.length; }
+      } catch (e) { console.error(e); if (my === estN && el.isConnected) el.textContent = '—'; return; }
+      if (my === estN && el.isConnected) el.textContent = (L.length > 1 && f !== 'svg' ? '≈ ' : '') + hb(bytes);
+    }
+    m.addEventListener('click', e => { const b = e.target.closest('[data-xf]'); if (!b) return; O.fmt = b.dataset.xf; show(); });
+    m.addEventListener('input', e => { if (e.target.id !== 'xp-name') show(); });
+    m.addEventListener('change', e => { if (e.target.id !== 'xp-name') show(); });
+    const db = m.querySelector('#xp-dir-b'); if (db) db.addEventListener('click', async e => { e.stopPropagation(); const xd = m.querySelector('#xp-dir'); if (NAT()) { const p = await NAT().pickDir(natDir()); if (p) { natSetDir(p); xd.textContent = prettyDir(p); xd.title = p; } return; } try { const h = await dirPick(); xd.textContent = h.name; } catch (x) { } });
+    show(); const i = m.querySelector('#xp-name'); if (i) { i.focus(); i.select(); }
+    return m;
+  }
+  /* ---------- exportar con lo elegido ---------- */
+  async function run(name) {
+    const f = O.fmt, area = O.area, set = v => { EXP_NAME = v; clearTimeout(EXP_T); EXP_T = setTimeout(() => { EXP_NAME = null; }, 120000); };
+    if (NAT() && !natDir()) { const p = await NAT().pickDir(''); if (!p) return; natSetDir(p); } /* varias páginas: la carpeta se elige una vez */
+    else if (!NAT() && canDir() && !SAVEDIR) { try { await dirLoad(); if (!SAVEDIR) await dirPick(); } catch (x) { if (x && x.name === 'AbortError') return; } }
+    let last = null; const pg0 = S.pg, xo0 = Object.assign({}, S.xo);
+    try {
+      if (area === 'sel') { const p = S.pages[curReg()], k = O.dpi / (pgDpi(p) || 96); set(name); await exportSelAs(f === 'jpeg' ? 'jpeg' : f, k, O.tr); }
+      else if (f === 'pdf' || f === 'pdfi') { const L = pagesOf(area, O.rng); window.PDF_ONLY = new Set(L.map(pi => S.pages[pi].id)); if (f === 'pdfi') window.PDF_IMG_K = O.pdpi / docDpi(); set(name); try { await (f === 'pdf' ? W0.pdf() : W0.pdfi()); } finally { window.PDF_ONLY = null; window.PDF_IMG_K = 0; } }
+      else {
+        const L = pagesOf(area, O.rng), many = L.length > 1;
+        for (const pi of L) {
+          S.pg = pi; set(many ? name + '-' + pageNumber(S.pages[pi]) : name);
+          if (f === 'svg') await W0.svg();
+          else { const p = S.pages[pi], bg = p.bg; S.xo.fmt = f; S.xo.scale = O.dpi / (pgDpi(p) || 96); S.xo.q = O.q; if (O.tr && f !== 'jpeg') p.bg = 'rgba(0,0,0,0)'; try { await W0.img(f); } finally { p.bg = bg; } }
+        }
+        if (many) toast(L.length + ' archivos exportados');
+      }
+      last = window.__lastSaved;
+    } catch (e) { console.error(e); toast('No se pudo exportar'); }
+    finally { S.pg = pg0; Object.assign(S.xo, xo0); EXP_NAME = null; render(); }
+    if (O.reveal && NAT() && last && last.path) { const N = window.__rsNatTest || window.rsNative; if (N && N.reveal) N.reveal(last.path); }
+  }
+  /* los botones y menús de exportar abren el cuadro; «Guardar como» y las pruebas (traen el nombre) siguen directo */
+  const via = (fmt, fn) => async function () { if (EXP_NAME || (window.__expa && __expa.off)) return fn.apply(this, arguments); open(typeof fmt === 'function' ? fmt.apply(this, arguments) : fmt); };
+  exportSVG = via('svg', W0.svg); exportPNG = via('png', W0.png); exportPDFVector = via('pdf', W0.pdf); exportPDF = via('pdfi', W0.pdfi);
+  exportImage = via(f => f || S.xo.fmt || 'png', W0.img);
+  ACT['export-dlg'] = () => open();
+  window.addEventListener('keydown', e => { if (e.key && e.key.toLowerCase() === 's' && e.shiftKey && e.altKey && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.stopPropagation(); open(); } }, true); /* ⌥⇧⌘S, como Affinity */
+  window.__expdlg = { open, run, O, pagesOf, parseRng };
+}
+/* ============================================================
    v190 · «Abrir con › R Studio» desde el Finder (y soltar archivos sobre el icono del Dock)
    La app de Mac (arranque v190) se registra en macOS para SVG, proyectos .json, IDML, imágenes y fotos RAW
    y pasa aquí cada archivo con su contenido. Cada archivo se abre en su propio documento (pestaña), como Affinity.
@@ -21649,6 +21833,14 @@ window.__regresion = async function () {
     const base = expaBase(), okD = !!nm && nm.value === base; if (xd) xd.querySelector('[data-dl=cancel]').click(); await pr;
     chk('Exportar pregunta el nombre (el del documento) y la carpeta antes de guardar; cancelar no guarda', okD && !EXP_NAME, nm ? nm.value : 'sin diálogo');
     __expa.off = true; }
+    { /* v218: el cuadro Exportar tiene formatos y opciones */
+      __expa.off = false; EXP_NAME = null; exportPNG(); await new Promise(r => setTimeout(r, 120)); const d = document.getElementById('dlg13'), fm = d ? d.querySelectorAll('[data-xf]').length : 0;
+      const lbl = d ? d.getAttribute('aria-label') + ': ' + d.textContent.slice(0, 120) : 'sin cuadro';
+      if (fm) d.querySelector('[data-xf="jpeg"]').click(); await new Promise(r => setTimeout(r, 60)); const q = !!fm && !d.querySelector('.xd-q').hidden && d.querySelector('#xd-ext').textContent === '.jpg';
+      if (fm) d.querySelector('[data-xf="pdf"]').click(); await new Promise(r => setTimeout(r, 60)); const pdf = !!fm && !d.querySelector('.xd-pdf').hidden && d.querySelector('.xd-ras').hidden;
+      const rng = JSON.stringify(__expdlg.parseRng('2-1, 99')) === JSON.stringify(regPages().length > 1 ? [1, 2] : [1]);
+      if (d) { const cb = d.querySelector('[data-dl=cancel]'); if (cb) cb.click(); else d.remove(); } __expa.off = true;
+      chk('Exportar: un cuadro con formatos (PNG, JPEG, WebP, PDF, SVG, PDF imagen) y sus opciones (calidad, imprenta, páginas)', fm === 6 && q && pdf && rng, JSON.stringify({ fm, q, pdf, rng, lbl })); }
   try {
     /* documento de prueba: texto con puntos guía y mayúsculas, rectángulo */
     const p = S.pages[S.pg] || S.pages[0];
