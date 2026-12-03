@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v224</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v225</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -16464,15 +16464,25 @@ const ldrGapS = (o, sp, mw, side) => side === 'L' && o.ldgl != null ? o.ldgl : s
 /* v224: el renglón del precio no se parte por el tabulador: la última palabra del plato, el tabulador y el precio van juntos
    (antes, si no cabía, el precio saltaba solo al renglón de abajo). o.tbw = 1 deja partirlo como antes. */
 function tabGlue(words, o) {
-  if (o.tbw === 1) return words; const k = words.findIndex(w => w.includes('\t')); if (k < 0) return words;
-  const k0 = /^\t/.test(words[k]) && k > 0 ? k - 1 : k; return k0 >= words.length - 1 ? words : words.slice(0, k0).concat([words.slice(k0).join(' ')]);
+  /* v225: cada tabulador se pega solo a la palabra de antes y a la de después (antes, v224, todo el resto del renglón: con dos platos
+     en el mismo renglón «STEAK ⇥ 9.99  VEGETARIAN ⇥ 7.99» el bloque no cabía y se partía a media palabra) */
+  if (o.tbw === 1 || !words.some(w => w.includes('\t'))) return words;
+  const out = [];
+  for (let i = 0; i < words.length; i++) {
+    let w = words[i];
+    if (/^\t/.test(w)) while (out.length) { const p = out.pop(); w = p + ' ' + w; if (p !== '') break; }
+    while (/\t\s*$/.test(w) && i + 1 < words.length) w += ' ' + words[++i];
+    out.push(w);
+  }
+  return out;
 }
 const tabSig = o => [o.tbr || 0, o.tbw || 0, o.ldgl == null ? '' : o.ldgl, o.ldgr == null ? '' : o.ldgr, o.ldsp || 0].join(',');
 /* v158: hueco entre el texto y la línea. Con ldv 2 (en cuanto eliges una línea) cuentan los espacios que escribes junto al tabulador:
    sin espacios la línea llega al texto, con espacios deja ese hueco. Los documentos de antes (sin ldv) se ven igual que siempre. */
 const ldrGap = (o, sp, mw) => o.ldv === 2 ? (sp ? mw(' '.repeat(sp)) : o.fs * .06) : o.fs * .3;
 /* al partir líneas el tabulador cuenta como un hueco mínimo (así el precio no se monta sobre el plato) */
-function tabMeasure(t, mw, o) { return t.includes('\t') ? mw(t.replace(/\t/g, ' ')) + o.fs * 1.2 * (t.split('\t').length - 1) : mw(t); }
+/* v225: con dos o más tabuladores en el renglón (dos platos por renglón) cada uno reserva lo mismo que tabRunsN (0.6 del cuerpo); antes 1.2 y el segundo plato se bajaba */
+function tabMeasure(t, mw, o) { if (!t.includes('\t')) return mw(t); const n = t.split('\t').length - 1; return mw(t.replace(/\t/g, ' ')) + o.fs * (n > 1 ? .6 : 1.2) * n; }
 function tabRuns(r, t, x0, x1, anc, o) {
   if (o.tbr > 0) x1 = Math.max(x0 + o.fs, x1 - o.tbr); /* v224: el precio termina a cierta distancia del borde derecho */
   const m = $('#meas'), hsf = (o.hs || 100) / 100; m.setAttribute('style', fontAttr(r.fw ? Object.assign({}, o, { fw: r.fw }) : o));
@@ -22298,6 +22308,15 @@ window.__regresion = async function () {
       const rng = JSON.stringify(__expdlg.parseRng('2-1, 99')) === JSON.stringify(regPages().length > 1 ? [1, 2] : [1]);
       if (d) { const cb = d.querySelector('[data-dl=cancel]'); if (cb) cb.click(); else d.remove(); } __expa.off = true;
       chk('Exportar: un cuadro con formatos (PNG, JPEG, WebP, PDF, SVG, PDF imagen) y sus opciones (calidad, imprenta, páginas)', fm === 6 && q && pdf && rng, JSON.stringify({ fm, q, pdf, rng, lbl })); }
+    { /* v225: dos platos en un mismo renglón, cada uno con su línea; el tabulador se pega solo a sus vecinos */
+      const g = tabGlue('PREMIUM STEAK*\t9.99  VEGETARIAN \t7.99 x'.split(' '), {}), gOk = JSON.stringify(g) === JSON.stringify(['PREMIUM', 'STEAK*\t9.99', '', 'VEGETARIAN \t7.99', 'x']);
+      const p0 = S.pages[S.pg] || S.pages[0], tx = mkText(p0.x + 60, p0.y + 60, 'X', { frame: true, w: 300, h: 200 }); S.objs.push(tx); tx.ldr = '.'; tx.ldv = 2; tx.fs = 12;
+      const ws = s => { const m = document.getElementById('meas'); m.setAttribute('style', fontAttr(tx)); return measW(m.getAttribute('style'), s); };
+      tx.w = ws('PREMIUM STEAK* 9.99  VEGETARIAN 7.99') + tx.fs * 1.8; tx.text = 'PREMIUM STEAK*\t9.99  VEGETARIAN\t7.99'; tcache.delete(tx.id);
+      const L = textLayout(tx).runs.filter(r => r.t && r.t.trim()), one = L.length > 0 && L.every(r => Math.abs(r.y - L[0].y) < .1) && L.filter(r => r.ld).length === 2;
+      tx.w = 150; tx.text = 'PREMIUM STEAK*\t9.99  VEGETARIAN  7.99'; tcache.delete(tx.id); const L2 = textLayout(tx).runs.filter(r => r.t && r.t.trim() && !r.ld).map(r => r.t), noCut = L2.some(t => /VEGETARIAN/.test(t));
+      S.objs = S.objs.filter(o => o !== tx); tcache.delete(tx.id);
+      chk('Puntos guía: dos platos en un renglón (cada uno con su línea) y sin partir palabras', gOk && one && noCut, JSON.stringify({ g, one, L2 })); }
     { /* v224: puntos guía con control: el precio no salta de renglón, distancia al borde, huecos y separación */
       const p0 = S.pages[S.pg] || S.pages[0], tx = mkText(p0.x + 60, p0.y + 60, 'Tacos al pastor con queso y piña\t7.99', { frame: true, w: 230, h: 120 }); S.objs.push(tx); tx.ldr = '.'; tx.ldv = 2; tcache.delete(tx.id);
       const price = () => { tcache.delete(tx.id); const L = textLayout(tx), rr = L.runs.find(r => r.t === '7.99'); return rr ? { y: rr.y, x: rr.x, ys: L.runs.filter(r => r.t && r.t.trim()).map(r => r.y) } : null; };
