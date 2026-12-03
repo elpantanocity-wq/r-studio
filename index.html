@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v226</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v227</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -824,8 +824,8 @@ function textLayout(o) {
     PL.push({ pi: l.pi, first: l.first, last: l.last, b: r.y, x0: fr ? pad : 0, x1: fr ? o.w - pad : boxW, tl: anc === 'middle' ? x - r.w / 2 : anc === 'end' ? x - r.w : x, tw: r.w }); /* v146: geometría de cada línea para los filetes de párrafo */
     if (l.li) { const X = (x0, w) => anc === 'middle' ? x0 + w / 2 : anc === 'end' ? x0 + w : x0, uL = anc === 'middle' ? boxW / 2 - l.w / 2 : anc === 'end' ? boxW - pad - l.w : pad, tw = l.w - l.li.H, tL = uL + l.li.H;
       r.x = X(tL, tw); r.w = tw; r.lt = 1; const mr = { t: l.li.mk, x: X(uL + l.li.mx, l.li.mkw), y: r.y, ws: 0, w: l.li.mkw, fw: r.fw, lm: 1 };
-      return [mr].concat(l.t.includes('\t') ? tabRuns(r, l.t, tL, boxW, anc, o) : [r]); }
-    return l.t.includes('\t') ? tabRuns(r, l.t, fr ? pad + (l.first ? ind : 0) : 0, fr ? o.w - pad : boxW, anc, o) : [r];
+      return [mr].concat(l.t.includes('\t') ? tabRuns(r, l.t, tL, boxW, anc, o, fr ? pad : 0) : [r]); }
+    return l.t.includes('\t') ? tabRuns(r, l.t, fr ? pad + (l.first ? ind : 0) : 0, fr ? o.w - pad : boxW, anc, o, fr ? pad : 0) : [r];
   });
   const L = { runs, H, maxW, over: fr && H > inner + .5, anc, pl: PL };
   tcache.set(o.id, { key, L }); return L;
@@ -986,7 +986,7 @@ function flowFrame(o) {
       pl.push({ pi: l.pi, first: l.first, last: l.last, b: r.y, x0: bx0, x1: bx0 + (l.sw !== undefined ? l.sw : k.w), tl: anc === 'middle' ? x - r.w / 2 : anc === 'end' ? x - r.w : x, tw: r.w });
       if (l.li && l.first && !l.nh) { const tL = anc === 'middle' ? x - r.w / 2 : anc === 'end' ? x - r.w : x, mL = anc === 'start' ? bx0 + l.li.mx : tL - (l.li.H - l.li.mx); /* la viñeta o el número, a la izquierda del texto colgado */
         runs.push({ t: l.li.mk, x: anc === 'middle' ? mL + l.li.mkw / 2 : anc === 'end' ? mL + l.li.mkw : mL, y: r.y, ws: 0, w: l.li.mkw, fw: r.fw, lm: 1 }); r.lt = 1; }
-      if (l.t.includes('\t')) runs.push(...tabRuns(r, l.t, bx + i1, bx + bw, anc, head)); else runs.push(r);
+      if (l.t.includes('\t')) runs.push(...tabRuns(r, l.t, bx + i1, bx + bw, anc, head, k.x0)); else runs.push(r);
     }));
     map.set(fr.id, { runs, H: used, maxW: 0, over: over && fi === chain.length - 1, anc, pl });
   });
@@ -8598,6 +8598,25 @@ Separación ⇒ Spacing
 Para quitar un trozo de la línea: escribiendo, arrastra sobre los puntos y pulsa Borrar. ⇒ To remove part of the line: while typing, drag over the dots and press Delete.
 Volver a lo automático ⇒ Back to automatic
 Puntos guía automáticos otra vez ⇒ Automatic leaders again
+Topes de tabulador ⇒ Tab stops
+Como en Affinity: cada Tab salta al siguiente tope. Escribiendo, haz clic en la regla de arriba del texto para poner un tope, arrástralo para moverlo, clic encima para cambiar su alineación y arrástralo hacia abajo para quitarlo. ⇒ Like Affinity: each Tab jumps to the next stop. While typing, click the ruler above the text to add a stop, drag it to move it, click it to change its alignment and drag it down to remove it.
+Sin topes: el precio va al borde derecho, como siempre. ⇒ No stops: the price goes to the right edge, as always.
+Posición en mm desde el borde izquierdo del texto ⇒ Position in mm from the left edge of the text
+Alineación del tope ⇒ Stop alignment
+Relleno hasta el tope ⇒ Fill up to the stop
+Quitar este tope ⇒ Remove this stop
+Sin relleno ⇒ No fill
++ Añadir tope ⇒ + Add stop
+Quitar todos ⇒ Remove all
+Izquierda ⇒ Left
+Centro ⇒ Center
+Derecha ⇒ Right
+Decimal ⇒ Decimal
+Tope quitado ⇒ Stop removed
+Tope de tabulador ⇒ Tab stop
+Mover tope de tabulador ⇒ Move tab stop
+Quitar tope de tabulador ⇒ Remove tab stop
+Alineación del tope ⇒ Stop alignment
 ✂ Puntos sueltos (borrar uno por uno) ⇒ ✂ Loose dots (delete one by one)
 Puntos guía: puntos sueltos (borrar uno por uno) ⇒ Leaders: loose dots (delete one by one)
 Convierte la línea en puntos de texto (de los renglones elegidos, o de todo el texto): se borran uno por uno o los que elijas. Para poner puntos solo en un trozo: elige los espacios y escoge el estilo. ⇒ Turns the line into text dots (on the chosen lines, or the whole text): delete them one by one or the ones you select. To put dots only in one stretch: select the spaces and pick the style.
@@ -8610,6 +8629,7 @@ const I18N = (() => {
   const keys = [...M.keys()].filter(k => k.length >= 16 && k.includes(' ')).sort((a, b) => b.length - a.length);
   const RULES = [
     [/^Icono «(.+)» creado: está en Texto ▸ Iconos$/, 'Icon “$1” created: it is in Text ▸ Icons'],
+    [/^Tope: (Izquierda|Centro|Derecha|Decimal)$/, (m, x) => 'Stop: ' + ({ Izquierda: 'Left', Centro: 'Center', Derecha: 'Right', Decimal: 'Decimal' })[x]],
     [/^(\d+) líneas ahora son puntos sueltos: bórralos uno por uno o elige varios y pulsa Borrar$/, '$1 lines are now loose dots: delete them one by one or select several and press Delete'],
     [/^\(Se rasterizan (\d+) objeto\(s\) con efectos\)$/, '($1 object(s) with effects will be rasterized)'],
     [/^Página actual \((.+)\)$/, (m, r) => 'Current page (' + tr(r) + ')'], [/^Todas las páginas \((\d+)\)$/, 'All pages ($1)'], [/^Selección \((\d+)\)$/, 'Selection ($1)'], [/^Selección \(no hay nada elegido\)$/, 'Selection (nothing selected)'], [/^Un PDF con (\d+) páginas\.$/, 'One PDF with $1 pages.'], [/^Se guardan (\d+) archivos: nombre-1, nombre-2…$/, '$1 files are saved: name-1, name-2…'], [/^(\d+) archivos exportados$/, '$1 files exported'],
@@ -16487,17 +16507,45 @@ function tabGlue(words, o) {
    (se borran uno por uno o por selección). Ese tabulador no dibuja línea: solo lleva el precio al borde. */
 const LDM = '\u2060', ldmMan = s => /\u2060[ \u00a0]*$/.test(s), ldmStrip = s => String(s).replace(/\u2060/g, '');
 let LDR_COLLECT = null; /* mientras se convierte a puntos sueltos, tabRuns apunta aquí la línea que dibujó en cada tabulador */
-const tabSig = o => [o.tbr || 0, o.tbw || 0, o.ldgl == null ? '' : o.ldgl, o.ldgr == null ? '' : o.ldgr, o.ldsp || 0].join(',');
+const tabSig = o => [o.tbr || 0, o.tbw || 0, o.ldgl == null ? '' : o.ldgl, o.ldgr == null ? '' : o.ldgr, o.ldsp || 0, Array.isArray(o.tabs) && o.tabs.length ? JSON.stringify(o.tabs) : ''].join(',');
+/* v227: TOPES DE TABULADOR (como Affinity): o.tabs = [{ x (px desde el borde del texto), al: 'L'|'R'|'C'|'D', ld: estilo de relleno ('' = sin relleno) }].
+   Cada Tab salta al siguiente tope a la derecha; el trozo se alinea a él y el hueco se llena con el relleno de ese tope.
+   Si no queda tope, como antes: el último trozo va al borde derecho con la línea del texto. Sin o.tabs nada cambia. */
+const tsList = (o, xb) => (o.tabs || []).map(s => ({ x: xb + (+s.x || 0), al: s.al || 'L', ld: s.ld == null ? '' : s.ld })).filter(s => isFinite(s.x)).sort((a, b) => a.x - b.x);
+const tsDec = s => { const m = /[.,](?=\d+\D*$)/.exec(s); return m ? m.index : s.replace(/\s+$/, '').length; };
+function tsPlace(t, mw, o, x0, x1, xb, cb) {
+  const segs = t.split('\t'), parts = segs.map(ldmStrip), ST = tsList(o, xb), last = parts.length - 1; let x = x0 + mw(parts[0]);
+  for (let k = 1; k <= last; k++) {
+    const s = k === last ? parts[k].replace(/\s+$/, '') : parts[k], w = mw(s), st = ST.find(q => q.x > x + .5); let sx, ld;
+    if (st) { const dx = st.al === 'R' ? w : st.al === 'C' ? w / 2 : st.al === 'D' ? mw(s.slice(0, tsDec(s))) : 0; sx = Math.max(x, st.x - dx); ld = st.ld; }
+    else if (k === last) { sx = x1 == null ? x + o.fs * 1.2 : Math.max(x + o.fs * .3, x1 - w); ld = ldrOf(o); } /* x1 null = solo medir (al partir renglones) */
+    else { sx = x + o.fs * .6; ld = ''; }
+    if (cb) cb(k, x, sx, s, w, ldmMan(segs[k - 1]) ? '' : ld); x = sx + w;
+  }
+  return x;
+}
+function tabRunsStops(r, t, x0, x1, anc, o, xb, mw) {
+  const X = (x, w) => anc === 'middle' ? x + w / 2 : anc === 'end' ? x + w : x, out = [], piece = (s, x, w, ld) => out.push({ t: s, x: X(x, w), y: r.y, ws: 0, w, fw: r.fw, ld: ld ? 1 : 0 });
+  const p0 = ldmStrip(t.split('\t')[0]), a = p0.replace(/\s+$/, ''); if (a) piece(a, x0, mw(a));
+  tsPlace(t, mw, o, x0, x1, xb, (k, xa, sx, s, w, ld) => {
+    const u = ld && ld !== ' ' ? ldrUnit(Object.assign({}, o, { ldr: ld })) : '';
+    if (u) { const du = mw(u.repeat(10)) / 10, g = o.fs * .15; if (du > .1) { const s0 = Math.ceil((xa + g) / du) * du, n = Math.floor((sx - g - s0) / du); if (n > 0) { const lt = u.repeat(n).replace(/ $/, ''); piece(lt, s0, mw(lt), true); } } }
+    if (s.trim()) piece(s, sx, w);
+  });
+  if (!out.length) piece('', x0, 0);
+  return out;
+}
 /* v158: hueco entre el texto y la línea. Con ldv 2 (en cuanto eliges una línea) cuentan los espacios que escribes junto al tabulador:
    sin espacios la línea llega al texto, con espacios deja ese hueco. Los documentos de antes (sin ldv) se ven igual que siempre. */
 const ldrGap = (o, sp, mw) => o.ldv === 2 ? (sp ? mw(' '.repeat(sp)) : o.fs * .06) : o.fs * .3;
 /* al partir líneas el tabulador cuenta como un hueco mínimo (así el precio no se monta sobre el plato) */
 /* v225: con dos o más tabuladores en el renglón (dos platos por renglón) cada uno reserva lo mismo que tabRunsN (0.6 del cuerpo); antes 1.2 y el segundo plato se bajaba */
-function tabMeasure(t, mw, o) { if (!t.includes('\t')) return mw(t); const n = t.split('\t').length - 1, nm = (t.match(/\u2060[ \u00a0]*\t/g) || []).length; return mw(ldmStrip(t).replace(/\t/g, ' ')) + o.fs * (n > 1 ? .6 : 1.2) * (n - nm); } /* v226: los tabuladores con puntos sueltos no reservan hueco */
-function tabRuns(r, t, x0, x1, anc, o) {
+function tabMeasure(t, mw, o) { if (!t.includes('\t')) return mw(t); if (Array.isArray(o.tabs) && o.tabs.length) return tsPlace(t, mw, o, 0, null, 0); const n = t.split('\t').length - 1, nm = (t.match(/\u2060[ \u00a0]*\t/g) || []).length; return mw(ldmStrip(t).replace(/\t/g, ' ')) + o.fs * (n > 1 ? .6 : 1.2) * (n - nm); } /* v226: los tabuladores con puntos sueltos no reservan hueco */
+function tabRuns(r, t, x0, x1, anc, o, xB) {
   if (o.tbr > 0) x1 = Math.max(x0 + o.fs, x1 - o.tbr); /* v224: el precio termina a cierta distancia del borde derecho */
   const m = $('#meas'), hsf = (o.hs || 100) / 100; m.setAttribute('style', fontAttr(r.fw ? Object.assign({}, o, { fw: r.fw }) : o));
   const RT = richPrep(o), mw = RT ? RT.mw : (FA => s => s ? measW(FA, s) * hsf : 0)(m.getAttribute('style'));
+  if (Array.isArray(o.tabs) && o.tabs.length) return tabRunsStops(r, t, x0, x1, anc, o, xB == null ? x0 : xB, mw); /* v227 */
   if (t.split('\t').length > 2) return tabRunsN(r, t, x0, x1, anc, o, mw, hsf);
   const i = t.indexOf('\t'), man = ldmMan(t.slice(0, i)), a0 = ldmStrip(t.slice(0, i)), b0 = ldmStrip(t.slice(i + 1)).replace(/\t/g, ' '), a = a0.replace(/\s+$/, ''), b = b0.replace(/^\s+/, ''), sa = a0.length - a.length, sb = b0.length - b.length;
   const wa = mw(a), wb = mw(b), tl = Math.min(0, (o.ls || 0) * hsf), xb = Math.max(x0 + wa, x1 - wb + tl), /* v149: con tracking negativo la última letra dibuja más allá de lo medido: el precio se corre para quedar dentro */ X = (x, w) => anc === 'middle' ? x + w / 2 : anc === 'end' ? x + w : x;
@@ -16926,7 +16974,7 @@ function rsBarSync() {
   [['w', e.w >= 600], ['i', e.i], ['u', e.u]].forEach(([k, on]) => { const n = bar.querySelector(`[data-lb="${k}"]`); n.classList.toggle('on', !!on); n.setAttribute('aria-pressed', !!on); });
   bar.hidden = false;
   const r = cv.getBoundingClientRect(), P = w2s(o.cx - o.w / 2, o.cy - o.h / 2), bw = bar.offsetWidth || 420, bh = bar.offsetHeight || 36;
-  bar.style.left = Math.max(8, Math.min(innerWidth - bw - 8, r.left + P[0])) + 'px'; bar.style.top = Math.max(r.top + 6, r.top + P[1] - bh - 10) + 'px';
+  bar.style.left = Math.max(8, Math.min(innerWidth - bw - 8, r.left + P[0])) + 'px'; bar.style.top = Math.max(r.top + 6, r.top + P[1] - bh - 10 - (o.frame ? 22 : 0)) + 'px'; /* v227: deja ver la regla de topes de tabulador */
 }
 /* ============================================================
    v214 · Los textos artísticos vuelven a ajustarse a sus letras cuando termina de cargar la fuente
@@ -21739,6 +21787,115 @@ $('#ted').addEventListener('input', e => {
 }, true);
 window.__loose = { fill: ldrFillSel, loose: ldrLoose, act: ldrLooseAct, unloose: ldrUnloose };
 /* ============================================================
+   v227 · Topes de tabulador como en Affinity
+   - Escribiendo en un marco de texto aparece una REGLA encima: clic en la regla = tope nuevo; arrastra un tope para moverlo
+     (el texto se acomoda en vivo); clic sobre un tope = cambia su alineación (izquierda → centro → derecha → decimal);
+     arrástralo hacia abajo, fuera de la regla, para quitarlo.
+   - Texto ▸ Párrafo ▸ «Topes de tabulador»: posición en mm, alineación y relleno (puntos, rayas, línea…) de cada tope.
+   - Se guarda en la cabeza de la cadena (o.tabs); lo dibuja tabRunsStops, igual en pantalla, PDF, imagen y SVG.
+   ============================================================ */
+{
+  const AL = [['L', 'Izquierda', '⇤'], ['C', 'Centro', '⇹'], ['R', 'Derecha', '⇥'], ['D', 'Decimal', '.00']];
+  const alName = a => (AL.find(q => q[0] === a) || AL[0])[1];
+  const tbHeads = () => { const out = []; selObjs().flatMap(leaves).filter(x => x.type === 'text').forEach(x => { const h = x.frame ? chainHead(x) : x; if (!out.includes(h)) out.push(h); }); return out; };
+  const pxmm = h => { const pi = typeof pageOf === 'function' ? pageOf(h) : -1, p = S.pages[pi >= 0 ? pi : S.pg] || S.pages[0]; return (pgDpi(p) || 96) / 25.4; };
+  const r1 = v => Math.round(v * 10) / 10;
+  const tbRefresh = h => { (h.frame ? chainOf(h) : [h]).forEach(c => { tcache.delete(c.id); if (!c.frame) measureText(c, true); }); tcache.delete(h.id); tcache.delete('F' + h.id); if (typeof S.tedPlace === 'function' && S.editing) S.tedPlace(); };
+  const sortTabs = h => { if (!Array.isArray(h.tabs)) return; h.tabs.sort((a, b) => a.x - b.x); if (!h.tabs.length) delete h.tabs; };
+  const contentW = fr => Math.max(10, fr.w - 2 * (fr.pad || 0));
+  /* ---------- panel ---------- */
+  function html(h) {
+    const K = pxmm(h), T = h.tabs || [];
+    const ldOpts = cur => `<option value=""${!cur ? ' selected' : ''}>Sin relleno</option>` + LDR_OPTS.map(([v, l]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`).join('');
+    const rows = T.map((s, i) => `<div class="tb-r" data-i="${i}"><b>${i + 1}</b><input type="number" data-tb="x" min="0" step=".5" value="${r1(s.x / K)}" title="Posición en mm desde el borde izquierdo del texto"><span>mm</span>
+      <select data-tb="al" title="Alineación del tope">${AL.map(([v, l, ic]) => `<option value="${v}"${(s.al || 'L') === v ? ' selected' : ''}>${ic} ${l}</option>`).join('')}</select><button type="button" class="btn" data-tb="del" title="Quitar este tope">×</button>
+      <span></span><select data-tb="ld" title="Relleno hasta el tope" class="tb-ld">${ldOpts(s.ld || '')}</select></div>`).join('');
+    return `<div class="shead"><span>Topes de tabulador</span></div>
+      <p class="pg-hint">Como en Affinity: cada Tab salta al siguiente tope. Escribiendo, haz clic en la regla de arriba del texto para poner un tope, arrástralo para moverlo, clic encima para cambiar su alineación y arrástralo hacia abajo para quitarlo.</p>
+      ${rows || '<p class="pg-hint">Sin topes: el precio va al borde derecho, como siempre.</p>'}
+      <div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="btn" data-tb="add" style="flex:1">+ Añadir tope</button>${T.length ? '<button type="button" class="btn" data-tb="clear">Quitar todos</button>' : ''}</div>`;
+  }
+  const st = document.createElement('style');
+  st.textContent = `#tbsec .tb-r{display:grid;grid-template-columns:16px 58px 22px 1fr 26px;gap:4px;align-items:center;margin:6px 0;padding-bottom:6px;border-bottom:1px solid var(--line, rgba(0,0,0,.08));font-size:11px}#tbsec .tb-r .tb-ld{grid-column:2/6}#tbsec .tb-r b{color:var(--ink-2);font-weight:600}#tbsec .tb-r input{width:100%}#tbsec .tb-r select{width:100%;min-width:0}#tbsec .tb-r span{color:var(--ink-2)}#tbsec .pg-hint{font-size:11px;color:var(--ink-2);margin:6px 0}`;
+  document.head.appendChild(st);
+  function put() {
+    const body = $('#tabbody'); if (!body) return; const old = body.querySelector('#tbsec'); if (old) old.remove();
+    if (S.tab !== 'text' || S.txTab !== 'para' || !['maqueta', 'vector'].includes(S.mode)) return;
+    const H = tbHeads(); if (H.length !== 1 || !H[0].frame) return;
+    const sec = document.createElement('div'); sec.className = 'sec'; sec.id = 'tbsec'; sec.innerHTML = html(H[0]);
+    const first = body.querySelector('.sec'); if (first && first.nextSibling) body.insertBefore(sec, first.nextSibling); else body.appendChild(sec);
+    if (typeof I18N !== 'undefined' && I18N.lang === 'en') I18N.walk(sec);
+  }
+  const done = (h, lbl, rebuild) => { sortTabs(h); tbRefresh(h); render(); S.lastLabel = lbl || 'Topes de tabulador'; commit(); if (rebuild) buildPanel(); };
+  document.addEventListener('change', e => {
+    const el = e.target.closest && e.target.closest('#tbsec [data-tb]'); if (!el) return; const h = tbHeads()[0]; if (!h || !h.tabs) return;
+    const row = el.closest('.tb-r'), i = row ? +row.dataset.i : -1, s = h.tabs[i]; if (!s) return;
+    if (el.dataset.tb === 'x') { const v = +String(el.value).replace(',', '.'); if (isFinite(v)) s.x = Math.max(0, v * pxmm(h)); }
+    else if (el.dataset.tb === 'al') s.al = el.value;
+    else if (el.dataset.tb === 'ld') { if (el.value) s.ld = el.value; else delete s.ld; }
+    done(h, null, el.dataset.tb === 'x');
+  });
+  document.addEventListener('click', e => {
+    const el = e.target.closest && e.target.closest('#tbsec [data-tb]'); if (!el || !['add', 'del', 'clear'].includes(el.dataset.tb)) return; const h = tbHeads()[0]; if (!h) return;
+    if (el.dataset.tb === 'add') { const T = h.tabs || (h.tabs = []), w = contentW(h), lastX = T.length ? Math.max(...T.map(s => s.x)) : 0, x = T.length ? Math.min(w, lastX + 20 * pxmm(h)) : w * .5; T.push({ x: r1(x), al: T.length ? 'R' : 'L' }); }
+    else if (el.dataset.tb === 'del') { const i = +el.closest('.tb-r').dataset.i; h.tabs.splice(i, 1); }
+    else delete h.tabs;
+    done(h, null, true);
+  });
+  const _bp = buildPanel; buildPanel = function () { const r = _bp.apply(this, arguments); try { put(); } catch (er) { console.error(er); } return r; };
+  /* ---------- regla encima del marco mientras escribes ---------- */
+  const RH = () => 18 / S.zoom; /* alto de la regla (18 px en pantalla) */
+  const edFrame = () => { if (!S.editing || !['maqueta', 'vector'].includes(S.mode)) return null; const o = top(S.editing); return o && o.type === 'text' && o.frame && !o.locked ? o : null; };
+  let TD = null; /* arrastre de un tope */
+  function hitRuler(fr, w) {
+    const p = lgLocal(fr, w), h = fr.frame ? chainHead(fr) : fr, base = fr.pad || 0, z = S.zoom;
+    if (p.y < -RH() - 2 / z || p.y > 2 / z || p.x < -6 / z || p.x > fr.w + 6 / z) return null;
+    const T = h.tabs || []; let best = -1, bd = 7 / z; T.forEach((s, i) => { const d = Math.abs(base + s.x - p.x); if (d < bd) { bd = d; best = i; } });
+    return { fr, h, p, base, i: best };
+  }
+  window.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || (e.target.dataset && (e.target.dataset.h || e.target.dataset.ovf))) return; const fr = edFrame(); if (!fr || e.target !== cv && !(cv.contains && cv.contains(e.target))) return;
+    const hit = hitRuler(fr, evPt(e)); if (!hit) return; e.preventDefault(); e.stopImmediatePropagation();
+    const h = hit.h; let i = hit.i, added = false;
+    if (i < 0) { const T = h.tabs || (h.tabs = []); T.push({ x: r1(Math.max(0, Math.min(contentW(fr), hit.p.x - hit.base))), al: 'L' }); i = T.length - 1; added = true; tbRefresh(h); }
+    TD = { fr, h, s: h.tabs[i], x0: hit.p.x, moved: added, added, out: false }; const t = $('#ted'); if (t && !t.hidden) t.focus(); render();
+  }, true);
+  window.addEventListener('pointermove', e => {
+    if (!TD) return; const p = lgLocal(TD.fr, evPt(e)), z = S.zoom;
+    if (Math.abs(p.x - TD.x0) > 2 / z) TD.moved = true;
+    TD.out = p.y > 22 / z; TD.s.x = r1(Math.max(0, Math.min(contentW(TD.fr), p.x - (TD.fr.pad || 0))));
+    tbRefresh(TD.h); render();
+  }, true);
+  window.addEventListener('pointerup', () => {
+    if (!TD) return; const d = TD; TD = null;
+    if (d.out) { d.h.tabs.splice(d.h.tabs.indexOf(d.s), 1); done(d.h, 'Quitar tope de tabulador', true); toast('Tope quitado'); return; }
+    if (!d.moved) { const k = AL.findIndex(q => q[0] === (d.s.al || 'L')); d.s.al = AL[(k + 1) % AL.length][0]; done(d.h, 'Alineación del tope', true); toast('Tope: ' + alName(d.s.al)); return; }
+    done(d.h, d.added ? 'Tope de tabulador' : 'Mover tope de tabulador', true);
+  }, true);
+  /* dibujo de la regla y los topes */
+  const _ov = rsOverlay;
+  rsOverlay = function () {
+    let out = _ov.apply(this, arguments); const fr = edFrame(); if (!fr) return out;
+    const h = chainHead(fr), base = fr.pad || 0, K = pxmm(h), z = S.zoom, H = RH(), y0 = -H - 1 / z, y1 = -1 / z;
+    const P = (x, y) => w2s(...frameToWorld(fr, x - fr.w / 2, y - fr.h / 2)).map(v => Math.round(v * 10) / 10).join(',');
+    out += `<path d="M${P(0, y0)}L${P(fr.w, y0)}L${P(fr.w, y1)}L${P(0, y1)}Z" fill="#f6f4ef" fill-opacity=".95" stroke="var(--accent)" stroke-width=".6" pointer-events="none"/>`;
+    const cw = contentW(fr), step = K * (5 * K * z < 6 ? 10 : 5); let tk = '';
+    for (let x = 0, n = 0; x <= cw + .01; x += step, n++) { const big = Math.abs((x / K) % 10) < .01 || Math.abs((x / K) % 10 - 10) < .01, yy = big ? y1 - H * .45 : y1 - H * .25; tk += `M${P(base + x, y1)}L${P(base + x, yy)}`; }
+    out += `<path d="${tk}" stroke="#8a8578" stroke-width=".7" fill="none" pointer-events="none"/>`;
+    if (!fr.rot) for (let x = 0; x <= cw + .01; x += K * 10) { const [sx, sy] = w2s(...frameToWorld(fr, base + x + 2 / z - fr.w / 2, y0 + H * .5 - fr.h / 2)); out += `<text x="${sx}" y="${sy}" font-size="8" font-family="IBM Plex Mono,monospace" fill="#8a8578" pointer-events="none">${Math.round(x / K)}</text>`; }
+    (h.tabs || []).forEach(s => {
+      const x = base + s.x, a = s.al || 'L', u = 5 / z, yb = y1, yt = y1 - H * .6, gone = TD && TD.s === s && TD.out;
+      const d = a === 'L' ? `M${P(x, yt)}L${P(x, yb)}L${P(x + u * 1.4, yb)}` : a === 'R' ? `M${P(x, yt)}L${P(x, yb)}L${P(x - u * 1.4, yb)}` : `M${P(x, yt)}L${P(x, yb)}M${P(x - u, yb)}L${P(x + u, yb)}`;
+      out += `<path d="${d}" stroke="${gone ? '#c0392b' : 'var(--accent)'}" stroke-width="2.2" fill="none" stroke-linecap="round" pointer-events="none" opacity="${gone ? .4 : 1}"/>`;
+      if (a === 'D') out += `<circle cx="${P(x + u * .9, yt + H * .15).split(',')[0]}" cy="${P(x + u * .9, yt + H * .15).split(',')[1]}" r="1.6" fill="var(--accent)" pointer-events="none"/>`;
+      if (s.ld) out += `<path d="M${P(x - u * 3, yb - H * .12)}L${P(x - u * .6, yb - H * .12)}" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="1 2" pointer-events="none"/>`;
+    });
+    if (TD) { const x = base + TD.s.x, [sx, sy] = w2s(...frameToWorld(fr, x - fr.w / 2, y0 - 3 / z - fr.h / 2)); out += `<text x="${sx}" y="${sy}" font-size="10" font-family="IBM Plex Mono,monospace" fill="var(--accent)" text-anchor="middle" pointer-events="none">${TD.out ? 'quitar' : r1(TD.s.x / K) + ' mm'}</text>`; }
+    return out;
+  };
+  window.__tbs = { put, heads: tbHeads, hit: hitRuler };
+}
+/* ============================================================
    v190 · «Abrir con › R Studio» desde el Finder (y soltar archivos sobre el icono del Dock)
    La app de Mac (arranque v190) se registra en macOS para SVG, proyectos .json, IDML, imágenes y fotos RAW
    y pasa aquí cada archivo con su contenido. Cada archivo se abre en su propio documento (pestaña), como Affinity.
@@ -22399,6 +22556,17 @@ window.__regresion = async function () {
       const rng = JSON.stringify(__expdlg.parseRng('2-1, 99')) === JSON.stringify(regPages().length > 1 ? [1, 2] : [1]);
       if (d) { const cb = d.querySelector('[data-dl=cancel]'); if (cb) cb.click(); else d.remove(); } __expa.off = true;
       chk('Exportar: un cuadro con formatos (PNG, JPEG, WebP, PDF, SVG, PDF imagen) y sus opciones (calidad, imprenta, páginas)', fm === 6 && q && pdf && rng, JSON.stringify({ fm, q, pdf, rng, lbl })); }
+    { /* v227: topes de tabulador como en Affinity (derecha, izquierda, decimal, relleno por tope) y la regla al escribir */
+      const p0 = S.pages[S.pg] || S.pages[0], tx = mkText(p0.x + 60, p0.y + 60, 'TACO\t12.50\tPOLLO\t3.5\nGRILLED CHICKEN\t7.99\tSHRIMP\t8.99', { frame: true, w: 500, h: 120 }); tx.fs = 14; S.objs.push(tx);
+      tx.tabs = [{ x: 200, al: 'R', ld: '.' }, { x: 240, al: 'L' }, { x: 440, al: 'D', ld: '·' }]; tcache.delete(tx.id);
+      const L = textLayout(tx).runs, f = s => L.find(r => r.t === s), pad = tx.pad || 0, m = document.getElementById('meas'); m.setAttribute('style', fontAttr(tx)); const mwd = s => measW(m.getAttribute('style'), s);
+      const right = Math.abs(f('12.50').x + f('12.50').w - (pad + 200)) < 1 && Math.abs(f('7.99').x + f('7.99').w - (pad + 200)) < 1;
+      const left = Math.abs(f('POLLO').x - (pad + 240)) < 1 && Math.abs(f('SHRIMP').x - (pad + 240)) < 1;
+      const dec = Math.abs(f('3.5').x + mwd('3') - (pad + 440)) < 1 && Math.abs(f('8.99').x + mwd('8') - (pad + 440)) < 1;
+      const lds = L.filter(r => r.ld).length === 4;
+      setSel([tx.id]); openTextEdit(tx, false); await wait(60); render(); const ov = typeof rsOverlay === 'function' ? rsOverlay() : ''; const ruler = /#f6f4ef/.test(ov); closeTextEdit();
+      S.objs = S.objs.filter(o => o !== tx); tcache.delete(tx.id);
+      chk('Topes de tabulador: alineación derecha, izquierda y decimal, relleno por tope y regla al escribir', right && left && dec && lds && ruler, JSON.stringify({ right, left, dec, lds, ruler })); }
     { /* v226: puntos sueltos: la línea pasa a ser puntos de texto (se borran uno por uno) y el precio sigue en el borde */
       const p0 = S.pages[S.pg] || S.pages[0], tx = mkText(p0.x + 60, p0.y + 60, 'GRILLED CHICKEN\t7.99\nTACOS\t3.25', { frame: true, w: 320, h: 120 }); S.objs.push(tx); tx.ldr = '.'; tx.ldv = 2; tcache.delete(tx.id);
       const R = () => { tcache.delete(tx.id); tcache.delete('F' + tx.id); return textLayout(tx).runs.filter(r => r.t && r.t.trim()); }, px = () => (R().find(r => r.t === '7.99') || {}).x;
@@ -22561,7 +22729,7 @@ window.__regresion = async function () {
     { const p0 = S.pages[S.pg] || S.pages[0], tx = mkText(p0.x + 60, p0.y + 60, 'Hola', { frame: true, w: 200, h: 80 }); S.objs.push(tx); const keep = [S.tab, S.txTab]; S.sel = [tx.id]; S.tab = 'text';
       const nSec = () => [...document.querySelectorAll('#tabbody .sec')].filter(s => !s.closest('#layerdock')).length /* sin las Capas siempre visibles: con varias páginas llevan su propia sección */, tabs = {}; let thrown = null;
       try { for (const k of ['char', 'color', 'stroke', 'para']) { S.txTab = k; buildPanel(); tabs[k] = nSec(); } S.txTab = 'tex'; buildPanel(); tabs.invalido = nSec(); } catch (e) { thrown = String(e.message); }
-      chk('Panel de texto: 4 subpestañas y un estado inválido sin errores', !thrown && tabs.char === 9 && tabs.color >= 4 && tabs.stroke >= 4 && tabs.para === 2 && tabs.invalido === 9 /* v147: + OpenType · v222: + Iconos */, thrown || JSON.stringify(tabs));
+      chk('Panel de texto: 4 subpestañas y un estado inválido sin errores', !thrown && tabs.char === 9 && tabs.color >= 4 && tabs.stroke >= 4 && tabs.para === 3 && tabs.invalido === 9 /* v147: + OpenType · v222: + Iconos · v227: + Topes de tabulador (Párrafo) */, thrown || JSON.stringify(tabs));
       S.txTab = 'color'; buildPanel(); const mine = document.querySelector('#tabbody [data-rxtab="pat"]'); if (mine) mine.click(); await wait(30);
       chk('Las pestañas de texturas no cambian la subpestaña de texto', !!mine && S.txTab === 'color' && !!document.querySelector('#tabbody [data-txtab="char"]'), String(S.txTab));
       S.txTab = keep[1] || 'char'; S.tab = keep[0]; S.objs = S.objs.filter(o => o !== tx); S.sel = []; TXUI.tab = 'tex'; buildPanel(); }
