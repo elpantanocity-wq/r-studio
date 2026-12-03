@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v225</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v226</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -4319,7 +4319,7 @@ function menuDefs() {
       I('Antes / después de la foto', { a: 'adj-ba' }, '\\'), I('Tema claro / oscuro', { fn: 'theme' }), I('Color de cada espacio…', { a: 'ui-colors' }), I('Buscar comando…', { a: 'cmd-search' }, 'Ctrl+K'), I('Medidor de fluidez', { a: 'fps-meter' }), I('Vista de contorno', { a: 'vec-outline' }, 'Ctrl+Y'), SEP, I('Ocultar / mostrar paneles', { a: 'ui-panels' }, 'Tab'), I('Modo concentración (solo el lienzo)', { a: 'ui-focus' }, '⇧Tab')]],
     ['Insertar', [I('Página nueva', { a: 'pg-add' }), I('Duplicar página', { a: 'pg-dup' }), I('Borrar página', { a: 'pg-del' }), SEP, I('Marco de texto', { t: 'text' }, 'T'), I('Texto artístico', { t: 'textart' }), I('Tabla', { t: 'table' }), I('Tabla desde datos (CSV)…', { a: 'tb-data' }), I('Código QR…', { a: 'qr-new' }), I('Nota al pie…', { a: 'fn-manager' }, 'Ctrl+Alt+F'), I('Tabla de contenidos…', { a: 'toc-open' }), I('Actualizar tabla de contenidos', { a: 'toc-update' }), I('Índice analítico…', { a: 'idx-open' }), I('Actualizar índice', { a: 'idx-update' }), I('Combinar datos (CSV)…', { a: 'dm-open' }), I('Colocar varias imágenes…', { a: 'mi-open' }), SEP,
       I('Colocar imagen en la página…', { fn: 'placeImg' }), I('Varias fotos…', { a: 'ph-import' }), I('Capa de píxeles', { a: 'ras-new' }), I('Capa de ajuste (no destructiva)', { a: 'adjl-new' }), I('Editar capa de ajuste…', { a: 'adjl-edit' }), I('Capa vectorial', { a: 'lay-new' })]],
-    ['Formato', [I('Texto', { sub: [I('Negrita', { a: 'tx-bold' }), I('Cursiva', { a: 'tx-it' }), I('Subrayado', { a: 'tx-ul' }), I('Tachado', { a: 'tx-st' }), I('Mayúsculas', { a: 'tx-caps' }), I('Capitular…', { a: 'tx-dropcap' }), SEP, I('Alinear a la izquierda', { a: 'tx-left' }), I('Centrar', { a: 'tx-center' }), I('Alinear a la derecha', { a: 'tx-right' }), I('Justificar', { a: 'tx-justify' }), SEP, I('Convertir en marco', { a: 'tx-frame' }), I('Convertir en artístico', { a: 'tx-art' }), I('Ajustar altura al texto', { a: 'tx-fit' }), I('Cortar enlace al marco siguiente', { a: 'tx-unlink' }), I('Evitar viudas y huérfanas', { a: 'tx-wo' }), SEP, I('Precios con puntos guía', { a: 'tx-prices' }), I('Puntos guía: puntos', { a: 'tx-ldr-dots' }), I('Puntos guía: solo alinear', { a: 'tx-ldr-none' }), SEP, I('Lista con viñetas', { a: 'tx-list-bullet' }, 'Ctrl+Mayús+8'), I('Lista numerada', { a: 'tx-list-num' }, 'Ctrl+Mayús+7'), I('Lista con letras', { a: 'tx-list-alpha' }), I('Aumentar nivel de lista', { a: 'tx-list-in' }), I('Reducir nivel de lista', { a: 'tx-list-out' }), I('Quitar lista', { a: 'tx-list-none' })] }),
+    ['Formato', [I('Texto', { sub: [I('Negrita', { a: 'tx-bold' }), I('Cursiva', { a: 'tx-it' }), I('Subrayado', { a: 'tx-ul' }), I('Tachado', { a: 'tx-st' }), I('Mayúsculas', { a: 'tx-caps' }), I('Capitular…', { a: 'tx-dropcap' }), SEP, I('Alinear a la izquierda', { a: 'tx-left' }), I('Centrar', { a: 'tx-center' }), I('Alinear a la derecha', { a: 'tx-right' }), I('Justificar', { a: 'tx-justify' }), SEP, I('Convertir en marco', { a: 'tx-frame' }), I('Convertir en artístico', { a: 'tx-art' }), I('Ajustar altura al texto', { a: 'tx-fit' }), I('Cortar enlace al marco siguiente', { a: 'tx-unlink' }), I('Evitar viudas y huérfanas', { a: 'tx-wo' }), SEP, I('Precios con puntos guía', { a: 'tx-prices' }), I('Puntos guía: puntos', { a: 'tx-ldr-dots' }), I('Puntos guía: solo alinear', { a: 'tx-ldr-none' }), I('Puntos guía: puntos sueltos (borrar uno por uno)', { a: 'tx-ldr-loose' }), SEP, I('Lista con viñetas', { a: 'tx-list-bullet' }, 'Ctrl+Mayús+8'), I('Lista numerada', { a: 'tx-list-num' }, 'Ctrl+Mayús+7'), I('Lista con letras', { a: 'tx-list-alpha' }), I('Aumentar nivel de lista', { a: 'tx-list-in' }), I('Reducir nivel de lista', { a: 'tx-list-out' }), I('Quitar lista', { a: 'tx-list-none' })] }),
       I('Estilos de texto…', { a: 'tx-styles' }), I('Estilos de letras…', { a: 'chs-open' }), I('Ajuste de texto…', { a: 'tw-open' }), I('Iconos…', { a: 'icons-pal' }), I('Crear icono con la selección', { a: 'icon-from-sel' }), I('Tabla', { sub: [I('Añadir fila arriba', { a: 'tb-row-above' }), I('Añadir fila abajo', { a: 'tb-row-below' }), I('Añadir columna a la izquierda', { a: 'tb-col-left' }), I('Añadir columna a la derecha', { a: 'tb-col-right' }), SEP, I('Eliminar fila', { a: 'tb-row-del' }), I('Eliminar columna', { a: 'tb-col-del' }), SEP, I('Combinar celdas', { a: 'tb-merge' }), I('Dividir celda', { a: 'tb-split' }), SEP, I('Igualar columnas', { a: 'tb-eq-cols' }), I('Igualar filas', { a: 'tb-eq-rows' }), SEP, I('Convertir en tabla editable', { a: 'tb-convert' }), I('Tabla desde datos (CSV)…', { a: 'tb-data' })] }), I('Panel de texto y estilos…', { tab: 'text' }),
       I('Relleno', { sub: [I('Ninguno', { a: 'ft-none' }), I('Color sólido', { a: 'ft-solid' }), I('Degradado lineal', { a: 'ft-grad' }), I('Degradado radial', { a: 'ft-rad' })] }),
       I('Trazo', { sub: [I('Ninguno', { a: 'st-none' }), I('Con color', { a: 'st-solid' })] }), I('Trazo del marco (texto y fotos)', { sub: [I('Ninguno', { a: 'bd-off' }), I('Con línea', { a: 'bd-on' })] }), SEP,
@@ -8598,12 +8598,19 @@ Separación ⇒ Spacing
 Para quitar un trozo de la línea: escribiendo, arrastra sobre los puntos y pulsa Borrar. ⇒ To remove part of the line: while typing, drag over the dots and press Delete.
 Volver a lo automático ⇒ Back to automatic
 Puntos guía automáticos otra vez ⇒ Automatic leaders again
+✂ Puntos sueltos (borrar uno por uno) ⇒ ✂ Loose dots (delete one by one)
+Puntos guía: puntos sueltos (borrar uno por uno) ⇒ Leaders: loose dots (delete one by one)
+Convierte la línea en puntos de texto (de los renglones elegidos, o de todo el texto): se borran uno por uno o los que elijas. Para poner puntos solo en un trozo: elige los espacios y escoge el estilo. ⇒ Turns the line into text dots (on the chosen lines, or the whole text): delete them one by one or the ones you select. To put dots only in one stretch: select the spaces and pick the style.
+Puntos puestos solo en lo que elegiste: se borran uno por uno ⇒ Dots placed only where you selected: delete them one by one
+La línea ahora son puntos sueltos: bórralos uno por uno o elige varios y pulsa Borrar ⇒ The line is now loose dots: delete them one by one or select several and press Delete
+No hay líneas de puntos automáticas aquí (pon el cursor entre el plato y el precio y pulsa Tab) ⇒ No automatic leader lines here (put the cursor between the dish and the price and press Tab)
 `;
 const I18N = (() => {
   const M = new Map(); I18N_RAW.split('\n').forEach(l => { const i = l.indexOf(' ⇒ '); if (i > 0) { const k = l.slice(0, i).trim(), v = l.slice(i + 3).trim(); if (k && v && !M.has(k)) M.set(k, v); } });
   const keys = [...M.keys()].filter(k => k.length >= 16 && k.includes(' ')).sort((a, b) => b.length - a.length);
   const RULES = [
     [/^Icono «(.+)» creado: está en Texto ▸ Iconos$/, 'Icon “$1” created: it is in Text ▸ Icons'],
+    [/^(\d+) líneas ahora son puntos sueltos: bórralos uno por uno o elige varios y pulsa Borrar$/, '$1 lines are now loose dots: delete them one by one or select several and press Delete'],
     [/^\(Se rasterizan (\d+) objeto\(s\) con efectos\)$/, '($1 object(s) with effects will be rasterized)'],
     [/^Página actual \((.+)\)$/, (m, r) => 'Current page (' + tr(r) + ')'], [/^Todas las páginas \((\d+)\)$/, 'All pages ($1)'], [/^Selección \((\d+)\)$/, 'Selection ($1)'], [/^Selección \(no hay nada elegido\)$/, 'Selection (nothing selected)'], [/^Un PDF con (\d+) páginas\.$/, 'One PDF with $1 pages.'], [/^Se guardan (\d+) archivos: nombre-1, nombre-2…$/, '$1 files are saved: name-1, name-2…'], [/^(\d+) archivos exportados$/, '$1 files exported'],
     [/^«(.+)» está en la página maestra «(.+)» · doble clic para editarlo allí$/, '“$1” is on the master page “$2” · double-click to edit it there'], [/^Editando la maestra «(.+)»: lo que cambies sale en (\d+) página\(s\)$/, 'Editing master “$1”: your changes show on $2 page(s)'],
@@ -16476,26 +16483,30 @@ function tabGlue(words, o) {
   }
   return out;
 }
+/* v226: PUNTOS SUELTOS «PLATO· · · ·⁠⇥PRECIO»: la marca invisible U+2060 justo antes del tabulador dice que los puntos son letras de verdad
+   (se borran uno por uno o por selección). Ese tabulador no dibuja línea: solo lleva el precio al borde. */
+const LDM = '\u2060', ldmMan = s => /\u2060[ \u00a0]*$/.test(s), ldmStrip = s => String(s).replace(/\u2060/g, '');
+let LDR_COLLECT = null; /* mientras se convierte a puntos sueltos, tabRuns apunta aquí la línea que dibujó en cada tabulador */
 const tabSig = o => [o.tbr || 0, o.tbw || 0, o.ldgl == null ? '' : o.ldgl, o.ldgr == null ? '' : o.ldgr, o.ldsp || 0].join(',');
 /* v158: hueco entre el texto y la línea. Con ldv 2 (en cuanto eliges una línea) cuentan los espacios que escribes junto al tabulador:
    sin espacios la línea llega al texto, con espacios deja ese hueco. Los documentos de antes (sin ldv) se ven igual que siempre. */
 const ldrGap = (o, sp, mw) => o.ldv === 2 ? (sp ? mw(' '.repeat(sp)) : o.fs * .06) : o.fs * .3;
 /* al partir líneas el tabulador cuenta como un hueco mínimo (así el precio no se monta sobre el plato) */
 /* v225: con dos o más tabuladores en el renglón (dos platos por renglón) cada uno reserva lo mismo que tabRunsN (0.6 del cuerpo); antes 1.2 y el segundo plato se bajaba */
-function tabMeasure(t, mw, o) { if (!t.includes('\t')) return mw(t); const n = t.split('\t').length - 1; return mw(t.replace(/\t/g, ' ')) + o.fs * (n > 1 ? .6 : 1.2) * n; }
+function tabMeasure(t, mw, o) { if (!t.includes('\t')) return mw(t); const n = t.split('\t').length - 1, nm = (t.match(/\u2060[ \u00a0]*\t/g) || []).length; return mw(ldmStrip(t).replace(/\t/g, ' ')) + o.fs * (n > 1 ? .6 : 1.2) * (n - nm); } /* v226: los tabuladores con puntos sueltos no reservan hueco */
 function tabRuns(r, t, x0, x1, anc, o) {
   if (o.tbr > 0) x1 = Math.max(x0 + o.fs, x1 - o.tbr); /* v224: el precio termina a cierta distancia del borde derecho */
   const m = $('#meas'), hsf = (o.hs || 100) / 100; m.setAttribute('style', fontAttr(r.fw ? Object.assign({}, o, { fw: r.fw }) : o));
   const RT = richPrep(o), mw = RT ? RT.mw : (FA => s => s ? measW(FA, s) * hsf : 0)(m.getAttribute('style'));
   if (t.split('\t').length > 2) return tabRunsN(r, t, x0, x1, anc, o, mw, hsf);
-  const i = t.indexOf('\t'), a0 = t.slice(0, i), b0 = t.slice(i + 1).replace(/\t/g, ' '), a = a0.replace(/\s+$/, ''), b = b0.replace(/^\s+/, ''), sa = a0.length - a.length, sb = b0.length - b.length;
+  const i = t.indexOf('\t'), man = ldmMan(t.slice(0, i)), a0 = ldmStrip(t.slice(0, i)), b0 = ldmStrip(t.slice(i + 1)).replace(/\t/g, ' '), a = a0.replace(/\s+$/, ''), b = b0.replace(/^\s+/, ''), sa = a0.length - a.length, sb = b0.length - b.length;
   const wa = mw(a), wb = mw(b), tl = Math.min(0, (o.ls || 0) * hsf), xb = Math.max(x0 + wa, x1 - wb + tl), /* v149: con tracking negativo la última letra dibuja más allá de lo medido: el precio se corre para quedar dentro */ X = (x, w) => anc === 'middle' ? x + w / 2 : anc === 'end' ? x + w : x;
   const out = [], piece = (s, x, w, ld) => out.push({ t: s, x: X(x, w), y: r.y, ws: 0, w, fw: r.fw, ld: ld ? 1 : 0 });
   if (a) piece(a, x0, wa);
   const u = ldrUnit(o);
-  if (u) {
+  if (u && !man) {
     const du = mw(u.repeat(10)) / 10, gL = ldrGapS(o, sa, mw, 'L'), gR = ldrGapS(o, sb, mw, 'R');
-    if (du > .1) { const s0 = o.ldv === 2 ? x0 + wa + gL : Math.ceil((x0 + wa + gL) / du) * du, n = Math.floor((xb - gR - s0) / du); /* v158: en modo libre empieza justo donde acaba el texto (antes, en una rejilla común) */ if (n > 0) { const lt = u.repeat(n).replace(/ $/, ''); piece(lt, s0, mw(lt), true); out[out.length - 1].lg = { key: lgKey(a, 0), s0: x0 + wa, s1: xb, g: null }; } }
+    if (du > .1) { const s0 = o.ldv === 2 ? x0 + wa + gL : Math.ceil((x0 + wa + gL) / du) * du, n = Math.floor((xb - gR - s0) / du); /* v158: en modo libre empieza justo donde acaba el texto (antes, en una rejilla común) */ if (n > 0) { const lt = u.repeat(n).replace(/ $/, ''); piece(lt, s0, mw(lt), true); out[out.length - 1].lg = { key: lgKey(a, 0), s0: x0 + wa, s1: xb, g: null }; if (LDR_COLLECT) LDR_COLLECT.push({ t, k: 0, lt }); } }
   }
   if (b) piece(b, xb, wb);
   if (!out.length) piece('', x0, 0);
@@ -16510,7 +16521,7 @@ function tabRuns(r, t, x0, x1, anc, o) {
 const lgStrip = s => String(s || '').replace(/[\uE000-\uE0FF]/g, '');
 const lgKey = (left, si) => lgStrip(left).trim() + '|' + si;
 function tabRunsN(r, t, x0, x1, anc, o, mw, hsf) {
-  const raw = t.split('\t'), last = raw.length - 1, parts = raw.map((p, k, A) => k === 0 ? p.replace(/\s+$/, '') : k === A.length - 1 ? p.replace(/^\s+/, '') : p.trim()), W = parts.map(p => mw(p));
+  const rawM = t.split('\t'), raw = rawM.map(ldmStrip), last = raw.length - 1, parts = raw.map((p, k, A) => k === 0 ? p.replace(/\s+$/, '') : k === A.length - 1 ? p.replace(/^\s+/, '') : p.trim()), W = parts.map(p => mw(p));
   const trail = raw.map(p => p.length - p.replace(/\s+$/, '').length), lead = raw.map(p => p.length - p.replace(/^\s+/, '').length);
   const isGap = k => k > 0 && k < last && /^[ \u00a0]+$/.test(lgStrip(raw[k]));
   const slots = []; let cur = null;
@@ -16527,9 +16538,10 @@ function tabRunsN(r, t, x0, x1, anc, o, mw, hsf) {
       w = Math.min(w, room); d = Math.max(0, Math.min(d, room - w)); G = { x: x + d, w };
     }
     const segs = G ? [[x, G.x, trail[sl.k0 - 1], 1, 0, 0], [G.x + G.w, xe, 0, 0, lead[kEnd], 1]] : [[x, xe, trail[sl.k0 - 1], 1, lead[kEnd], 1]];
-    if (u && du > .1) segs.forEach(([a, b, tr, uL, ld, uR]) => {
+    if (LDR_COLLECT && sl.gaps.length) LDR_COLLECT.push({ t, k: sl.k0 - 1, lt: null });
+    if (u && du > .1 && !ldmMan(rawM[sl.k0 - 1])) segs.forEach(([a, b, tr, uL, ld, uR]) => {
       const gL = uL ? ldrGapS(o, tr, mw, 'L') : o.fs * .06, gR = uR ? ldrGapS(o, ld, mw, 'R') : o.fs * .06, s0 = o.ldv === 2 || !uL ? a + gL : Math.ceil((a + gL) / du) * du, n = Math.floor((b - gR - s0) / du);
-      if (n > 0) { const lt = u.repeat(n).replace(/ $/, ''); piece(lt, s0, mw(lt), true); out[out.length - 1].lg = { key, s0: x, s1: xe, g: G }; }
+      if (n > 0) { const lt = u.repeat(n).replace(/ $/, ''); piece(lt, s0, mw(lt), true); out[out.length - 1].lg = { key, s0: x, s1: xe, g: G }; if (LDR_COLLECT && !G) LDR_COLLECT.push({ t, k: sl.k0 - 1, lt }); }
     });
     x = xe; if (parts[kEnd]) piece(parts[kEnd], x, W[kEnd]); x += W[kEnd];
   });
@@ -16560,6 +16572,8 @@ function setLeader(v) {
   /* v153: si el texto estaba en edición, solo los renglones donde estaba el cursor o la selección (antes: todo el texto, o nada si ya había un tabulador) */
   const sel = LDR_SEL && Date.now() - LDR_SEL.at < 30000 ? LDR_SEL : null; LDR_SEL = null;
   /* v155: con un hueco seleccionado (espacios o tabuladores en un mismo renglón), la línea va justo ahí, aunque no sea el final del renglón */
+  /* v226: con un trozo elegido de espacios (o de puntos sueltos) SIN tabulador, los puntos se ponen solo ahí, como letras: se borran uno por uno */
+  if (sel && v !== ' ' && sel.b > sel.a && ldrFillSel(sel, v)) return;
   if (sel && v !== ' ' && sel.b > sel.a) {
     const gapTxt = sel.v.slice(sel.a, sel.b), o = top(sel.ed), h = o && (o.frame ? chainHead(o) : o);
     if (h && /^[ \t\u00a0]+$/.test(gapTxt)) {
@@ -16582,7 +16596,7 @@ function setLeader(v) {
   const _txb = txBarHtml;
   txBarHtml = function (f) {
     const h = f.frame ? chainHead(f) : f, cur = ldrOf(h), own = !ldrIsStd(cur), lc = /^#[0-9a-f]{6}$/i.test(h.ldc || '') ? h.ldc : (typeof h.fill === 'string' && /^#[0-9a-f]{6}$/i.test(h.fill) ? h.fill : '#14213d');
-    const sel = `<select data-txb="ldr" title="Puntos guía del tabulador (pulsa Tab entre el plato y el precio)" aria-label="Puntos guía del tabulador" style="max-width:66px">${(() => { const lab = own ? cur : ((LDR_OPTS.find(o => o[0] === cur) || [0, cur])[1].split('  ')[0]); return `<option value="" selected>⇥ ${esc(lab)}</option>`; })()}${LDR_OPTS.map(([v, l]) => `<option value="${v}">${v === cur ? '✓ ' : ''}⇥ ${l}</option>`).join('')}${own ? `<option value="${esc(cur)}">✓ ⇥ ${esc(cur)}  (propio)</option>` : ''}<option value="__otro">⇥ Otro… (escribe tu adorno)</option></select>`
+    const sel = `<select data-txb="ldr" title="Puntos guía del tabulador (pulsa Tab entre el plato y el precio)" aria-label="Puntos guía del tabulador" style="max-width:66px">${(() => { const lab = own ? cur : ((LDR_OPTS.find(o => o[0] === cur) || [0, cur])[1].split('  ')[0]); return `<option value="" selected>⇥ ${esc(lab)}</option>`; })()}${LDR_OPTS.map(([v, l]) => `<option value="${v}">${v === cur ? '✓ ' : ''}⇥ ${l}</option>`).join('')}${own ? `<option value="${esc(cur)}">✓ ⇥ ${esc(cur)}  (propio)</option>` : ''}<option value="__otro">⇥ Otro… (escribe tu adorno)</option><option value="__suelto">✂ Puntos sueltos (borrar uno por uno)</option></select>`
       + `<input type="color" data-txb="ldc" value="${lc}" title="Color de la línea decorativa (si es igual al del texto, sigue al texto)" aria-label="Color de la línea decorativa" style="width:26px;height:24px;padding:0;border:0;background:none">`;
     return _txb.apply(this, arguments).replace('<i class="sepv"></i><input type="color" data-txb="fill"', sel + '<i class="sepv"></i><input type="color" data-txb="fill"');
   };
@@ -16590,6 +16604,7 @@ function setLeader(v) {
     if (!e.target.dataset) return;
     if (e.target.dataset.txb === 'ldr') {
       if (e.target.value === '') return; /* v162: la primera opción es solo el título (la línea actual): así elegir la misma línea también cambia el hueco elegido */
+      if (e.target.value === '__suelto') return ldrLooseAct();
       if (e.target.value !== '__otro') return setLeader(e.target.value);
       const keep = LDR_SEL; /* el diálogo no debe perder los renglones elegidos */
       const m = window.PLG_dlg('Línea decorativa propia', `<p class="hint" style="margin:0 0 8px">Escribe el adorno que se repetirá entre el plato y el precio, con los espacios que quieras (por ejemplo «~*~», «· • ·» o «- »).</p><label class="mg-f" style="display:block"><span>Adorno</span><input type="text" id="ldr-own" maxlength="12" value="" style="width:100%;font-size:16px"></label>`, { ok: 'Usar', onOk: mm => { const v = mm.querySelector('#ldr-own').value; if (!v || !v.trim()) return false; LDR_SEL = keep; setLeader(v); } });
@@ -21610,6 +21625,8 @@ function icoPalRefresh() { if (ICO_PAL && ICO_PAL.isConnected) ICO_PAL.querySele
         <span>Separación</span><div class="pg-c"><input type="range" data-pgl="ldsp" min="0" max="12" step="1" value="${h.ldsp || 0}" style="flex:1"><b>${h.ldsp || 0}</b></div>
       </div>
       <p class="pg-hint">Para quitar un trozo de la línea: escribiendo, arrastra sobre los puntos y pulsa Borrar.</p>
+      <button type="button" class="btn" data-pgl="loose" style="width:100%;margin-bottom:6px">✂ Puntos sueltos (borrar uno por uno)</button>
+      <p class="pg-hint">Convierte la línea en puntos de texto (de los renglones elegidos, o de todo el texto): se borran uno por uno o los que elijas. Para poner puntos solo en un trozo: elige los espacios y escoge el estilo.</p>
       <button type="button" class="btn" data-pgl="reset" style="width:100%">Volver a lo automático</button>`;
   }
   const st = document.createElement('style');
@@ -21640,13 +21657,87 @@ function icoPalRefresh() { if (ICO_PAL && ICO_PAL.isConnected) ICO_PAL.querySele
     if (el.dataset.pgl === 'ldr') { setLeader(el.value); return; }
     set(el, true);
   });
+  /* el clic en el panel quita el foco al editor: antes se apuntan los renglones elegidos */
+  let LOOSE_SEL = null;
+  document.addEventListener('pointerdown', e => {
+    if (!e.target.closest || !e.target.closest('#pgsec [data-pgl="loose"]')) return; const t = $('#ted'), o = S.editing && top(S.editing);
+    if (!o || !t || t.hidden) { LOOSE_SEL = null; return; } const h = o.frame ? chainHead(o) : o, nl = s => (s.match(/\n/g) || []).length;
+    LOOSE_SEL = { id: h.id, l0: nl(t.value.slice(0, t.selectionStart)), l1: nl(t.value.slice(0, t.selectionEnd)) };
+  }, true);
   document.addEventListener('click', e => {
+    const lb = e.target.closest && e.target.closest('#pgsec [data-pgl="loose"]'); if (lb) { ldrLooseAct(LOOSE_SEL); LOOSE_SEL = null; return; }
     const b = e.target.closest && e.target.closest('#pgsec [data-pgl="reset"]'); if (!b) return;
-    heads().forEach(h => { ['tbw', 'tbr', 'ldgl', 'ldgr', 'ldsp'].forEach(p => delete h[p]); refresh(h); }); render(); S.lastLabel = 'Puntos guía'; commit(); buildPanel(); toast('Puntos guía automáticos otra vez');
+    heads().forEach(h => { ['tbw', 'tbr', 'ldgl', 'ldgr', 'ldsp'].forEach(p => delete h[p]); if (typeof ldrUnloose === 'function' && String(h.text).includes('\u2060')) { h.text = ldrUnloose(h.text); if (S.editing) { const o = top(S.editing), t = $('#ted'); if (o && (o.frame ? chainHead(o) : o) === h && t && !t.hidden) { t.value = h.text; t.dispatchEvent(new Event('input', { bubbles: true })); } } } refresh(h); }); render(); S.lastLabel = 'Puntos guía'; commit(); buildPanel(); toast('Puntos guía automáticos otra vez');
   });
   const _bp = buildPanel; buildPanel = function () { const r = _bp.apply(this, arguments); try { put(); } catch (e) { console.error(e); } return r; };
   window.__pgctl = { put, heads };
 }
+/* ============================================================
+   v226 · Puntos sueltos: los puntos guía como letras de verdad
+   - Escribiendo, elige un trozo de espacios y escoge un estilo en ⇥: los puntos se ponen SOLO en lo elegido.
+   - ⇥ ▸ «✂ Puntos sueltos» (o Texto ▸ Párrafo ▸ Puntos guía, o Formato ▸ Texto): la línea automática de los renglones
+     elegidos (o de todo el texto) pasa a ser puntos de texto: se borran uno por uno con Borrar o los que elijas.
+     El precio sigue pegado al borde (el tabulador se queda, con la marca U+2060 delante para no dibujar otra línea).
+   ============================================================ */
+const LDR_CHARS = '.·•∙\\-—_~=*+/:◆★◇●○▪✦✧✶❖♥❦✿❀☙⁂›∘≈⌒';
+const ldmW = (h, s) => { const m = $('#meas'); m.setAttribute('style', fontAttr(h)); return s ? measW(m.getAttribute('style'), ldmStrip(s)) * (h.hs || 100) / 100 : 0; };
+const ldmRefresh = h => { (h.frame ? chainOf(h) : [h]).forEach(c => { tcache.delete(c.id); if (!c.frame) measureText(c, true); }); tcache.delete(h.id); tcache.delete('F' + h.id); };
+/* un trozo elegido de espacios o de puntos (sin tabulador ni salto) se llena de puntos de texto con el mismo ancho */
+function ldrFillSel(sel, v) {
+  const gap = sel.v.slice(sel.a, sel.b); if (/[\t\n]/.test(gap) || !new RegExp('^[ \\u00a0\\u200a\\u2060' + LDR_CHARS + ']+$').test(gap)) return false;
+  /* todo el hueco de espacios entre dos palabras elegido: como antes (v155), pasa a tabulador con su línea hasta el precio */
+  if (/^[ \u00a0]+$/.test(gap)) { const ws = c => c === ' ' || c === '\u00a0'; let a = sel.a, z = sel.b; while (a > 0 && ws(sel.v[a - 1])) a--; while (z < sel.v.length && ws(sel.v[z])) z++; if (a === sel.a && z === sel.b) return false; }
+  const o = top(sel.ed), h = o && (o.frame ? chainHead(o) : o); if (!h) return false;
+  const u = ldrUnit(Object.assign({}, h, { ldr: v })); if (!u) return false;
+  const du = ldmW(h, u.repeat(10)) / 10; if (!(du > .1)) return false;
+  const lt = u.repeat(Math.max(1, Math.round(ldmW(h, gap) / du)));
+  openTextEdit(o, false); const t = $('#ted'); if (t.value !== sel.v) return false;
+  t.focus(); t.setRangeText(lt, sel.a, sel.b, 'end'); t.dispatchEvent(new Event('input', { bubbles: true }));
+  ldmRefresh(h); S.lastLabel = 'Puntos sueltos'; render(); buildPanel(); commit(); toast('Puntos puestos solo en lo que elegiste: se borran uno por uno');
+  return true;
+}
+/* la línea automática de cada tabulador (renglones l0…l1, o todos) pasa a ser puntos de texto */
+function ldrLoose(h, l0, l1) {
+  const rec = []; LDR_COLLECT = rec;
+  try { tcache.delete('F' + h.id); (h.frame ? chainOf(h) : [h]).forEach(c => { tcache.delete(c.id); textLayout(c); }); } finally { LDR_COLLECT = null; }
+  const src = String(h.text), low = src.toLowerCase(), ins = []; let pos = 0;
+  rec.forEach(R => {
+    const p = low.indexOf(R.t.toLowerCase(), pos); if (p < 0) return; pos = p + 1;
+    let ti = p - 1; for (let j = 0; j <= R.k; j++) { ti = src.indexOf('\t', ti + 1); if (ti < 0) return; }
+    if (!R.lt || ti >= p + R.t.length || ldmMan(src.slice(0, ti))) return;
+    const li = (src.slice(0, ti).match(/\n/g) || []).length; if (l0 != null && (li < l0 || li > l1)) return;
+    if (!ins.some(x => x[0] === ti)) ins.push([ti, R.lt + LDM]);
+  });
+  ins.sort((a, b) => b[0] - a[0]); return ins;
+}
+function ldrLooseAct(selIn) {
+  const H = []; selObjs().flatMap(leaves).filter(x => x.type === 'text').forEach(x => { const h = x.frame ? chainHead(x) : x; if (!H.includes(h)) H.push(h); });
+  if (!H.length) { toast('Selecciona el texto del menú'); return; }
+  const t = $('#ted'), ed = S.editing && top(S.editing), edH = ed && (ed.frame ? chainHead(ed) : ed);
+  let sel = selIn || (typeof LDR_SEL !== 'undefined' && LDR_SEL && Date.now() - LDR_SEL.at < 30000 ? LDR_SEL : null); if (typeof LDR_SEL !== 'undefined') LDR_SEL = null;
+  if (!sel && edH && t && !t.hidden) { const nl = s => (s.match(/\n/g) || []).length; sel = { id: edH.id, l0: nl(t.value.slice(0, t.selectionStart)), l1: nl(t.value.slice(0, t.selectionEnd)) }; }
+  let n = 0;
+  H.forEach(h => {
+    const R = sel && sel.id === h.id ? sel : null, ins = ldrLoose(h, R ? R.l0 : null, R ? R.l1 : null); if (!ins.length) return; n += ins.length;
+    if (edH === h && t && !t.hidden && t.value.length === String(h.text).length) { ins.forEach(([i, s]) => t.setRangeText(s, i, i, 'start')); t.dispatchEvent(new Event('input', { bubbles: true })); }
+    else { let s = String(h.text); ins.forEach(([i, x]) => { s = s.slice(0, i) + x + s.slice(i); }); h.text = s; }
+    ldmRefresh(h);
+  });
+  if (!n) { toast('No hay líneas de puntos automáticas aquí (pon el cursor entre el plato y el precio y pulsa Tab)'); buildPanel(); return; }
+  S.lastLabel = 'Puntos sueltos'; render(); buildPanel(); commit();
+  toast(n === 1 ? 'La línea ahora son puntos sueltos: bórralos uno por uno o elige varios y pulsa Borrar' : n + ' líneas ahora son puntos sueltos: bórralos uno por uno o elige varios y pulsa Borrar');
+}
+/* de puntos sueltos a línea automática otra vez (quita los puntos de texto pegados a la marca) */
+const LOOSE_RE = new RegExp('(?:[' + LDR_CHARS + '][ \\u00a0\\u200a]*)*\\u2060(?=[ \\u00a0]*\\t)', 'g');
+const ldrUnloose = s => String(s).replace(LOOSE_RE, '');
+ACT['tx-ldr-loose'] = () => ldrLooseAct();
+/* si se borra el tabulador, la marca invisible no se queda sola en el texto */
+$('#ted').addEventListener('input', e => {
+  const t = e.target, v = t.value; if (!/\u2060(?![ \u00a0]*\t)/.test(v)) return; const c = t.selectionStart; let out = '', np = c;
+  for (let i = 0; i < v.length; i++) { if (v[i] === '\u2060' && !/^[ \u00a0]*\t/.test(v.slice(i + 1))) { if (i < c) np--; continue; } out += v[i]; }
+  t.value = out; t.setSelectionRange(np, np);
+}, true);
+window.__loose = { fill: ldrFillSel, loose: ldrLoose, act: ldrLooseAct, unloose: ldrUnloose };
 /* ============================================================
    v190 · «Abrir con › R Studio» desde el Finder (y soltar archivos sobre el icono del Dock)
    La app de Mac (arranque v190) se registra en macOS para SVG, proyectos .json, IDML, imágenes y fotos RAW
@@ -22308,6 +22399,15 @@ window.__regresion = async function () {
       const rng = JSON.stringify(__expdlg.parseRng('2-1, 99')) === JSON.stringify(regPages().length > 1 ? [1, 2] : [1]);
       if (d) { const cb = d.querySelector('[data-dl=cancel]'); if (cb) cb.click(); else d.remove(); } __expa.off = true;
       chk('Exportar: un cuadro con formatos (PNG, JPEG, WebP, PDF, SVG, PDF imagen) y sus opciones (calidad, imprenta, páginas)', fm === 6 && q && pdf && rng, JSON.stringify({ fm, q, pdf, rng, lbl })); }
+    { /* v226: puntos sueltos: la línea pasa a ser puntos de texto (se borran uno por uno) y el precio sigue en el borde */
+      const p0 = S.pages[S.pg] || S.pages[0], tx = mkText(p0.x + 60, p0.y + 60, 'GRILLED CHICKEN\t7.99\nTACOS\t3.25', { frame: true, w: 320, h: 120 }); S.objs.push(tx); tx.ldr = '.'; tx.ldv = 2; tcache.delete(tx.id);
+      const R = () => { tcache.delete(tx.id); tcache.delete('F' + tx.id); return textLayout(tx).runs.filter(r => r.t && r.t.trim()); }, px = () => (R().find(r => r.t === '7.99') || {}).x;
+      const x0 = px(), ins = __loose.loose(tx, 0, 0); let s = tx.text; ins.forEach(([i, x]) => { s = s.slice(0, i) + x + s.slice(i); }); tx.text = s;
+      const r1 = R(), man = ins.length === 1 && /CHICKEN[. ]+\u2060\t7\.99/.test(tx.text) && !r1.some(r => r.ld && Math.abs(r.y - r1[0].y) < .1) && r1.some(r => r.ld) && Math.abs(px() - x0) < 1;
+      const k = tx.text.indexOf('CHICKEN') + 9; tx.text = tx.text.slice(0, k) + tx.text.slice(k + 1); const del = Math.abs(px() - x0) < 1 && !R().some(r => /\u2060/.test(r.t));
+      const back = __loose.unloose(tx.text) === 'GRILLED CHICKEN\t7.99\nTACOS\t3.25';
+      S.objs = S.objs.filter(o => o !== tx); tcache.delete(tx.id);
+      chk('Puntos sueltos: la línea pasa a ser puntos de texto, se borran uno por uno y el precio sigue en el borde', man && del && back, JSON.stringify({ man, del, back, t: tx.text })); }
     { /* v225: dos platos en un mismo renglón, cada uno con su línea; el tabulador se pega solo a sus vecinos */
       const g = tabGlue('PREMIUM STEAK*\t9.99  VEGETARIAN \t7.99 x'.split(' '), {}), gOk = JSON.stringify(g) === JSON.stringify(['PREMIUM', 'STEAK*\t9.99', '', 'VEGETARIAN \t7.99', 'x']);
       const p0 = S.pages[S.pg] || S.pages[0], tx = mkText(p0.x + 60, p0.y + 60, 'X', { frame: true, w: 300, h: 200 }); S.objs.push(tx); tx.ldr = '.'; tx.ldv = 2; tx.fs = 12;
