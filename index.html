@@ -8,7 +8,7 @@
 :root{
   --chrome:#eef0f3; --chrome-2:#e2e5ea; --line:#cfd4db; --desk:#cdd2da; --ink:#1c2430; --ink-2:#556071;
   --accent:#0b6e8a; --accent-ink:#ffffff; --accent-soft:#d3e9f0; --guide:#e0268f; --field:#ffffff;
-  --ui:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif; --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  --ui:'IBM Plex Sans','RS Iconos',system-ui,-apple-system,'Segoe UI',sans-serif; --mono:'IBM Plex Mono','RS Iconos',ui-monospace,Menlo,monospace;
   --display:'Fraunces',Georgia,serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v220</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v222</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -690,7 +690,7 @@ const pageItemsC = i => masterItemsC(S.pages[i]).concat(S.objs);
 const H = { a: [], i: -1 };
 const RREV = new Map(), RTOK = new Map(); let rn = 0;
 const rtok = v => { let t = RTOK.get(v); if (!t) { t = '@r' + (++rn); RTOK.set(v, t); RREV.set(t, v); } return t; };
-const snapshot = full => JSON.stringify({ f: 'pliego', v: 1, pages: S.pages, objs: S.objs, styles: S.styles, presets: S.presets, chst: S.chst && Object.keys(S.chst).length ? S.chst : undefined, swatches: S.swatches, gsw: S.gsw, pals: S.pals && S.pals.length ? S.pals : undefined, symbols: S.symbols || {}, sel: typeof SEL !== 'undefined' && SEL ? { u: SEL.u || (SEL.u = SEL.cv.toDataURL()), x: SEL.x, y: SEL.y, w: SEL.w, h: SEL.h, k: SEL.k, pg: SEL.pg } : null }, full ? null : (k, v) => ((k === 'href' || k === 'u') && typeof v === 'string' && v.length > 1500 && v.startsWith('data:')) ? rtok(v) : v);
+const snapshot = full => JSON.stringify({ f: 'pliego', v: 1, pages: S.pages, objs: S.objs, styles: S.styles, presets: S.presets, chst: S.chst && Object.keys(S.chst).length ? S.chst : undefined, swatches: S.swatches, gsw: S.gsw, pals: S.pals && S.pals.length ? S.pals : undefined, symbols: S.symbols || {}, icons: S.icons && S.icons.length ? S.icons : undefined, sel: typeof SEL !== 'undefined' && SEL ? { u: SEL.u || (SEL.u = SEL.cv.toDataURL()), x: SEL.x, y: SEL.y, w: SEL.w, h: SEL.h, k: SEL.k, pg: SEL.pg } : null }, full ? null : (k, v) => ((k === 'href' || k === 'u') && typeof v === 'string' && v.length > 1500 && v.startsWith('data:')) ? rtok(v) : v);
 function restoreSel(s) {
   if (typeof SEL === 'undefined') return; if (!s) { SEL = null; return; } const u = s.u && s.u.startsWith('@r') ? RREV.get(s.u) : s.u; if (!u) { SEL = null; return; }
   if (SEL && SEL.u === u) return; const n = { cv: mkCanvas(Math.max(1, Math.round(s.w * s.k)), Math.max(1, Math.round(s.h * s.k))), x: s.x, y: s.y, w: s.w, h: s.h, k: s.k, u, ants: null, pg: s.pg }; SEL = n;
@@ -711,7 +711,7 @@ const SNF = { k: null, o: null, p: null, v: null };
 function snapFullC() { const k = H.a[H.i]; if (k != null && SNF.k === k && SNF.o === S.objs && SNF.p === S.pages) return SNF.v; const v = snapshot(true); SNF.k = k; SNF.o = S.objs; SNF.p = S.pages; SNF.v = v; return v; }
 function loadJSON(j, keepSel) {
   const d = typeof j === 'string' ? JSON.parse(j) : j;
-  S.pages = d.pages; S.objs = d.objs; expandRefs(S.objs); restoreSel(d.sel); S.styles = d.styles || defaultStyles(); S.presets = d.presets || {}; S.chst = d.chst || {}; S.symbols = d.symbols || {}; Object.values(S.symbols).forEach(m => { if (m && m.obj) expandRefs([m.obj]); }); S.gsw = d.gsw || []; S.pals = Array.isArray(d.pals) ? d.pals : []; S.swatches = d.swatches && d.swatches.length ? d.swatches : PALETTE.slice(); _id = Math.max(_id, maxId(d) + 1);
+  S.pages = d.pages; S.objs = d.objs; expandRefs(S.objs); restoreSel(d.sel); S.styles = d.styles || defaultStyles(); S.presets = d.presets || {}; S.chst = d.chst || {}; S.symbols = d.symbols || {}; S.icons = Array.isArray(d.icons) ? d.icons : []; Object.values(S.symbols).forEach(m => { if (m && m.obj) expandRefs([m.obj]); }); S.gsw = d.gsw || []; S.pals = Array.isArray(d.pals) ? d.pals : []; S.swatches = d.swatches && d.swatches.length ? d.swatches : PALETTE.slice(); _id = Math.max(_id, maxId(d) + 1);
   S.sel = keepSel ? S.sel.filter(id => top(id)) : []; S.nsel = null; S.pg = Math.min(S.pg, S.pages.length - 1);
 }
 function maxId(d) { let m = 0; const w = o => { const n = parseInt(String(o.id).slice(1)) || 0; if (n > m) m = n; (o.children || []).forEach(w); }; d.objs.forEach(w); d.pages.forEach(w); return m; }
@@ -782,7 +782,7 @@ function measW(style, t, keep) {
   if (keep) m.setAttributeNS(MW_XNS, 'xml:space', 'preserve'); m.textContent = t; v = m.getComputedTextLength(); if (keep) m.removeAttributeNS(MW_XNS, 'space');
   if (MW_C.size > 60000) MW_C.clear(); MW_C.set(k, v); return v;
 }
-function fontAttr(o) { return `font-family:'${o.font}',sans-serif;font-size:${o.fs}px;font-weight:${o.fw};font-style:${o.it ? 'italic' : 'normal'};letter-spacing:${o.ls || 0}px;font-variant:${o.cs === 'small' ? 'small-caps' : 'normal'};white-space:pre`; } /* v117: al medir, los espacios seguidos cuentan (el dibujo y el editor los respetan); sin esto la medida los encogía a uno y las líneas desbordaban el marco */
+function fontAttr(o) { return `font-family:'${o.font}','RS Iconos',sans-serif;font-size:${o.fs}px;font-weight:${o.fw};font-style:${o.it ? 'italic' : 'normal'};letter-spacing:${o.ls || 0}px;font-variant:${o.cs === 'small' ? 'small-caps' : 'normal'};white-space:pre`; } /* v117: al medir, los espacios seguidos cuentan (el dibujo y el editor los respetan); sin esto la medida los encogía a uno y las líneas desbordaban el marco */
 function caseTxt(o, s) { s = String(s); const c = o.cs || (o.caps ? 'upper' : ''); if (c === 'upper') return s.toUpperCase(); if (c === 'lower') return s.toLowerCase(); if (c === 'headline') { const L = s.split('\n'); return L.map((l, i) => (i === 0 || !L[i - 1].trim()) ? l.toUpperCase() : l.toLowerCase()).join('\n'); } if (c === 'sentence') return s.toLowerCase().replace(/(^\s*|[.!?¡¿]\s+)(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); if (c === 'title') return s.toLowerCase().replace(/(^|[\s\-–—(«"'])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); return s; }
 function textLayout(o) {
   if (o.frame) return flowFrame(o);
@@ -1105,7 +1105,7 @@ function objSvgInner(o, defs, ex) {
     const T = o.frame ? chainHead(o) : o, RT = richPrep(T), ulv = T.ul ? (T.ul === 2 ? 2 : 1) : 0, stv = T.st ? (T.st === 2 ? 2 : 1) : 0, deco = (ulv ? 'underline ' : '') + (stv ? 'line-through' : '');
     const dsty = deco ? `;text-decoration-style:${ulv === 2 || stv === 2 ? 'double' : 'solid'}${T.dc ? ';text-decoration-color:' + T.dc : ''}` : '', fv = T.cs === 'small' ? ';font-variant:small-caps' : '';
     const hsf = (T.hs || 100) / 100, vsf = (T.vs || 100) / 100, sk = T.sk || 0, xf = hsf !== 1 || vsf !== 1 || sk !== 0;
-    const base = `font-family="'${T.font}', sans-serif" font-size="${T.fs}" font-weight="${T.fw}" font-style="${T.it ? 'italic' : 'normal'}" letter-spacing="${T.ls || 0}" text-anchor="${L.anc}"${deco ? ` text-decoration="${deco.trim()}"` : ''}`;
+    const base = `font-family="'${T.font}', 'RS Iconos', sans-serif" font-size="${T.fs}" font-weight="${T.fw}" font-style="${T.it ? 'italic' : 'normal'}" letter-spacing="${T.ls || 0}" text-anchor="${L.anc}"${deco ? ` text-decoration="${deco.trim()}"` : ''}`;
     let tx;
     if (!xf) { const ts = L.runs.map(r => `<tspan x="${f(left + r.x)}" y="${f(top + r.y)}"${r.ld && T.ldc ? ` fill="${T.ldc}"` : ''}${r.fw ? ` font-weight="${r.fw}"` : ''}${r.ws ? ` word-spacing="${f(r.ws)}"` : ''}>${(RT ? rsSvg(RT, r.t) : esc(r.t)) || '&#160;'}</tspan>`).join(''); tx = `<text ${base} style="white-space:pre;${sty}${dsty}${fv}"${st}${tr}${extra}>${ts}</text>`; }
     else tx = `<g${tr}${extra}${sty ? ` style="${sty}"` : ''}>` + L.runs.map(r => { const ax = left + r.x, ay = top + r.y; return `<text ${r.fw ? base.replace(/font-weight="[^"]*"/, `font-weight="${r.fw}"`) : base} x="${f(ax)}" y="${f(ay)}"${r.ld && T.ldc ? ` fill="${T.ldc}"` : ''} transform="translate(${f(ax)} ${f(ay)}) skewX(${f(-sk)}) scale(${hsf} ${vsf}) translate(${f(-ax)} ${f(-ay)})" style="white-space:pre${dsty}${fv}"${st}${r.ws ? ` word-spacing="${f(r.ws / hsf)}"` : ''}>${(RT ? rsSvg(RT, r.t) : esc(r.t)) || '&#160;'}</text>`; }).join('') + '</g>';
@@ -1457,10 +1457,10 @@ function loopToSub(lp, mapPt, eps) {
 function textSubs(o) {
   measureText(o); const s = Math.max(1, Math.min(8, 3000 / Math.max(o.w, o.h, 1))), m = Math.ceil(o.fs * .5 * s) + 6, W = Math.ceil(o.w * s) + 2 * m, Hh = Math.ceil(o.h * s) + 2 * m;
   const c = document.createElement('canvas'); c.width = W; c.height = Hh; const ctx = c.getContext('2d', { willReadFrequently: true });
-  ctx.scale(s, s); ctx.translate(m / s, m / s); ctx.font = `${o.it ? 'italic ' : ''}${o.fw} ${o.fs}px '${o.font}', sans-serif`; try { ctx.letterSpacing = (o.ls || 0) + 'px'; } catch (e) { }
+  ctx.scale(s, s); ctx.translate(m / s, m / s); ctx.font = `${o.it ? 'italic ' : ''}${o.fw} ${o.fs}px '${o.font}', 'RS Iconos', sans-serif`; try { ctx.letterSpacing = (o.ls || 0) + 'px'; } catch (e) { }
   ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#000'; const L = textLayout(o); ctx.textAlign = L.anc === 'middle' ? 'center' : L.anc === 'end' ? 'right' : 'left';
   const RT = richPrep(o.frame ? chainHead(o) : o);
-  L.runs.forEach(r => { try { ctx.wordSpacing = (r.ws || 0) + 'px'; } catch (e) { } if (RT) { rsDraw(ctx, RT, r, r.x, r.y, L.anc, '#000', null, 0, o.rsOnly); return; } ctx.font = `${o.it ? 'italic ' : ''}${r.fw || o.fw} ${o.fs}px '${o.font}', sans-serif`; ctx.fillText(r.t, r.x, r.y); });
+  L.runs.forEach(r => { try { ctx.wordSpacing = (r.ws || 0) + 'px'; } catch (e) { } if (RT) { rsDraw(ctx, RT, r, r.x, r.y, L.anc, '#000', null, 0, o.rsOnly); return; } ctx.font = `${o.it ? 'italic ' : ''}${r.fw || o.fw} ${o.fs}px '${o.font}', 'RS Iconos', sans-serif`; ctx.fillText(r.t, r.x, r.y); });
   const loops = traceAlpha(ctx.getImageData(0, 0, W, Hh).data, W, Hh), ox = o.cx - o.w / 2, oy = o.cy - o.h / 2;
   return loops.map(lp => loopToSub(lp, p => [ox + (p[0] - m) / s, oy + (p[1] - m) / s], Math.max(.2, o.fs * .006) * s)).filter(Boolean);
 }
@@ -1670,7 +1670,7 @@ function tedApply(src, v0, v1) {
 /* v118: la línea base del cuadro de edición (CSS redondea ascenso y descenso de la fuente) no cae en el mismo punto que en la página: se corrige en píxeles del propio texto, para que al editar no «salte» */
 function tedDy(o, hd) {
   try {
-    const font = `${o.it ? 'italic ' : ''}${o.fw} ${o.fs}px '${o.font}', sans-serif`, key = font + '|' + o.lh, bs = (hd && hd.bs) || 0, ok = !document.fonts || document.fonts.check(font), C = tedDy.c || (tedDy.c = new Map());
+    const font = `${o.it ? 'italic ' : ''}${o.fw} ${o.fs}px '${o.font}', 'RS Iconos', sans-serif`, key = font + '|' + o.lh, bs = (hd && hd.bs) || 0, ok = !document.fonts || document.fonts.check(font), C = tedDy.c || (tedDy.c = new Map());
     let v = ok ? C.get(key) : undefined;
     if (v === undefined) { /* se mide con un cuadro de prueba de igual estilo: dónde cae la línea base en CSS frente a la que usa la página */
       const m = document.createElement('div'); m.style.cssText = `position:fixed;left:0;top:0;visibility:hidden;white-space:pre-wrap;width:300px;margin:0;padding:0;border:0;font:${font};line-height:${o.lh}`;
@@ -1691,11 +1691,11 @@ function openTextEdit(o, selectAll) {
         const wd = p => { m.textContent = p || ' '; return m.getComputedTextLength() + (o.ls || 0) * p.length; }; tabPx = Math.max(40, W - 2 * (o.pad || 0) - Math.max(...prices.map(wd)) - o.fs * .15); } }
     if (o.frame) { /* v108: marco = mismo tamaño y tipografía que la página (sin zoom en la fuente) y se escala con transform, así los saltos de línea coinciden */
       const [cx, cy] = w2s(o.cx, o.cy);
-      Object.assign(t.style, { left: (cx - W / 2) + 'px', top: (cy - o.h / 2) + 'px', width: W + 'px', height: o.h + 'px', border: '0', whiteSpace: 'pre-wrap', overflow: 'hidden', padding: (o.pad || 0) + 'px', boxSizing: 'border-box', textIndent: (o.ind || 0) + 'px', wordSpacing: '0px', fontFamily: `'${o.font}', sans-serif`, fontSize: o.fs + 'px', fontWeight: o.fw, fontStyle: o.it ? 'italic' : 'normal', fontVariant: hd.cs === 'small' ? 'small-caps' : 'normal', textDecoration: [hd.ul ? 'underline' : '', hd.st ? 'line-through' : ''].join(' ').trim() || 'none', tabSize: tabPx ? tabPx + 'px' : '6', lineHeight: o.lh, letterSpacing: (o.ls || 0) + 'px', textAlign: o.align, color: typeof o.fill === 'string' && o.fill !== 'none' ? o.fill : '#000', transform: `rotate(${o.rot || 0}deg) scale(${z * HS}, ${z}) translateY(${tedDy(o, hd)}px)` });
+      Object.assign(t.style, { left: (cx - W / 2) + 'px', top: (cy - o.h / 2) + 'px', width: W + 'px', height: o.h + 'px', border: '0', whiteSpace: 'pre-wrap', overflow: 'hidden', padding: (o.pad || 0) + 'px', boxSizing: 'border-box', textIndent: (o.ind || 0) + 'px', wordSpacing: '0px', fontFamily: `'${o.font}', 'RS Iconos', sans-serif`, fontSize: o.fs + 'px', fontWeight: o.fw, fontStyle: o.it ? 'italic' : 'normal', fontVariant: hd.cs === 'small' ? 'small-caps' : 'normal', textDecoration: [hd.ul ? 'underline' : '', hd.st ? 'line-through' : ''].join(' ').trim() || 'none', tabSize: tabPx ? tabPx + 'px' : '6', lineHeight: o.lh, letterSpacing: (o.ls || 0) + 'px', textAlign: o.align, color: typeof o.fill === 'string' && o.fill !== 'none' ? o.fill : '#000', transform: `rotate(${o.rot || 0}deg) scale(${z * HS}, ${z}) translateY(${tedDy(o, hd)}px)` });
       return;
     }
     t.style.border = '1px solid transparent';
-    Object.assign(t.style, { left: (x - (o.frame ? (o.align === 'right' ? -1 : o.align === 'center' ? 0 : 1) : o.align === 'center' ? 7 : o.align === 'right' ? 13 : 1)) + 'px', top: (y - 1 - o.fs * z * .025) + 'px', width: (o.frame ? o.w * z : Math.max(o.w * z, 40) + 14) + 'px', height: (o.frame ? o.h * z : o.h * z + 6) + 'px', whiteSpace: o.frame ? 'pre-wrap' : 'pre', overflow: o.frame ? 'auto' : 'hidden', padding: o.frame ? (o.pad || 0) * z + 'px' : '0', boxSizing: 'border-box', textIndent: o.frame ? (o.ind || 0) * z + 'px' : '0', wordSpacing: '0px', fontFamily: `'${o.font}', sans-serif`, fontSize: o.fs * z + 'px', fontWeight: o.fw, fontStyle: o.it ? 'italic' : 'normal', fontVariant: hd.cs === 'small' ? 'small-caps' : 'normal', textDecoration: [hd.ul ? 'underline' : '', hd.st ? 'line-through' : ''].join(' ').trim() || 'none', tabSize: '6', lineHeight: o.lh, letterSpacing: (o.ls || 0) * z + 'px', textAlign: o.align, color: typeof o.fill === 'string' && o.fill !== 'none' ? o.fill : '#000', transform: `rotate(${o.rot || 0}deg)` });
+    Object.assign(t.style, { left: (x - (o.frame ? (o.align === 'right' ? -1 : o.align === 'center' ? 0 : 1) : o.align === 'center' ? 7 : o.align === 'right' ? 13 : 1)) + 'px', top: (y - 1 - o.fs * z * .025) + 'px', width: (o.frame ? o.w * z : Math.max(o.w * z, 40) + 14) + 'px', height: (o.frame ? o.h * z : o.h * z + 6) + 'px', whiteSpace: o.frame ? 'pre-wrap' : 'pre', overflow: o.frame ? 'auto' : 'hidden', padding: o.frame ? (o.pad || 0) * z + 'px' : '0', boxSizing: 'border-box', textIndent: o.frame ? (o.ind || 0) * z + 'px' : '0', wordSpacing: '0px', fontFamily: `'${o.font}', 'RS Iconos', sans-serif`, fontSize: o.fs * z + 'px', fontWeight: o.fw, fontStyle: o.it ? 'italic' : 'normal', fontVariant: hd.cs === 'small' ? 'small-caps' : 'normal', textDecoration: [hd.ul ? 'underline' : '', hd.st ? 'line-through' : ''].join(' ').trim() || 'none', tabSize: '6', lineHeight: o.lh, letterSpacing: (o.ls || 0) * z + 'px', textAlign: o.align, color: typeof o.fill === 'string' && o.fill !== 'none' ? o.fill : '#000', transform: `rotate(${o.rot || 0}deg)` });
   };
   const place2 = () => { place(); rsTedClass(t, hd); }; S.rsPend = null; S.tedPlace = place2; place2(); t.oninput = () => {
     if (t.value !== V) { const old0 = String(hd.text); hd.text = tedApply(old0, V, t.value); rsAfterEdit(hd, old0, String(hd.text)); }
@@ -2034,7 +2034,7 @@ function pathTextSvg(o, defs, sty, st, extra) {
   const off = o.align === 'center' ? 50 : o.align === 'right' ? 100 : (o.pathOff || 0), anc = o.align === 'center' ? 'middle' : o.align === 'right' ? 'end' : 'start';
   const txt = caseTxt(o, o.text).replace(/\n/g, ' ');
   const deco = (o.ul ? 'underline ' : '') + (o.st ? 'line-through' : '');
-  return `<text font-family="'${o.font}', sans-serif" font-size="${o.fs}" font-weight="${o.fw}" font-style="${o.it ? 'italic' : 'normal'}" letter-spacing="${o.ls || 0}" text-anchor="${anc}"${deco ? ` text-decoration="${deco.trim()}"` : ''} style="white-space:pre;${sty}"${st}${extra}><textPath href="#${pid}" startOffset="${off}%">${esc(txt)}</textPath></text>`;
+  return `<text font-family="'${o.font}', 'RS Iconos', sans-serif" font-size="${o.fs}" font-weight="${o.fw}" font-style="${o.it ? 'italic' : 'normal'}" letter-spacing="${o.ls || 0}" text-anchor="${anc}"${deco ? ` text-decoration="${deco.trim()}"` : ''} style="white-space:pre;${sty}"${st}${extra}><textPath href="#${pid}" startOffset="${off}%">${esc(txt)}</textPath></text>`;
 }
 
 /* ---------- photo library (Lightroom-style) ---------- */
@@ -3612,14 +3612,14 @@ function drawText(ctx, o, p, k) {
   if (o.frame) { const im = frameInk(chainHead(o)); ctx.beginPath(); ctx.rect(o.cx - o.w / 2 - im, o.cy - o.h / 2 - im * .5, o.w + 2 * im, o.h + im * .5); ctx.clip(); }
   ctx.globalAlpha = o.op; ctx.globalCompositeOperation = CANVAS_BLEND.has(o.blend) ? o.blend : 'source-over'; if (o.blur) ctx.filter = `blur(${o.blur}px)`;
   { const sh = fxNorm(o).sh; if (sh.on) { const q = parseInt(sh.c.slice(1), 16); ctx.shadowColor = `rgba(${q >> 16 & 255},${q >> 8 & 255},${q & 255},${sh.o / 100})`; ctx.shadowBlur = sh.b * k; ctx.shadowOffsetX = sh.x * k; ctx.shadowOffsetY = sh.y * k; } }
-  { const T = o.frame ? chainHead(o) : o; ctx.font = `${T.it ? 'italic ' : ''}${T.fw} ${T.fs}px '${T.font}', sans-serif`; try { ctx.letterSpacing = (T.ls || 0) + 'px'; } catch (e) { } }
+  { const T = o.frame ? chainHead(o) : o; ctx.font = `${T.it ? 'italic ' : ''}${T.fw} ${T.fs}px '${T.font}', 'RS Iconos', sans-serif`; try { ctx.letterSpacing = (T.ls || 0) + 'px'; } catch (e) { } }
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = o.align;
   const mkPaint = v => { if (!v || v === 'none') return null; if (typeof v === 'string') return v; { const tp = typeof txPatFor === 'function' ? txPatFor(o, v) : null; if (tp) return tp; if (v.t === 'tex' || v.t === 'pat') return txCol(v.a); } const a = rad(v.ang || 0), hx = Math.cos(a) * o.w / 2, hy = Math.sin(a) * o.h / 2, g = ctx.createLinearGradient(o.cx - hx, o.cy - hy, o.cx + hx, o.cy + hy); g.addColorStop(0, v.a); g.addColorStop(1, v.b); return g; };
   const fp = mkPaint(o.fill), sp = mkPaint(o.stroke), L = textLayout(o), left = o.cx - o.w / 2, top0 = o.cy - o.h / 2;
   ctx.textAlign = L.anc === 'middle' ? 'center' : L.anc === 'end' ? 'right' : 'left';
   L.runs.forEach(r => {
     const T0 = o.frame ? chainHead(o) : o, hsf = (T0.hs || 100) / 100, vsf = (T0.vs || 100) / 100, skw = T0.sk || 0, xf = hsf !== 1 || vsf !== 1 || skw !== 0, x = left + r.x, y = top0 + r.y;
-    ctx.save(); if (r.fw) ctx.font = `${T0.it ? 'italic ' : ''}${r.fw} ${T0.fs}px '${T0.font}', sans-serif`; if (xf) { ctx.translate(x, y); ctx.transform(1, 0, -Math.tan(rad(skw)), 1, 0, 0); ctx.scale(hsf, vsf); ctx.translate(-x, -y); }
+    ctx.save(); if (r.fw) ctx.font = `${T0.it ? 'italic ' : ''}${r.fw} ${T0.fs}px '${T0.font}', 'RS Iconos', sans-serif`; if (xf) { ctx.translate(x, y); ctx.transform(1, 0, -Math.tan(rad(skw)), 1, 0, 0); ctx.scale(hsf, vsf); ctx.translate(-x, -y); }
     try { ctx.wordSpacing = ((r.ws || 0) / hsf) + 'px'; ctx.fontVariantCaps = T0.cs === 'small' ? 'small-caps' : 'normal'; } catch (e) { }
     const RT0 = richPrep(T0);
     const fpR = r.ld && T0.ldc ? T0.ldc : fp; /* v158: color propio de la línea decorativa */
@@ -3657,7 +3657,7 @@ async function exportPNG() {
   catch (e) { console.error(e); toast('No se pudo generar el PNG'); }
 }
 /* v146: exportar por pliegos — con páginas enfrentadas y la opción activada, la izquierda y la derecha salen juntas en una hoja del PDF */
-function pdfSheets(regs) { const on = (window.__pdfPrint || {}).spreads && fcMode(), out = []; for (const r of regs) { const l = out[out.length - 1]; if (on && l && l.length === 1 && fcSide(l[0][0]) === 'L' && fcSide(r[0]) === 'R') l.push(r); else out.push([r]); } return out; }
+function pdfSheets(regs) { const on = (window.__pdfPrintTmp || window.__pdfPrint || {}).spreads && fcMode(), out = []; for (const r of regs) { const l = out[out.length - 1]; if (on && l && l.length === 1 && fcSide(l[0][0]) === 'L' && fcSide(r[0]) === 'R') l.push(r); else out.push([r]); } return out; }
 function pdfSheetBox(sheet) { const ps = sheet.map(q => q[0]), x = Math.min(...ps.map(p => p.x)), y = Math.min(...ps.map(p => p.y)); return Object.assign({}, ps[0], { x, y, w: Math.max(...ps.map(p => p.x + p.w)) - x, h: Math.max(...ps.map(p => p.y + p.h)) - y, dpi: pgDpi(ps[0]) }); }
 async function buildPDF(k) {
   const pages = [];
@@ -3752,7 +3752,7 @@ class PDFW {
   add(dict, stream) { return this.set(this.reserve(), dict, stream); }
   async stream(dict, bytes, comp = true) { const data = comp ? await deflate(bytes) : bytes; return this.add(dict + ` /Length ${data.length}` + (comp ? ' /Filter /FlateDecode' : ''), data); }
   build(root, info) {
-    const parts = [lat1('%PDF-1.7\n%\xE2\xE3\xCF\xD3\n')], offs = []; let pos = parts[0].length;
+    const parts = [lat1('%PDF-' + (this.ver || '1.7') + '\n%\xE2\xE3\xCF\xD3\n')], offs = []; let pos = parts[0].length;
     this.objs.forEach((o, i) => { offs.push(pos); const head = lat1(`${i + 1} 0 obj\n<< ${o.dict} >>\n`), tail = o.stream ? [lat1('stream\n'), o.stream, lat1('\nendstream\nendobj\n')] : [lat1('endobj\n')]; [head, ...tail].forEach(p => { parts.push(p); pos += p.length; }); });
     let x = `xref\n0 ${this.objs.length + 1}\n0000000000 65535 f \n`; offs.forEach(o => x += String(o).padStart(10, '0') + ' 00000 n \n');
     x += `trailer\n<< /Size ${this.objs.length + 1} /Root ${root} 0 R /Info ${info} 0 R >>\nstartxref\n${pos}\n%%EOF\n`; parts.push(lat1(x)); return cat(parts);
@@ -3770,50 +3770,79 @@ function pdfPathOps(subs) {
 }
 function waText(t) { return String(t).replace(/[^\x20-\x7E\xA0-\xFF]/g, c => ({ '€': '\x80', '–': '\x96', '—': '\x97', '“': '\x93', '”': '\x94', '‘': '\x91', '’': '\x92', '…': '\x85', '•': '\x95' }[c] || '?')).replace(/([()\\])/g, '\\$1'); }
 async function rasterBytes(cnv) { const d = cnv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, cnv.width, cnv.height).data, n = cnv.width * cnv.height, rgb = new Uint8Array(n * 3), al = new Uint8Array(n); let tr = false; for (let i = 0; i < n; i++) { rgb[i * 3] = d[i * 4]; rgb[i * 3 + 1] = d[i * 4 + 1]; rgb[i * 3 + 2] = d[i * 4 + 2]; al[i] = d[i * 4 + 3]; if (al[i] < 255) tr = true; } return { rgb, al, tr }; }
+/* v221 · opciones avanzadas del PDF (como Affinity): espacio de color, compresión JPEG, reducir fotos, rasterizar, compatibilidad,
+   marcadores, capas, texto buscable, metadatos. Lo predeterminado da el mismo PDF que antes. */
+const PDFO0 = { pre: 'custom', rast: 'unsup', rdpi: 0, ds: 0, dsTo: 300, dsAbove: 450, rs: 'high', jpg: 0, jq: 90, ver: '1.7', cs: 'rgb', opk: 0, bm: 0, lay: 0, txt: 1, title: '', author: '' };
+window.__pdfOpt = Object.assign({}, PDFO0, (() => { try { return JSON.parse(localStorage.getItem('pliego.pdfopt') || '{}'); } catch (e) { return {}; } })());
+const pdfCmyk = ([r, g, b]) => { const k = 1 - Math.max(r, g, b); return k >= 1 ? [0, 0, 0, 1] : [(1 - r - k) / (1 - k), (1 - g - k) / (1 - k), (1 - b - k) / (1 - k), k]; };
+const pdfLum = ([r, g, b]) => [.299 * r + .587 * g + .114 * b];
+async function pdfImage(W, cnv, PO) {
+  const { rgb, al, tr } = await rasterBytes(cnv), w = cnv.width, h = cnv.height, n = w * h, hd = `/Type /XObject /Subtype /Image /Width ${w} /Height ${h} /BitsPerComponent 8`; let sm = '';
+  if (tr) sm = ` /SMask ${await W.stream(`/Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceGray /BitsPerComponent 8`, al)} 0 R`;
+  if (PO.cs === 'cmyk') { const o = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { const r = rgb[i * 3] / 255, g = rgb[i * 3 + 1] / 255, bl = rgb[i * 3 + 2] / 255, k = 1 - Math.max(r, g, bl), d = 1 - k || 1; o[i * 4] = (1 - r - k) / d * 255; o[i * 4 + 1] = (1 - g - k) / d * 255; o[i * 4 + 2] = (1 - bl - k) / d * 255; o[i * 4 + 3] = k * 255; } return W.stream(hd + ' /ColorSpace /DeviceCMYK' + sm, o); }
+  let src = rgb; if (PO.cs === 'gray') { src = new Uint8Array(n * 3); for (let i = 0; i < n; i++) src[i * 3] = src[i * 3 + 1] = src[i * 3 + 2] = .299 * rgb[i * 3] + .587 * rgb[i * 3 + 1] + .114 * rgb[i * 3 + 2]; }
+  if (PO.jpg) { /* JPEG: se codifica el color sin el alfa (la transparencia va aparte, en SMask), así los bordes no se oscurecen */
+    const t = document.createElement('canvas'); t.width = w; t.height = h; const x = t.getContext('2d'), id = x.createImageData(w, h); for (let i = 0; i < n; i++) { id.data[i * 4] = src[i * 3]; id.data[i * 4 + 1] = src[i * 3 + 1]; id.data[i * 4 + 2] = src[i * 3 + 2]; id.data[i * 4 + 3] = 255; } x.putImageData(id, 0, 0);
+    const bl = await new Promise(r => t.toBlob(r, 'image/jpeg', Math.max(.1, Math.min(1, (PO.jq || 90) / 100)))); if (bl) { const by = new Uint8Array(await bl.arrayBuffer()); return W.add(hd + ` /ColorSpace /DeviceRGB /Filter /DCTDecode /Length ${by.length}` + sm, by); }
+  }
+  if (PO.cs === 'gray') { const g = new Uint8Array(n); for (let i = 0; i < n; i++) g[i] = src[i * 3]; return W.stream(hd + ' /ColorSpace /DeviceGray' + sm, g); }
+  return W.stream(hd + ' /ColorSpace /DeviceRGB' + sm, rgb);
+}
+const pdfSheetTitle = sheet => sheet.length > 1 ? 'Páginas ' + pageNumber(sheet[0][0]) + '–' + pageNumber(sheet[sheet.length - 1][0]) : pageLabel(sheet[0][0]);
 async function buildVectorPDF() {
   await adjReady();
   const W = new PDFW(), regs = S.pages.map((p, i) => [p, i]).filter(([p]) => !p.master && (!window.PDF_ONLY || PDF_ONLY.has(p.id))), /* v218: PDF_ONLY = páginas elegidas en el cuadro Exportar */ pagesId = W.reserve(), kids = [], fontId = W.add('/Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding');
-  const info = W.add(`/Title (${waText(slug())}) /Producer (R Studio)`);
+  const PO = Object.assign({}, PDFO0, window.__pdfOptTmp || window.__pdfOpt || {}), PPX = window.__pdfPrintTmp || window.__pdfPrint || {}; W.ver = /^1\.[3-7]$/.test(PO.ver) ? PO.ver : '1.7';
+  const CSN = PO.cs === 'cmyk' ? '/DeviceCMYK' : PO.cs === 'gray' ? '/DeviceGray' : '/DeviceRGB', FOP = PO.cs === 'cmyk' ? 'k' : PO.cs === 'gray' ? 'g' : 'rg', cvt = c => PO.cs === 'cmyk' ? pdfCmyk(c) : PO.cs === 'gray' ? pdfLum(c) : c;
+  const colF = hex => `${cvt(hexRGB(hex)).map(nn).join(' ')} ${FOP}`, colS = hex => `${cvt(hexRGB(hex)).map(nn).join(' ')} ${FOP.toUpperCase()}`;
+  const isBlack = c => typeof c === 'string' && /^#?0{6}$/.test(c), OCG = new Map(), titles = []; let nRast = 0;
+  const dt = new Date(), p2 = v => String(v).padStart(2, '0'), stamp = `${dt.getFullYear()}${p2(dt.getMonth() + 1)}${p2(dt.getDate())}${p2(dt.getHours())}${p2(dt.getMinutes())}${p2(dt.getSeconds())}`;
+  const info = W.add(`/Title (${waText(PO.title || slug())}) /Producer (R Studio)${PO.author ? ` /Author (${waText(PO.author)})` : ''} /CreationDate (D:${stamp})`);
   for (const sheet of pdfSheets(regs)) { /* v146: una hoja del PDF = una página, o un pliego entero si se exporta por pliegos */
     const two = sheet.length > 1, p = two ? pdfSheetBox(sheet) : sheet[0][0];
-    const kp = 72 / pgDpi(p), base = [kp, 0, 0, -kp, -kp * p.x, kp * (p.y + p.h)], res = { gs: {}, pat: {}, xo: {} }; let gsN = 0, patN = 0, imN = 0, c = '';
-    const gs = (ca, bm) => { const k = `ca${ca}|${bm || ''}`; if (!res.gs[k]) res.gs[k] = { n: 'G' + (gsN++), d: `/Type /ExtGState /ca ${nn(ca)} /CA ${nn(ca)}${bm ? ` /BM /${bm}` : ''}` }; return res.gs[k].n; };
+    const kp = 72 / pgDpi(p), base = [kp, 0, 0, -kp, -kp * p.x, kp * (p.y + p.h)], res = { gs: {}, pat: {}, xo: {}, oc: {} }; titles.push(pdfSheetTitle(sheet)); let gsN = 0, patN = 0, imN = 0, c = '';
+    const gs = (ca, bm, op) => { const k = `ca${ca}|${bm || ''}|${op ? 1 : 0}`; if (!res.gs[k]) res.gs[k] = { n: 'G' + (gsN++), d: `/Type /ExtGState /ca ${nn(ca)} /CA ${nn(ca)}${bm ? ` /BM /${bm}` : ''}${op ? ' /OP true /op true /OPM 1' : ''}` }; return res.gs[k].n; };
+    const ocRef = nm => { if (!OCG.has(nm)) OCG.set(nm, W.add(`/Type /OCG /Name (${waText(nm)})`)); const id = OCG.get(nm), k = 'L' + id; res.oc[k] = id; return k; };
     const pattern = (v, b, id) => {
-      const a = rad(v.ang || 0), cs = Math.cos(a) / 2, sn = Math.sin(a) / 2, gst = gradStops(v), f2 = (p, q) => `<< /FunctionType 2 /Domain [0 1] /C0 [${hexRGB(p.c).map(nn).join(' ')}] /C1 [${hexRGB(q.c).map(nn).join(' ')}] /N 1 >>`, fn = gst.length === 2 ? f2(gst[0], gst[1]) : `<< /FunctionType 3 /Domain [0 1] /Functions [${gst.slice(0, -1).map((p, i) => f2(p, gst[i + 1])).join(' ')}] /Bounds [${gst.slice(1, -1).map(p => nn(p.o)).join(' ')}] /Encode [${gst.slice(0, -1).map(() => '0 1').join(' ')}] >>`;
-      const sh = v.t === 'rad' ? `/ShadingType 3 /ColorSpace /DeviceRGB /Coords [${nn(b.x + b.w / 2)} ${nn(b.y + b.h / 2)} 0 ${nn(b.x + b.w / 2)} ${nn(b.y + b.h / 2)} ${nn(Math.max(b.w, b.h) / 2)}] /Function ${fn} /Extend [true true]` : `/ShadingType 2 /ColorSpace /DeviceRGB /Coords [${nn(b.x + (.5 - cs) * b.w)} ${nn(b.y + (.5 - sn) * b.h)} ${nn(b.x + (.5 + cs) * b.w)} ${nn(b.y + (.5 + sn) * b.h)}] /Function ${fn} /Extend [true true]`;
+      const a = rad(v.ang || 0), cs = Math.cos(a) / 2, sn = Math.sin(a) / 2, gst = gradStops(v), f2 = (p, q) => `<< /FunctionType 2 /Domain [0 1] /C0 [${cvt(hexRGB(p.c)).map(nn).join(' ')}] /C1 [${cvt(hexRGB(q.c)).map(nn).join(' ')}] /N 1 >>`, fn = gst.length === 2 ? f2(gst[0], gst[1]) : `<< /FunctionType 3 /Domain [0 1] /Functions [${gst.slice(0, -1).map((p, i) => f2(p, gst[i + 1])).join(' ')}] /Bounds [${gst.slice(1, -1).map(p => nn(p.o)).join(' ')}] /Encode [${gst.slice(0, -1).map(() => '0 1').join(' ')}] >>`;
+      const sh = v.t === 'rad' ? `/ShadingType 3 /ColorSpace ${CSN} /Coords [${nn(b.x + b.w / 2)} ${nn(b.y + b.h / 2)} 0 ${nn(b.x + b.w / 2)} ${nn(b.y + b.h / 2)} ${nn(Math.max(b.w, b.h) / 2)}] /Function ${fn} /Extend [true true]` : `/ShadingType 2 /ColorSpace ${CSN} /Coords [${nn(b.x + (.5 - cs) * b.w)} ${nn(b.y + (.5 - sn) * b.h)} ${nn(b.x + (.5 + cs) * b.w)} ${nn(b.y + (.5 + sn) * b.h)}] /Function ${fn} /Extend [true true]`;
       const shId = W.add(sh), pid = W.add(`/Type /Pattern /PatternType 2 /Shading ${shId} 0 R /Matrix [${base.map(nn).join(' ')}]`), nm = 'P' + (patN++); res.pat[nm] = pid; return nm;
     };
-    const setFill = (o, b) => { if (typeof o.fill === 'string' || (o.fill && (o.fill.t === 'tex' || o.fill.t === 'pat'))) { const r = hexRGB(typeof o.fill === 'string' ? o.fill : o.fill.a); return `${r.map(nn).join(' ')} rg `; } const nm = pattern(o.fill, b); return `/Pattern cs /${nm} scn `; };
-    const strokeOps = o => { const r = hexRGB(typeof o.stroke === 'string' ? o.stroke : o.stroke.a), dash = o.da && o.da.length ? `[${o.da.map(nn).join(' ')}] ${nn(o.dof || 0)} d ` : o.dash === 1 ? `[${nn(o.sw * 3)} ${nn(o.sw * 2)}] 0 d ` : o.dash === 2 ? `[0.1 ${nn(o.sw * 2)}] 0 d ` : '', cap = o.cap ? { butt: 0, round: 1, square: 2 }[o.cap] : (o.dash ? 1 : 0), join = { miter: 0, round: 1, bevel: 2 }[o.join || 'round']; return `${r.map(nn).join(' ')} RG ${nn(o.sw)} w ${cap} J ${join} j ${o.ml && o.join === 'miter' ? nn(o.ml) + ' M ' : ''}${dash}`; };
+    const setFill = (o, b) => { if (typeof o.fill === 'string' || (o.fill && (o.fill.t === 'tex' || o.fill.t === 'pat'))) { return colF(typeof o.fill === 'string' ? o.fill : o.fill.a) + ' '; } const nm = pattern(o.fill, b); return `/Pattern cs /${nm} scn `; };
+    const strokeOps = o => { const dash = o.da && o.da.length ? `[${o.da.map(nn).join(' ')}] ${nn(o.dof || 0)} d ` : o.dash === 1 ? `[${nn(o.sw * 3)} ${nn(o.sw * 2)}] 0 d ` : o.dash === 2 ? `[0.1 ${nn(o.sw * 2)}] 0 d ` : '', cap = o.cap ? { butt: 0, round: 1, square: 2 }[o.cap] : (o.dash ? 1 : 0), join = { miter: 0, round: 1, bevel: 2 }[o.join || 'round']; return `${colS(typeof o.stroke === 'string' ? o.stroke : o.stroke.a)} ${nn(o.sw)} w ${cap} J ${join} j ${o.ml && o.join === 'miter' ? nn(o.ml) + ' M ' : ''}${dash}`; };
     const paintOp = (o, hasF, hasS) => hasF && hasS ? 'B*' : hasF ? 'f*' : hasS ? 'S' : 'n';
     const raster = async (o, blend) => {
-      const b = bb(o), m = fxMargin(o) + (o.pdfM || 0), k = Math.min(2.5, 3500 / Math.max(b.w + 2 * m, b.h + 2 * m, 1)), x = b.x - m, y = b.y - m, w = b.w + 2 * m, h = b.h + 2 * m;
+      nRast++; const b = bb(o), m = fxMargin(o) + (o.pdfM || 0), k = PO.rdpi ? Math.min(PO.rdpi / pgDpi(p), 6000 / Math.max(b.w + 2 * m, b.h + 2 * m, 1)) : Math.min(2.5, 3500 / Math.max(b.w + 2 * m, b.h + 2 * m, 1)), x = b.x - m, y = b.y - m, w = b.w + 2 * m, h = b.h + 2 * m;
       const cnv = document.createElement('canvas'); cnv.width = Math.max(1, Math.round(w * k)); cnv.height = Math.max(1, Math.round(h * k));
       const o2 = Object.assign({}, o, { blend: 'normal', op: 1 }), svg = svgDoc({ x, y, w, h, bg: 'none', name: '' }, [o2], { noBg: true }).replace(/<style>@import[^<]*<\/style>/, '');
       const img = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)); cnv.getContext('2d').drawImage(img, 0, 0, cnv.width, cnv.height);
       return placeRaster(cnv, { x, y, w, h }, o.op, blend);
     };
     const placeRaster = async (cnv, box, op, blend) => {
-      const { rgb, al, tr } = await rasterBytes(cnv), nm = 'I' + (imN++); let smId = '';
-      if (tr) smId = ` /SMask ${await W.stream(`/Type /XObject /Subtype /Image /Width ${cnv.width} /Height ${cnv.height} /ColorSpace /DeviceGray /BitsPerComponent 8`, al)} 0 R`;
-      res.xo[nm] = await W.stream(`/Type /XObject /Subtype /Image /Width ${cnv.width} /Height ${cnv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8${smId}`, rgb);
+      const nm = 'I' + (imN++); res.xo[nm] = await pdfImage(W, cnv, PO);
       return `q /${gs(op, BM_PDF[blend])} gs ${nn(box.w)} 0 0 ${nn(-box.h)} ${nn(box.x)} ${nn(box.y + box.h)} cm /${nm} Do Q\n`;
     };
     for (const [pg, pi] of sheet) {
-    const items = flat(pageItems(pi), 1, 'normal').filter(o => overlaps(o, pg)).flatMap(rsSplit).flatMap(o => o.type === 'path' && o.ah && typeof arrowItems === 'function' ? [o, ...arrowItems(o)] : [o]).flatMap(o => o.type === 'path' && o.wp && typeof wpItems === 'function' ? wpItems(o) : [o]).flatMap(o => typeof bdItems === 'function' ? bdItems(o) : [o]);
+    const PIPE = L => L.filter(o => overlaps(o, pg)).flatMap(rsSplit).flatMap(o => o.type === 'path' && o.ah && typeof arrowItems === 'function' ? [o, ...arrowItems(o)] : [o]).flatMap(o => o.type === 'path' && o.wp && typeof wpItems === 'function' ? wpItems(o) : [o]).flatMap(o => typeof bdItems === 'function' ? bdItems(o) : [o]);
+    /* v221: «Capas»: cada grupo de primer nivel (por su nombre) es una capa del PDF que se puede ocultar en Acrobat */
+    const items = PO.rast === 'all' ? [] : PO.lay ? pageItems(pi).flatMap(t => { const ly = t.type === 'group' && !t.hidden ? (t.name || 'Grupo') : null; return PIPE(flat([t], 1, 'normal')).map(o => (o._ly = ly, o)); }) : PIPE(flat(pageItems(pi), 1, 'normal'));
     await Promise.all(usedFonts(items).map(n => document.fonts.load(`16px '${n}'`).catch(() => { })));
     if (two) c += 'q\n';
     // page background
-    c += `q ${hexRGB(pg.bg).map(nn).join(' ')} rg ${nn(pg.x)} ${nn(pg.y)} ${nn(pg.w)} ${nn(pg.h)} re f Q\n`;
-    { const PP = window.__pdfPrint || {}, bl = (PP.bleed || 0) * 72 / 25.4 / kp, bL = two && pg !== sheet[0][0] ? 0 : bl, bR = two && pg !== sheet[sheet.length - 1][0] ? 0 : bl; c += `${nn(pg.x - bL)} ${nn(pg.y - bl)} ${nn(pg.w + bL + bR)} ${nn(pg.h + 2 * bl)} re W n\n`; } /* en un pliego no hay sangrado hacia el lomo */
+    c += `q ${colF(pg.bg)} ${nn(pg.x)} ${nn(pg.y)} ${nn(pg.w)} ${nn(pg.h)} re f Q\n`;
+    { const PP = PPX, bl = (PP.bleed || 0) * 72 / 25.4 / kp, bL = two && pg !== sheet[0][0] ? 0 : bl, bR = two && pg !== sheet[sheet.length - 1][0] ? 0 : bl; c += `${nn(pg.x - bL)} ${nn(pg.y - bl)} ${nn(pg.w + bL + bR)} ${nn(pg.h + 2 * bl)} re W n\n`; } /* en un pliego no hay sangrado hacia el lomo */
+    if (PO.rast === 'all') c += await placeRaster(await renderPageCanvas(pi, (PO.rdpi || 300) / pgDpi(pg)), { x: pg.x, y: pg.y, w: pg.w, h: pg.h }, 1, null); /* v221: «Rasterizar todo» = cada página como una imagen */
+    let curLy = null;
     for (const o of items) {
+      if (PO.lay && (o._ly || null) !== curLy) { if (curLy) c += 'EMC\n'; curLy = o._ly || null; if (curLy) c += `/OC /${ocRef(curLy)} BDC\n`; }
       const complex = o.pdfRaster || o.blur || fxAny(o) || fsSpecialObj(o) || (o.apx && o.apx.length) || o.pmask || o.tg || (o.type !== 'image' && adjActive(o.adj)) || o.type === 'group' || (o.type === 'text' && o.onPath) || (o.type === 'image' && (adjActive(o.adj) || o.crop));
       const blend = BM_PDF[o.blend] ? o.blend : null;
       if (complex) { c += await raster(o, blend); continue; }
       if (o.type === 'image') {
-        const img = await loadImg(o.href), k = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight, 1)), cnv = document.createElement('canvas'); cnv.width = Math.max(1, Math.round(img.naturalWidth * k)); cnv.height = Math.max(1, Math.round(img.naturalHeight * k)); cnv.getContext('2d').drawImage(img, 0, 0, cnv.width, cnv.height);
-        const { rgb, al, tr } = await rasterBytes(cnv), nm = 'I' + (imN++); let smId = ''; if (tr) smId = ` /SMask ${await W.stream(`/Type /XObject /Subtype /Image /Width ${cnv.width} /Height ${cnv.height} /ColorSpace /DeviceGray /BitsPerComponent 8`, al)} 0 R`;
-        res.xo[nm] = await W.stream(`/Type /XObject /Subtype /Image /Width ${cnv.width} /Height ${cnv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8${smId}`, rgb);
+        const img = await loadImg(o.href), nw = Math.max(img.naturalWidth, 1), mx = Math.max(img.naturalWidth, img.naturalHeight, 1), eff = nw / Math.max(1e-6, Math.abs(o.w) / pgDpi(p)); /* eff = ppp reales de la foto tal como está puesta */
+        const k = PO.ds ? Math.min(1, 8000 / mx, eff > PO.dsAbove ? PO.dsTo / eff : 1) : Math.min(1, 2400 / mx), cnv = document.createElement('canvas'); cnv.width = Math.max(1, Math.round(img.naturalWidth * k)); cnv.height = Math.max(1, Math.round(img.naturalHeight * k));
+        { const x2 = cnv.getContext('2d'); if (PO.rs === 'near') x2.imageSmoothingEnabled = false; else x2.imageSmoothingQuality = PO.rs === 'low' || PO.rs === 'medium' ? PO.rs : 'high'; x2.drawImage(img, 0, 0, cnv.width, cnv.height); }
+        const nm = 'I' + (imN++); res.xo[nm] = await pdfImage(W, cnv, PO);
         const r = rad(o.rot || 0), cs = Math.cos(r), sn = Math.sin(r);
         // unit square (0,0)-(1,1) with image top at y=1 -> world: flip y
         c += `q /${gs(o.op, BM_PDF[blend])} gs ${nn(cs)} ${nn(sn)} ${nn(-sn)} ${nn(cs)} ${nn(o.cx)} ${nn(o.cy)} cm ${nn(o.w)} 0 0 ${nn(-o.h)} ${nn(-o.w / 2)} ${nn(o.h / 2)} cm /${nm} Do Q\n`; continue;
@@ -3827,7 +3856,7 @@ async function buildVectorPDF() {
       const hasF = o.fill && o.fill !== 'none', hasS = o.stroke && o.stroke !== 'none' && o.sw > 0;
       c += 'q ';
       if (o.type === 'text' && o.frame) { const r = rad(o.rot || 0), cs = Math.cos(r), sn = Math.sin(r), pt = (dx, dy) => `${nn(o.cx + dx * cs - dy * sn)} ${nn(o.cy + dx * sn + dy * cs)}`; c += `${pt(-o.w / 2, -o.h / 2)} m ${pt(o.w / 2, -o.h / 2)} l ${pt(o.w / 2, o.h / 2)} l ${pt(-o.w / 2, o.h / 2)} l h W n `; }
-      c += `/${gs(o.op, BM_PDF[blend])} gs `;
+      c += `/${gs(o.op, BM_PDF[blend], PO.opk && PO.cs === 'cmyk' && (isBlack(o.fill) || (!(o.fill && o.fill !== 'none') && isBlack(o.stroke))))} gs `; /* v221: sobreimprimir el negro (CMYK) */
       const sal = hasS && typeof stkClosed === 'function' && stkClosed(o) && (o.sal === 'in' || o.sal === 'out') ? o.sal : null;
       if (hasS && (sal || o.sbk)) { /* v213: trazo por dentro / por fuera / detrás del relleno */
         const P = pdfPathOps(subs), Fp = hasF ? 'q ' + setFill(o, b) + P + 'f* Q ' : '', Sp = 'q ' + (sal === 'in' ? P + 'W* n ' : sal === 'out' ? '-100000 -100000 200000 200000 re ' + P + 'W* n ' : '') + strokeOps(sal ? Object.assign({}, o, { sw: o.sw * 2 }) : o) + P + 'S Q ';
@@ -3836,22 +3865,44 @@ async function buildVectorPDF() {
       if (hasF) c += setFill(o, b); if (hasS) c += strokeOps(o);
       c += pdfPathOps(subs) + paintOp(o, hasF, hasS) + ' Q\n';
       }
-      if (o.type === 'text') { // invisible text layer for search/selection
+      if (o.type === 'text' && PO.txt !== 0) { // invisible text layer for search/selection
         const L = textLayout(o), T = o.frame ? chainHead(o) : o, left = o.cx - o.w / 2, top = o.cy - o.h / 2, r = rad(o.rot || 0), cs = Math.cos(r), sn = Math.sin(r);
         c += `q BT 3 Tr /F1 ${nn(T.fs)} Tf\n`;
         L.runs.forEach(rn => { if (!rn.t.trim()) return; const lx = left + rn.x - o.cx, ly = top + rn.y - o.cy, ax = o.cx + lx * cs - ly * sn, ay = o.cy + lx * sn + ly * cs; c += `${nn(cs)} ${nn(sn)} ${nn(sn)} ${nn(-cs)} ${nn(ax)} ${nn(ay)} Tm (${waText(T.caps ? rn.t.toUpperCase() : rn.t)}) Tj\n`; });
         c += 'ET Q\n';
       }
     }
+    if (curLy) c += 'EMC\n';
     if (two) c += 'Q\n'; }
-    const PP = window.__pdfPrint || {}, bPt = (PP.bleed || 0) * 72 / 25.4, M = (PP.marks || bPt) ? bPt + (PP.marks ? 24 : 0) : 0, tw = p.w * kp, th = p.h * kp; let mk = '';
-    if (PP.marks) { const off = bPt + 3, len = 18; mk = '0 0 0 RG 0.25 w\n'; for (const [cx, cy, sx, sy] of [[0, 0, -1, -1], [tw, 0, 1, -1], [0, th, -1, 1], [tw, th, 1, 1]]) mk += `${nn(cx + sx * off)} ${nn(cy)} m ${nn(cx + sx * (off + len))} ${nn(cy)} l S ${nn(cx)} ${nn(cy + sy * off)} m ${nn(cx)} ${nn(cy + sy * (off + len))} l S\n`; }
+    const PP = PPX, anyM = PP.marks || PP.reg || PP.bars || PP.info, bPt = (PP.bleed || 0) * 72 / 25.4, M = (anyM || bPt) ? bPt + (anyM ? 24 : 0) : 0, tw = p.w * kp, th = p.h * kp; let mk = '';
+    const REG = PO.cs === 'cmyk' ? '1 1 1 1' : PO.cs === 'gray' ? '0' : '0 0 0';
+    if (PP.marks) { const off = bPt + 3, len = 18; mk = REG + ' ' + FOP.toUpperCase() + ' 0.25 w\n'; for (const [cx, cy, sx, sy] of [[0, 0, -1, -1], [tw, 0, 1, -1], [0, th, -1, 1], [tw, th, 1, 1]]) mk += `${nn(cx + sx * off)} ${nn(cy)} m ${nn(cx + sx * (off + len))} ${nn(cy)} l S ${nn(cx)} ${nn(cy + sy * off)} m ${nn(cx)} ${nn(cy + sy * (off + len))} l S\n`; }
+    if (PP.reg) { /* v221: marcas de registro (diana) en el centro de cada lado, en color de registro */
+      const d = bPt + 12, circ = (x, y, r) => { const q = r * .5523; return `${nn(x + r)} ${nn(y)} m ${nn(x + r)} ${nn(y + q)} ${nn(x + q)} ${nn(y + r)} ${nn(x)} ${nn(y + r)} c ${nn(x - q)} ${nn(y + r)} ${nn(x - r)} ${nn(y + q)} ${nn(x - r)} ${nn(y)} c ${nn(x - r)} ${nn(y - q)} ${nn(x - q)} ${nn(y - r)} ${nn(x)} ${nn(y - r)} c ${nn(x + q)} ${nn(y - r)} ${nn(x + r)} ${nn(y - q)} ${nn(x + r)} ${nn(y)} c h `; };
+      mk += `q ${REG} ${FOP.toUpperCase()} ${REG} ${FOP} 0.25 w\n`; for (const [x, y] of [[tw / 2, -d], [tw / 2, th + d], [-d, th / 2], [tw + d, th / 2]]) mk += `${circ(x, y, 4)}S ${nn(x - 7)} ${nn(y)} m ${nn(x + 7)} ${nn(y)} l S ${nn(x)} ${nn(y - 7)} m ${nn(x)} ${nn(y + 7)} l S ${circ(x, y, 1.6)}f\n`; mk += 'Q\n';
+    }
+    if (PP.bars) { /* v221: barras de color arriba (tintas y grises) */
+      const sz = 8, y = th + bPt + 8, sw = PO.cs === 'cmyk' ? [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1], [1, 1, 0, 0], [0, 1, 1, 0], [1, 0, 1, 0], [0, 0, 0, .75], [0, 0, 0, .5], [0, 0, 0, .25], [0, 0, 0, .1]].map(v => v.join(' ') + ' k') : PO.cs === 'gray' ? [0, .25, .5, .75, .9].map(v => v + ' g') : [[0, 1, 1], [1, 0, 1], [1, 1, 0], [0, 0, 0], [0, 0, 1], [1, 0, 0], [0, 1, 0], [.25, .25, .25], [.5, .5, .5], [.75, .75, .75], [.9, .9, .9]].map(v => v.join(' ') + ' rg');
+      let x = tw / 2 + 14; if (x + sw.length * sz > tw + bPt) x = Math.max(0, tw + bPt - sw.length * sz); mk += 'q\n'; for (const f of sw) { mk += `${f} ${nn(x)} ${nn(y)} ${sz} ${sz} re f\n`; x += sz; } mk += 'Q\n';
+    }
+    if (PP.info) { /* v221: información de la página abajo a la izquierda */
+      const t = `${PO.title || slug()}  ·  ${titles[titles.length - 1]}  ·  ${dt.toLocaleDateString()} ${p2(dt.getHours())}:${p2(dt.getMinutes())}`, max = Math.max(10, Math.floor((tw / 2 - 34) / 3));
+      mk += `q BT /F1 6 Tf ${PO.cs === 'cmyk' ? '0 0 0 1' : REG} ${FOP} 24 ${nn(-(bPt + 15))} Td (${waText(t.length > max ? t.slice(0, max - 1) + '…' : t)}) Tj ET Q\n`;
+    }
     const cs = await W.stream('', lat1(M ? `q 1 0 0 1 ${nn(M)} ${nn(M)} cm q ${base.map(nn).join(' ')} cm\n${c}Q\n${mk}Q` : `q ${base.map(nn).join(' ')} cm\n${c}Q`)), gsRes = Object.values(res.gs).map(g => `/${g.n} ${W.add(g.d)} 0 R`).join(' ');
-    const resStr = `/ProcSet [/PDF /Text /ImageC /ImageB] /Font << /F1 ${fontId} 0 R >> /ExtGState << ${gsRes} >> /Pattern << ${Object.entries(res.pat).map(([n, id]) => `/${n} ${id} 0 R`).join(' ')} >> /XObject << ${Object.entries(res.xo).map(([n, id]) => `/${n} ${id} 0 R`).join(' ')} >>`;
+    const resStr = `/ProcSet [/PDF /Text /ImageC /ImageB] /Font << /F1 ${fontId} 0 R >>${Object.keys(res.oc).length ? ` /Properties << ${Object.entries(res.oc).map(([n, id]) => `/${n} ${id} 0 R`).join(' ')} >>` : ''} /ExtGState << ${gsRes} >> /Pattern << ${Object.entries(res.pat).map(([n, id]) => `/${n} ${id} 0 R`).join(' ')} >> /XObject << ${Object.entries(res.xo).map(([n, id]) => `/${n} ${id} 0 R`).join(' ')} >>`;
     kids.push(W.add(`/Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${nn(tw + 2 * M)} ${nn(th + 2 * M)}]${M ? ` /TrimBox [${nn(M)} ${nn(M)} ${nn(M + tw)} ${nn(M + th)}] /BleedBox [${nn(M - bPt)} ${nn(M - bPt)} ${nn(M + tw + bPt)} ${nn(M + th + bPt)}]` : ''} /Contents ${cs} 0 R /Resources << ${resStr} >>`));
   }
   W.set(pagesId, `/Type /Pages /Kids [${kids.map(k => k + ' 0 R').join(' ')}] /Count ${kids.length}`);
-  const root = W.add(`/Type /Catalog /Pages ${pagesId} 0 R`); return W.build(root, info);
+  let extra = '';
+  if (PO.bm && kids.length) { /* v221: marcadores, uno por hoja */
+    const ol = W.reserve(), it = kids.map(() => W.reserve()), n = it.length;
+    it.forEach((id, i) => W.set(id, `/Title (${waText(titles[i] || 'Página ' + (i + 1))}) /Parent ${ol} 0 R /Dest [${kids[i]} 0 R /Fit]${i ? ` /Prev ${it[i - 1]} 0 R` : ''}${i < n - 1 ? ` /Next ${it[i + 1]} 0 R` : ''}`));
+    W.set(ol, `/Type /Outlines /First ${it[0]} 0 R /Last ${it[n - 1]} 0 R /Count ${n}`); extra += ` /Outlines ${ol} 0 R /PageMode /UseOutlines`;
+  }
+  if (OCG.size) { const ids = [...OCG.values()].map(i => i + ' 0 R').join(' '); extra += ` /OCProperties << /OCGs [${ids}] /D << /Order [${ids}] /ON [${ids}] >> >>`; if (!PO.bm) extra += ' /PageMode /UseOC'; }
+  window.__pdfStats = { rast: nRast, sheets: kids.length, layers: OCG.size };
+  const root = W.add(`/Type /Catalog /Pages ${pagesId} 0 R${extra}`); return W.build(root, info);
 }
 async function exportPDFVector() {
   try { toast('Generando PDF vectorial…'); await new Promise(r => setTimeout(r, 30)); const bytes = await buildVectorPDF(); saveFile(slug() + '.pdf', new Blob([bytes], { type: 'application/pdf' })); }
@@ -4269,7 +4320,7 @@ function menuDefs() {
     ['Insertar', [I('Página nueva', { a: 'pg-add' }), I('Duplicar página', { a: 'pg-dup' }), I('Borrar página', { a: 'pg-del' }), SEP, I('Marco de texto', { t: 'text' }, 'T'), I('Texto artístico', { t: 'textart' }), I('Tabla', { t: 'table' }), I('Tabla desde datos (CSV)…', { a: 'tb-data' }), I('Código QR…', { a: 'qr-new' }), I('Nota al pie…', { a: 'fn-manager' }, 'Ctrl+Alt+F'), I('Tabla de contenidos…', { a: 'toc-open' }), I('Actualizar tabla de contenidos', { a: 'toc-update' }), I('Índice analítico…', { a: 'idx-open' }), I('Actualizar índice', { a: 'idx-update' }), I('Combinar datos (CSV)…', { a: 'dm-open' }), I('Colocar varias imágenes…', { a: 'mi-open' }), SEP,
       I('Colocar imagen en la página…', { fn: 'placeImg' }), I('Varias fotos…', { a: 'ph-import' }), I('Capa de píxeles', { a: 'ras-new' }), I('Capa de ajuste (no destructiva)', { a: 'adjl-new' }), I('Editar capa de ajuste…', { a: 'adjl-edit' }), I('Capa vectorial', { a: 'lay-new' })]],
     ['Formato', [I('Texto', { sub: [I('Negrita', { a: 'tx-bold' }), I('Cursiva', { a: 'tx-it' }), I('Subrayado', { a: 'tx-ul' }), I('Tachado', { a: 'tx-st' }), I('Mayúsculas', { a: 'tx-caps' }), I('Capitular…', { a: 'tx-dropcap' }), SEP, I('Alinear a la izquierda', { a: 'tx-left' }), I('Centrar', { a: 'tx-center' }), I('Alinear a la derecha', { a: 'tx-right' }), I('Justificar', { a: 'tx-justify' }), SEP, I('Convertir en marco', { a: 'tx-frame' }), I('Convertir en artístico', { a: 'tx-art' }), I('Ajustar altura al texto', { a: 'tx-fit' }), I('Cortar enlace al marco siguiente', { a: 'tx-unlink' }), I('Evitar viudas y huérfanas', { a: 'tx-wo' }), SEP, I('Precios con puntos guía', { a: 'tx-prices' }), I('Puntos guía: puntos', { a: 'tx-ldr-dots' }), I('Puntos guía: solo alinear', { a: 'tx-ldr-none' }), SEP, I('Lista con viñetas', { a: 'tx-list-bullet' }, 'Ctrl+Mayús+8'), I('Lista numerada', { a: 'tx-list-num' }, 'Ctrl+Mayús+7'), I('Lista con letras', { a: 'tx-list-alpha' }), I('Aumentar nivel de lista', { a: 'tx-list-in' }), I('Reducir nivel de lista', { a: 'tx-list-out' }), I('Quitar lista', { a: 'tx-list-none' })] }),
-      I('Estilos de texto…', { a: 'tx-styles' }), I('Estilos de letras…', { a: 'chs-open' }), I('Ajuste de texto…', { a: 'tw-open' }), I('Tabla', { sub: [I('Añadir fila arriba', { a: 'tb-row-above' }), I('Añadir fila abajo', { a: 'tb-row-below' }), I('Añadir columna a la izquierda', { a: 'tb-col-left' }), I('Añadir columna a la derecha', { a: 'tb-col-right' }), SEP, I('Eliminar fila', { a: 'tb-row-del' }), I('Eliminar columna', { a: 'tb-col-del' }), SEP, I('Combinar celdas', { a: 'tb-merge' }), I('Dividir celda', { a: 'tb-split' }), SEP, I('Igualar columnas', { a: 'tb-eq-cols' }), I('Igualar filas', { a: 'tb-eq-rows' }), SEP, I('Convertir en tabla editable', { a: 'tb-convert' }), I('Tabla desde datos (CSV)…', { a: 'tb-data' })] }), I('Panel de texto y estilos…', { tab: 'text' }),
+      I('Estilos de texto…', { a: 'tx-styles' }), I('Estilos de letras…', { a: 'chs-open' }), I('Ajuste de texto…', { a: 'tw-open' }), I('Iconos…', { a: 'icons-pal' }), I('Crear icono con la selección', { a: 'icon-from-sel' }), I('Tabla', { sub: [I('Añadir fila arriba', { a: 'tb-row-above' }), I('Añadir fila abajo', { a: 'tb-row-below' }), I('Añadir columna a la izquierda', { a: 'tb-col-left' }), I('Añadir columna a la derecha', { a: 'tb-col-right' }), SEP, I('Eliminar fila', { a: 'tb-row-del' }), I('Eliminar columna', { a: 'tb-col-del' }), SEP, I('Combinar celdas', { a: 'tb-merge' }), I('Dividir celda', { a: 'tb-split' }), SEP, I('Igualar columnas', { a: 'tb-eq-cols' }), I('Igualar filas', { a: 'tb-eq-rows' }), SEP, I('Convertir en tabla editable', { a: 'tb-convert' }), I('Tabla desde datos (CSV)…', { a: 'tb-data' })] }), I('Panel de texto y estilos…', { tab: 'text' }),
       I('Relleno', { sub: [I('Ninguno', { a: 'ft-none' }), I('Color sólido', { a: 'ft-solid' }), I('Degradado lineal', { a: 'ft-grad' }), I('Degradado radial', { a: 'ft-rad' })] }),
       I('Trazo', { sub: [I('Ninguno', { a: 'st-none' }), I('Con color', { a: 'st-solid' })] }), I('Trazo del marco (texto y fotos)', { sub: [I('Ninguno', { a: 'bd-off' }), I('Con línea', { a: 'bd-on' })] }), SEP,
       I('Alinear', { sub: [I('A la izquierda', { a: 'al-l' }), I('Centro horizontal', { a: 'al-c' }), I('A la derecha', { a: 'al-r' }), I('Arriba', { a: 'al-t' }), I('Centro vertical', { a: 'al-m' }), I('Abajo', { a: 'al-b' }), SEP, I('Distribuir horizontalmente', { a: 'al-dh' }), I('Distribuir verticalmente', { a: 'al-dv' }), SEP, I('Alineación avanzada…', { a: 'al-dlg' })] }),
@@ -8463,11 +8514,83 @@ No se pudo exportar ⇒ Could not export
 muy grande ⇒ very large
 ej. 1-3, 5 ⇒ e.g. 1-3, 5
 Área ⇒ Area
+Preajuste ⇒ Preset
+PDF (imprenta) ⇒ PDF (press ready)
+PDF (imprimir en casa) ⇒ PDF (home print)
+PDF (digital · alta calidad) ⇒ PDF (digital · high quality)
+PDF (digital · pequeño) ⇒ PDF (digital · small size)
+Personalizado ⇒ Custom
+Avanzado ⇒ Advanced
+Imágenes y efectos ⇒ Images and effects
+Rasterizar ⇒ Rasterize
+Solo lo que el PDF no admite (efectos) ⇒ Unsupported properties (effects)
+Todo (cada página como imagen) ⇒ Everything (each page as an image)
+Resolución al rasterizar ⇒ Raster DPI
+(No se rasteriza nada) ⇒ (Nothing will be rasterized)
+(Cada página se guarda como una imagen) ⇒ (Each page is saved as an image)
+Reducir fotos ⇒ Downsample images
+las que tengan más resolución de la necesaria ⇒ those with more resolution than needed
+ppp si pasan de ⇒ dpi if above
+Remuestreo ⇒ Resample
+Bicúbico (mejor) ⇒ Bicubic (best)
+Bilineal ⇒ Bilinear
+Rápido ⇒ Fast
+Vecino más cercano (píxel duro) ⇒ Nearest neighbour (hard pixels)
+Compresión JPEG ⇒ JPEG compression
+fotos mucho más ligeras ⇒ much lighter photos
+Color y compatibilidad ⇒ Colour and compatibility
+Compatibilidad ⇒ Compatibility
+Espacio de color ⇒ Colour space
+Escala de grises ⇒ Greyscale
+Conversión simple a CMYK, sin perfil ICC (las fotos van sin JPEG). Si tu imprenta tiene un perfil propio, pregúntales si prefieren RGB. ⇒ Simple CMYK conversion, no ICC profile (photos without JPEG). If your printer has its own profile, ask whether they prefer RGB.
+Sobreimprimir negro ⇒ Overprint black
+el texto y los trazos negros no dejan hueco blanco ⇒ black text and strokes leave no white gap
+Contenido ⇒ Contents
+Texto buscable ⇒ Searchable text
+las letras van en curvas exactas; se añade el texto para buscar y copiar ⇒ letters are exact outlines; text is added for searching and copying
+Marcadores ⇒ Bookmarks
+uno por página, en el índice lateral del lector ⇒ one per page, in the reader's sidebar
+Capas ⇒ Layers
+cada grupo principal es una capa que se puede ocultar ⇒ each top-level group becomes a layer you can hide
+Imprenta ⇒ Printing
+Marcas de imprenta ⇒ Printer marks
+Marcas de registro ⇒ Registration marks
+Barras de color ⇒ Colour bars
+Información de la página ⇒ Page information
+Datos del archivo ⇒ File info
+Título ⇒ Title
+Autor ⇒ Author
+Abrir el archivo al terminar ⇒ Open the file when done
+Ancho en píxeles ⇒ Width in pixels
+Alto en píxeles ⇒ Height in pixels
+Iconos ⇒ Icons
+Iconos… ⇒ Icons…
+Crear icono con la selección ⇒ Create icon from selection
+Se ponen donde está el cursor y se portan como letras (color, tamaño y línea del texto). ⇒ They go where the cursor is and behave like letters (text colour, size and line).
+Vegano (hoja) ⇒ Vegan (leaf)
+Vegetariano (V) ⇒ Vegetarian (V)
+Cerdo ⇒ Pork
+Estrella / recomendado ⇒ Star / recommended
+Picante ⇒ Spicy
+Sin gluten ⇒ Gluten free
+Pescado ⇒ Fish
+Favorito (corazón) ⇒ Favourite (heart)
+Cacahuate / nueces ⇒ Peanut / nuts
+Nuevo (destello) ⇒ New (burst)
+Pollo ⇒ Chicken
+Fuego / a la parrilla ⇒ Fire / grilled
+Haz doble clic en un texto y pon el cursor donde va el icono ⇒ Double-click a text and put the cursor where the icon goes
+Icono puesto al principio · mueve el cursor y pulsa otro icono para ponerlo en otro sitio ⇒ Icon placed at the start · move the cursor and click another icon to place it elsewhere
+Elige una o varias formas (por ejemplo un SVG importado) para convertirlas en icono ⇒ Select one or more shapes (e.g. an imported SVG) to turn them into an icon
+Quitar icono ⇒ Remove icon
+Quitar ⇒ Remove
 `;
 const I18N = (() => {
   const M = new Map(); I18N_RAW.split('\n').forEach(l => { const i = l.indexOf(' ⇒ '); if (i > 0) { const k = l.slice(0, i).trim(), v = l.slice(i + 3).trim(); if (k && v && !M.has(k)) M.set(k, v); } });
   const keys = [...M.keys()].filter(k => k.length >= 16 && k.includes(' ')).sort((a, b) => b.length - a.length);
   const RULES = [
+    [/^Icono «(.+)» creado: está en Texto ▸ Iconos$/, 'Icon “$1” created: it is in Text ▸ Icons'],
+    [/^\(Se rasterizan (\d+) objeto\(s\) con efectos\)$/, '($1 object(s) with effects will be rasterized)'],
     [/^Página actual \((.+)\)$/, (m, r) => 'Current page (' + tr(r) + ')'], [/^Todas las páginas \((\d+)\)$/, 'All pages ($1)'], [/^Selección \((\d+)\)$/, 'Selection ($1)'], [/^Selección \(no hay nada elegido\)$/, 'Selection (nothing selected)'], [/^Un PDF con (\d+) páginas\.$/, 'One PDF with $1 pages.'], [/^Se guardan (\d+) archivos: nombre-1, nombre-2…$/, '$1 files are saved: name-1, name-2…'], [/^(\d+) archivos exportados$/, '$1 files exported'],
     [/^«(.+)» está en la página maestra «(.+)» · doble clic para editarlo allí$/, '“$1” is on the master page “$2” · double-click to edit it there'], [/^Editando la maestra «(.+)»: lo que cambies sale en (\d+) página\(s\)$/, 'Editing master “$1”: your changes show on $2 page(s)'],
     [/^Revelando la foto de «(.+)»: los cambios se ven también en (.+)$/, (m, a, b) => `Developing the photo from “${a}”: the changes also show in ${b}`], [/^«(.+)» tiene una versión nueva, pero lo retocaste aquí: no se actualizó solo \(Conectar › Vínculos\)$/, (m, a) => `“${a}” has a new version, but you edited it here: it was not updated automatically (Connect › Links)`],
@@ -10438,7 +10561,7 @@ const TFB_CV = document.createElement('canvas').getContext('2d');
 function tfbInk(o) {
   let L; try { L = textLayout(o); } catch (e) { return null; } const runs = (L && L.runs) || []; if (!runs.length) return null;
   const fams = String(o.font || 'sans-serif'), fam = /["',]/.test(fams) ? fams : `"${fams}"`, fsz = Math.max(1, ...(Array.isArray(o.rs) ? o.rs.map(r => +r.fs || +r.s || 0) : []), +o.fs || 12);
-  try { TFB_CV.font = `${o.it ? 'italic ' : ''}${o.fw || 400} ${fsz}px ${fam}, sans-serif`; } catch (e) { }
+  try { TFB_CV.font = `${o.it ? 'italic ' : ''}${o.fw || 400} ${fsz}px ${fam}, 'RS Iconos', sans-serif`; } catch (e) { }
   let top = Infinity, bot = -Infinity;
   runs.forEach(r => { if (!r || !r.t || !String(r.t).trim()) return; const m = TFB_CV.measureText(String(r.t)), a = m.actualBoundingBoxAscent || fsz * .8, d = m.actualBoundingBoxDescent || fsz * .2; top = Math.min(top, r.y - a); bot = Math.max(bot, r.y + d); });
   return isFinite(top) ? { top, bot, fs: fsz } : null;
@@ -16526,14 +16649,14 @@ function richPrep(h) {
 }
 /* tramo → atributos SVG (solo lo que el tramo cambia) */
 function rsSpanAttrs(st) {
-  let a = ''; if (st.c) a += ` fill="${st.c}"`; if (st.f) a += ` font-family="'${st.f}', sans-serif"`; if (st.s) a += ` font-size="${st.s}"`; if (st.w) a += ` font-weight="${st.w}"`;
+  let a = ''; if (st.c) a += ` fill="${st.c}"`; if (st.f) a += ` font-family="'${st.f}', 'RS Iconos', sans-serif"`; if (st.s) a += ` font-size="${st.s}"`; if (st.w) a += ` font-weight="${st.w}"`;
   if (st.i != null) a += ` font-style="${st.i ? 'italic' : 'normal'}"`; if (st.k != null) a += ` letter-spacing="${st.k}"`; if (st.u) a += ' text-decoration="underline"'; return a;
 }
 function rsSvg(RT, t) { return RT.segs(t).map(s => s.k ? `<tspan${rsSpanAttrs(RT.sty[s.k])}>${esc(s.t)}</tspan>` : esc(s.t)).join(''); }
 /* dibujo en un canvas (exportar imagen, texto a curvas, PDF): una pieza por tramo, una a continuación de otra */
 function rsDraw(ctx, RT, r, x, y, anc, fp, sp, lw, only) {
   const segs = RT.segs(r.t), ws = [];
-  const font = k => { const q = RT.sts[k]; ctx.font = `${q.it ? 'italic ' : ''}${q.fw} ${q.fs}px '${q.font}', sans-serif`; try { ctx.letterSpacing = (q.ls || 0) + 'px'; } catch (e) { } };
+  const font = k => { const q = RT.sts[k]; ctx.font = `${q.it ? 'italic ' : ''}${q.fw} ${q.fs}px '${q.font}', 'RS Iconos', sans-serif`; try { ctx.letterSpacing = (q.ls || 0) + 'px'; } catch (e) { } };
   let tot = 0; segs.forEach(s => { font(s.k); const w = ctx.measureText(s.t).width; ws.push(w); tot += w; });
   let cx = anc === 'middle' ? x - tot / 2 : anc === 'end' ? x - tot : x; const al = ctx.textAlign; ctx.textAlign = 'left';
   segs.forEach((s, i) => {
@@ -18961,7 +19084,7 @@ ACT['fps-meter'] = fpsMeter;
 /* ================= Marcas de corte y sangrado en el PDF vectorial (opcional; apagado = PDF idéntico al anterior) ================= */
 {
   const K = 'pliego.pdfprint';
-  let o = { marks: 0, bleed: 0, spreads: 0 }; try { Object.assign(o, JSON.parse(localStorage.getItem(K) || '{}')); } catch (e) { }
+  let o = { marks: 0, bleed: 0, spreads: 0, reg: 0, bars: 0, info: 0 }; try { Object.assign(o, JSON.parse(localStorage.getItem(K) || '{}')); } catch (e) { }
   window.__pdfPrint = o;
   const save = () => { try { localStorage.setItem(K, JSON.stringify(o)); } catch (e) { } };
   ACT['pdf-marks'] = () => { o.marks = o.marks ? 0 : 1; save(); toast(o.marks ? 'PDF con marcas de corte' : 'PDF sin marcas de corte'); };
@@ -21074,14 +21197,25 @@ window.__expa = EXPA;
    - PDF: marcas de corte, sangrado y pliegos (lo mismo que «PDF para imprenta»); PDF imagen: resolución.
    - Tamaño estimado del archivo, nombre, carpeta y «Mostrar en Finder» al terminar (app de Mac).
    «Guardar como» con un formato de imagen/PDF y las pruebas siguen exportando directo (traen su nombre).
+   v221 · PDF con preajustes (imprenta, imprimir en casa, digital) y «Avanzado» como Affinity: rasterizar, reducir fotos, JPEG,
+   compatibilidad, espacio de color (RGB/CMYK/gris), sobreimprimir negro, texto buscable, marcadores, capas, sangrado, marcas de
+   imprenta (corte, registro, barras de color, info de página), título y autor. Imágenes: ancho y alto en píxeles. «Abrir al terminar».
    ============================================================ */
 {
   const LS = 'pliego.expdlg';
   const FM = [['png', 'PNG'], ['jpeg', 'JPEG'], ['webp', 'WebP'], ['pdf', 'PDF'], ['svg', 'SVG'], ['pdfi', 'PDF (imagen)']];
   const EXT = { png: 'png', jpeg: 'jpg', webp: 'webp', pdf: 'pdf', svg: 'svg', pdfi: 'pdf' };
   const W0 = { svg: exportSVG, png: exportPNG, img: exportImage, pdf: exportPDFVector, pdfi: exportPDF };
-  const O = Object.assign({ fmt: 'png', area: 'page', rng: '', dpi: 0, q: 90, tr: false, reveal: true, pdpi: 216 }, (() => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } })());
+  const O = Object.assign({ fmt: 'png', area: 'page', rng: '', dpi: 0, q: 90, tr: false, reveal: true, pdpi: 216, adv: true, pv: false }, (() => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } })());
   const save = () => { try { localStorage.setItem(LS, JSON.stringify(O)); } catch (e) { } };
+  const M0 = { bleed: 0, marks: 0, reg: 0, bars: 0, info: 0 };
+  const PRE = [
+    ['press', 'PDF (imprenta)', { cs: 'cmyk', jpg: 1, jq: 95, ds: 1, dsTo: 300, dsAbove: 450, rs: 'high', rdpi: 300, opk: 1, rast: 'unsup', bm: 0, ver: '1.6', txt: 1, P: { bleed: 3, marks: 1, reg: 1, bars: 1, info: 1 } }],
+    ['print', 'PDF (imprimir en casa)', { cs: 'rgb', jpg: 1, jq: 92, ds: 1, dsTo: 300, dsAbove: 450, rs: 'high', rdpi: 300, opk: 0, rast: 'unsup', bm: 0, ver: '1.7', txt: 1, P: M0 }],
+    ['hq', 'PDF (digital · alta calidad)', { cs: 'rgb', jpg: 1, jq: 90, ds: 1, dsTo: 220, dsAbove: 300, rs: 'high', rdpi: 220, opk: 0, rast: 'unsup', bm: 1, ver: '1.7', txt: 1, P: M0 }],
+    ['small', 'PDF (digital · pequeño)', { cs: 'rgb', jpg: 1, jq: 70, ds: 1, dsTo: 110, dsAbove: 150, rs: 'high', rdpi: 150, opk: 0, rast: 'unsup', bm: 1, ver: '1.7', txt: 1, P: M0 }],
+    ['custom', 'Personalizado', null]];
+  let estP = null;
   const raster = f => f === 'png' || f === 'jpeg' || f === 'webp';
   const regs = () => S.pages.map((p, i) => [p, i]).filter(([p]) => !p.master);
   const curReg = () => { const p = S.pages[S.pg]; return p && !p.master ? S.pg : (regs()[0] || [null, 0])[1]; };
@@ -21096,35 +21230,78 @@ window.__expa = EXPA;
   }
   /* ---------- el cuadro ---------- */
   function open(fmt) {
-    if (fmt) O.fmt = fmt; const hasSel = !!(selObjs().length && selBounds());
+    if (fmt) O.fmt = fmt; const hasSel = !!(selObjs().length && selBounds()), PO = window.__pdfOpt || {}, PP = window.__pdfPrint || {};
     if (O.area === 'sel' && !hasSel) O.area = 'page';
     const nd = NAT() ? natDir() : '';
     const dirRow = NAT() || canDir() ? `<div class="mg-f xd-row"><span>Carpeta</span><div style="display:flex;gap:8px;align-items:center"><b id="xp-dir" title="${esc(nd)}" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left">${esc(NAT() ? (nd ? prettyDir(nd) : 'Se elige al exportar') : (SAVEDIR ? SAVEDIR.name : 'Se elige al exportar'))}</b><button type="button" class="btn" id="xp-dir-b">Cambiar…</button></div></div>` : '';
     const html = `<style>#dlg13 .xd-seg{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}#dlg13 .xd-seg button{flex:1 1 auto;padding:6px 8px;border:1px solid var(--line);background:var(--chrome-2);color:var(--ink-2);border-radius:6px;cursor:pointer;font-weight:600}#dlg13 .xd-seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
-      #dlg13 .xd-g{display:grid;grid-template-columns:130px 1fr;gap:8px 10px;align-items:center;margin:6px 0}#dlg13 .xd-g>span{color:var(--ink-2);font-size:12px}#dlg13 .xd-g input[type=number],#dlg13 .xd-g input[type=text],#dlg13 .xd-g select{width:100%}#dlg13 .xd-h{font:600 11px var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin:12px 0 2px;border-top:1px solid var(--line);padding-top:10px}#dlg13 .xd-sw{display:flex;align-items:center;gap:8px}#dlg13 .xd-note{font-size:11px;color:var(--ink-2)}#dlg13 [hidden]{display:none!important}#dlg13 .xd-est{font-variant-numeric:tabular-nums;font-weight:600}</style>
+      #dlg13 .xd-g{display:grid;grid-template-columns:130px 1fr;gap:8px 10px;align-items:center;margin:6px 0}#dlg13 .xd-g>span{color:var(--ink-2);font-size:12px}#dlg13 .xd-g input[type=number],#dlg13 .xd-g input[type=text],#dlg13 .xd-g select{width:100%}#dlg13 .xd-h{font:600 11px var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin:12px 0 2px;border-top:1px solid var(--line);padding-top:10px}#dlg13 .xd-sw{display:flex;align-items:center;gap:8px}#dlg13 .xd-note{font-size:11px;color:var(--ink-2)}#dlg13 [hidden]{display:none!important}#dlg13 .xd-est{font-variant-numeric:tabular-nums;font-weight:600}#dlg13 .dl-body{max-height:calc(100vh - 170px);overflow:auto;padding-right:4px}#dlg13 .xd-sub{font:600 12px var(--ui);color:var(--ink);margin:12px 0 2px}#dlg13 .xd-in{padding-left:14px}#dlg13 #xd-pw,#dlg13 #xd-ph{width:78px!important}#dlg13 input:disabled+.xd-note,#dlg13 .xd-off{opacity:.45}</style>
       <div class="xd-seg" role="tablist">${FM.map(([k, l]) => `<button type="button" data-xf="${k}" class="${O.fmt === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       <div class="xd-g"><span>Área</span><select id="xd-area"><option value="page">Página actual (${esc(pageLabel(S.pages[curReg()]))})</option><option value="all">Todas las páginas (${regs().length})</option><option value="rng">Páginas…</option><option value="sel" ${hasSel ? '' : 'disabled'}>Selección${hasSel ? ' (' + selObjs().length + ')' : ' (no hay nada elegido)'}</option></select>
         <span class="xd-rng">Páginas</span><input class="xd-rng" type="text" id="xd-rng" placeholder="ej. 1-3, 5" value="${esc(O.rng)}"></div>
       <div class="xd-h">Opciones</div>
-      <div class="xd-g xd-ras"><span>Resolución</span><div class="xd-sw"><input type="number" id="xd-dpi" min="18" max="2400" step="1" style="width:90px"><span>ppp</span><span class="xd-note" id="xd-px"></span></div>
+      <div class="xd-g xd-ras"><span>Resolución</span><div class="xd-sw"><input type="number" id="xd-dpi" min="18" max="2400" step="1" style="width:90px"><span>ppp</span><input type="number" id="xd-pw" min="1" max="30000" style="width:78px" title="Ancho en píxeles"><span>×</span><input type="number" id="xd-ph" min="1" max="30000" style="width:78px" title="Alto en píxeles"><span>px</span></div>
         <span class="xd-q">Calidad</span><div class="xd-sw xd-q"><input type="range" id="xd-q" min="10" max="100" step="1" value="${O.q}" style="flex:1"><b id="xd-qv" style="width:34px;text-align:right">${O.q}</b></div>
         <span class="xd-tr">Fondo transparente</span><label class="xd-sw xd-tr"><input type="checkbox" id="xd-tr" ${O.tr ? 'checked' : ''}> <span class="xd-note">sin el color de la página</span></label></div>
-      <div class="xd-g xd-pdf"><span>Marcas de corte</span><label class="xd-sw"><input type="checkbox" id="xd-mk" ${(window.__pdfPrint || {}).marks ? 'checked' : ''}></label>
-        <span>Sangrado</span><div class="xd-sw"><input type="number" id="xd-bl" min="0" max="20" step=".5" value="${(window.__pdfPrint || {}).bleed || 0}" style="width:90px"><span>mm · 3 es lo habitual</span></div>
-        <span>Por pliegos</span><label class="xd-sw"><input type="checkbox" id="xd-sp" ${(window.__pdfPrint || {}).spreads ? 'checked' : ''} ${fcMode() ? '' : 'disabled'}> <span class="xd-note">${fcMode() ? 'izquierda y derecha juntas' : 'necesita páginas enfrentadas'}</span></label></div>
+      <div class="xd-g xd-pdf"><span>Preajuste</span><select id="xd-pre">${PRE.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
+      <div class="xd-h xd-pdf" id="xd-advh" style="cursor:pointer;user-select:none">Avanzado <span id="xd-advc" style="float:right">▾</span></div>
+      <div id="xd-adv">
+        <div class="xd-sub">Imágenes y efectos</div>
+        <div class="xd-g"><span>Rasterizar</span><select id="xd-rast"><option value="unsup">Solo lo que el PDF no admite (efectos)</option><option value="all">Todo (cada página como imagen)</option></select>
+          <span>Resolución al rasterizar</span><div class="xd-sw"><input type="number" id="xd-rdpi" min="72" max="1200" step="1" value="${PO.rdpi || 300}" style="width:78px"><span>ppp</span></div>
+          <span></span><span class="xd-note" id="xd-rn">…</span>
+          <span>Reducir fotos</span><label class="xd-sw"><input type="checkbox" id="xd-ds" ${PO.ds ? 'checked' : ''}> <span class="xd-note">las que tengan más resolución de la necesaria</span></label>
+          <span class="xd-dso">a</span><div class="xd-sw xd-dso"><input type="number" id="xd-dsTo" min="36" max="2400" value="${PO.dsTo}" style="width:68px"><span>ppp si pasan de</span><input type="number" id="xd-dsAb" min="36" max="4800" value="${PO.dsAbove}" style="width:68px"><span>ppp</span></div>
+          <span class="xd-dso">Remuestreo</span><select class="xd-dso" id="xd-rs"><option value="high">Bicúbico (mejor)</option><option value="medium">Bilineal</option><option value="low">Rápido</option><option value="near">Vecino más cercano (píxel duro)</option></select>
+          <span>Compresión JPEG</span><label class="xd-sw"><input type="checkbox" id="xd-jpg" ${PO.jpg ? 'checked' : ''}> <span class="xd-note">fotos mucho más ligeras</span></label>
+          <span class="xd-jq">Calidad</span><div class="xd-sw xd-jq"><input type="range" id="xd-jq" min="10" max="100" step="1" value="${PO.jq}" style="flex:1"><b style="width:34px;text-align:right">${PO.jq}</b></div></div>
+        <div class="xd-sub">Color y compatibilidad</div>
+        <div class="xd-g"><span>Compatibilidad</span><select id="xd-ver"><option value="1.4">PDF 1.4 (Acrobat 5)</option><option value="1.5">PDF 1.5 (Acrobat 6)</option><option value="1.6">PDF 1.6 (Acrobat 7)</option><option value="1.7">PDF 1.7 (Acrobat 8)</option></select>
+          <span>Espacio de color</span><select id="xd-cs"><option value="rgb">RGB</option><option value="cmyk">CMYK</option><option value="gray">Escala de grises</option></select>
+          <span class="xd-cmyk"></span><span class="xd-note xd-cmyk">Conversión simple a CMYK, sin perfil ICC (las fotos van sin JPEG). Si tu imprenta tiene un perfil propio, pregúntales si prefieren RGB.</span>
+          <span class="xd-cmyk">Sobreimprimir negro</span><label class="xd-sw xd-cmyk"><input type="checkbox" id="xd-opk" ${PO.opk ? 'checked' : ''}> <span class="xd-note">el texto y los trazos negros no dejan hueco blanco</span></label></div>
+        <div class="xd-sub">Contenido</div>
+        <div class="xd-g"><span>Texto buscable</span><label class="xd-sw"><input type="checkbox" id="xd-txt" ${PO.txt !== 0 ? 'checked' : ''}> <span class="xd-note">las letras van en curvas exactas; se añade el texto para buscar y copiar</span></label>
+          <span>Marcadores</span><label class="xd-sw"><input type="checkbox" id="xd-bm" ${PO.bm ? 'checked' : ''}> <span class="xd-note">uno por página, en el índice lateral del lector</span></label>
+          <span>Capas</span><label class="xd-sw"><input type="checkbox" id="xd-lay" ${PO.lay ? 'checked' : ''}> <span class="xd-note">cada grupo principal es una capa que se puede ocultar</span></label></div>
+        <div class="xd-sub">Imprenta</div>
+        <div class="xd-g"><span>Sangrado</span><div class="xd-sw"><input type="number" id="xd-bl" min="0" max="20" step=".5" value="${PP.bleed || 0}" style="width:78px"><span>mm · 3 es lo habitual</span></div>
+          <span>Por pliegos</span><label class="xd-sw"><input type="checkbox" id="xd-sp" ${PP.spreads ? 'checked' : ''} ${fcMode() ? '' : 'disabled'}> <span class="xd-note">${fcMode() ? 'izquierda y derecha juntas' : 'necesita páginas enfrentadas'}</span></label>
+          <span>Marcas de imprenta</span><label class="xd-sw"><input type="checkbox" id="xd-pm" ${PP.marks || PP.reg || PP.bars || PP.info ? 'checked' : ''}></label>
+          <span class="xd-in">Marcas de corte</span><label class="xd-sw"><input type="checkbox" id="xd-mk" class="xd-pms" ${PP.marks ? 'checked' : ''}></label>
+          <span class="xd-in">Marcas de registro</span><label class="xd-sw"><input type="checkbox" id="xd-rg" class="xd-pms" ${PP.reg ? 'checked' : ''}></label>
+          <span class="xd-in">Barras de color</span><label class="xd-sw"><input type="checkbox" id="xd-cb" class="xd-pms" ${PP.bars ? 'checked' : ''}></label>
+          <span class="xd-in">Información de la página</span><label class="xd-sw"><input type="checkbox" id="xd-pi" class="xd-pms" ${PP.info ? 'checked' : ''}></label></div>
+        <div class="xd-sub">Datos del archivo</div>
+        <div class="xd-g"><span>Título</span><input type="text" id="xd-ti" value="${esc(PO.title || '')}" placeholder="${esc(slug())}">
+          <span>Autor</span><input type="text" id="xd-au" value="${esc(PO.author || '')}"></div>
+      </div>
       <div class="xd-g xd-pdfi"><span>Resolución</span><div class="xd-sw"><input type="number" id="xd-pdpi" min="72" max="600" step="1" value="${O.pdpi}" style="width:90px"><span>ppp</span></div></div>
       <div class="xd-g xd-svg"><span>Texto</span><span class="xd-note">Se queda como texto editable; las fotos van dentro del archivo.</span></div>
       <div class="xd-g"><span>Tamaño estimado</span><span class="xd-est" id="xd-est">—</span></div>
       <div class="xd-h">Guardar</div>
       <label class="mg-f"><span>Nombre del archivo</span><div style="display:flex;gap:6px;align-items:center"><input type="text" id="xp-name" value="${esc(expaBase())}" style="flex:1;min-width:0"><b id="xd-ext">.${EXT[O.fmt]}</b></div></label>
-      ${dirRow}${NAT() ? `<label class="xd-sw" style="margin-top:8px"><input type="checkbox" id="xd-rv" ${O.reveal ? 'checked' : ''}> Mostrar en Finder al terminar</label>` : ''}
+      ${dirRow}${NAT() ? `<label class="xd-sw" style="margin-top:8px"><input type="checkbox" id="xd-rv" ${O.reveal ? 'checked' : ''}> Mostrar en Finder al terminar</label><label class="xd-sw" style="margin-top:6px"><input type="checkbox" id="xd-pv" ${O.pv ? 'checked' : ''}> Abrir el archivo al terminar</label>` : ''}
       <p class="xd-note" id="xd-multi" style="margin:8px 0 0"></p>`;
     let estT = 0, estN = 0;
     const m = window.PLG_dlg('Exportar', html, { w: 520, ok: 'Exportar', onOk: dl => { read(dl); const name = dl.querySelector('#xp-name').value.trim().replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[\\/:*?"<>|]+/g, '-'); if (!name) return false; if (O.area === 'rng' && !parseRng(O.rng).length) { toast('Escribe qué páginas: por ejemplo 1-3, 5'); return false; } save(); setTimeout(() => run(name), 0); } });
-    m.querySelector('#xd-area').value = O.area;
+    m.querySelector('#xd-area').value = O.area; { const sv = (id, v) => { const e = m.querySelector(id); if (e && v != null) e.value = v; }; sv('#xd-pre', PO.pre || 'custom'); sv('#xd-rast', PO.rast); sv('#xd-rs', PO.rs); sv('#xd-ver', PO.ver); sv('#xd-cs', PO.cs); }
     const dpiI = m.querySelector('#xd-dpi'); dpiI.value = O.dpi || docDpi();
     function read(dl) { O.area = dl.querySelector('#xd-area').value; O.rng = dl.querySelector('#xd-rng').value; O.dpi = Math.max(18, Math.min(2400, +dpiI.value || docDpi())); O.q = +dl.querySelector('#xd-q').value; O.tr = dl.querySelector('#xd-tr').checked; O.pdpi = Math.max(72, Math.min(600, +dl.querySelector('#xd-pdpi').value || 216)); const rv = dl.querySelector('#xd-rv'); if (rv) O.reveal = rv.checked;
-      const P = window.__pdfPrint; if (P) { P.marks = dl.querySelector('#xd-mk').checked ? 1 : 0; P.bleed = Math.max(0, Math.min(20, +dl.querySelector('#xd-bl').value || 0)); if (fcMode()) P.spreads = dl.querySelector('#xd-sp').checked ? 1 : 0; try { localStorage.setItem('pliego.pdfprint', JSON.stringify(P)); } catch (e) { } } }
+      const pv = dl.querySelector('#xd-pv'); if (pv) O.pv = pv.checked;
+      if (O.fmt === 'pdf') { const t = readPdf(dl); if (window.__pdfOpt) { Object.assign(window.__pdfOpt, t.po); try { localStorage.setItem('pliego.pdfopt', JSON.stringify(window.__pdfOpt)); } catch (e) { } }
+        const P = window.__pdfPrint; if (P) { Object.assign(P, t.pp); try { localStorage.setItem('pliego.pdfprint', JSON.stringify(P)); } catch (e) { } } } }
+    function readPdf(dl) {
+      const v = id => dl.querySelector('#' + id), ck = id => v(id).checked ? 1 : 0, num = (id, a, b, d) => { const x = +String(v(id).value).replace(',', '.'); return Math.max(a, Math.min(b, isFinite(x) && v(id).value !== '' ? x : d)); };
+      const po = { pre: v('xd-pre').value, rast: v('xd-rast').value, rdpi: num('xd-rdpi', 72, 1200, 300), ds: ck('xd-ds'), dsTo: num('xd-dsTo', 36, 2400, 300), dsAbove: num('xd-dsAb', 36, 4800, 450), rs: v('xd-rs').value, jpg: ck('xd-jpg'), jq: +v('xd-jq').value, ver: v('xd-ver').value, cs: v('xd-cs').value, opk: ck('xd-opk'), txt: ck('xd-txt'), bm: ck('xd-bm'), lay: ck('xd-lay'), title: v('xd-ti').value.trim(), author: v('xd-au').value.trim() };
+      const pm = ck('xd-pm'), pp = { bleed: num('xd-bl', 0, 20, 0), marks: pm && ck('xd-mk'), reg: pm && ck('xd-rg'), bars: pm && ck('xd-cb'), info: pm && ck('xd-pi') }; if (fcMode()) pp.spreads = ck('xd-sp');
+      return { po, pp };
+    }
+    function applyPre(k) {
+      const e = (PRE.find(r => r[0] === k) || [])[2]; if (!e) return; const set = (id, v) => { const el = m.querySelector('#' + id); if (!el) return; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; };
+      set('xd-cs', e.cs); set('xd-jpg', e.jpg); set('xd-jq', e.jq); set('xd-ds', e.ds); set('xd-dsTo', e.dsTo); set('xd-dsAb', e.dsAbove); set('xd-rs', e.rs); set('xd-rdpi', e.rdpi); set('xd-opk', e.opk); set('xd-rast', e.rast); set('xd-bm', e.bm); set('xd-ver', e.ver); set('xd-txt', e.txt);
+      set('xd-bl', e.P.bleed); set('xd-mk', e.P.marks); set('xd-rg', e.P.reg); set('xd-cb', e.P.bars); set('xd-pi', e.P.info); set('xd-pm', e.P.marks || e.P.reg || e.P.bars || e.P.info);
+    }
     function show() {
       const f = O.fmt, area = m.querySelector('#xd-area').value;
       m.querySelectorAll('[data-xf]').forEach(b => b.classList.toggle('on', b.dataset.xf === f));
@@ -21134,7 +21311,13 @@ window.__expa = EXPA;
       const sel = m.querySelector('#xd-area option[value=sel]'); sel.disabled = !hasSel || f === 'pdf' || f === 'pdfi'; if (sel.disabled && area === 'sel') m.querySelector('#xd-area').value = 'page';
       m.querySelector('#xd-ext').textContent = '.' + EXT[f];
       const pi = curReg(), p = S.pages[pi], k = (+dpiI.value || docDpi()) / (pgDpi(p) || 96), b = area === 'sel' && hasSel ? selBounds() : p;
-      m.querySelector('#xd-px').textContent = b ? `${Math.round(b.w * k)} × ${Math.round(b.h * k)} px` : '';
+      { const pw = m.querySelector('#xd-pw'), ph = m.querySelector('#xd-ph'), ae = document.activeElement; if (b) { if (ae !== pw) pw.value = Math.round(b.w * k); if (ae !== ph) ph.value = Math.round(b.h * k); } }
+      { const adv = m.querySelector('#xd-adv'); adv.hidden = f !== 'pdf' || !O.adv; m.querySelector('#xd-advc').textContent = O.adv ? '▾' : '▸';
+        const q = id => m.querySelector('#' + id), cs = q('xd-cs').value, all = q('xd-rast').value === 'all';
+        m.querySelectorAll('.xd-cmyk').forEach(e => e.hidden = cs !== 'cmyk'); m.querySelectorAll('.xd-dso').forEach(e => e.classList.toggle('xd-off', !q('xd-ds').checked)); ['xd-dsTo', 'xd-dsAb', 'xd-rs'].forEach(i => q(i).disabled = !q('xd-ds').checked);
+        m.querySelectorAll('.xd-jq').forEach(e => e.classList.toggle('xd-off', !q('xd-jpg').checked)); q('xd-jq').disabled = !q('xd-jpg').checked; q('xd-jq').nextElementSibling.textContent = q('xd-jq').value;
+        const pm = q('xd-pm').checked; m.querySelectorAll('.xd-pms').forEach(e => e.disabled = !pm); m.querySelectorAll('.xd-in').forEach(e => e.classList.toggle('xd-off', !pm));
+        q('xd-lay').disabled = q('xd-txt').disabled = all; }
       m.querySelector('#xd-q').nextElementSibling.textContent = m.querySelector('#xd-q').value;
       const area2 = m.querySelector('#xd-area').value, n = area2 === 'sel' ? 1 : pagesOf(area2, m.querySelector('#xd-rng').value).length;
       m.querySelector('#xd-multi').textContent = (f === 'pdf' || f === 'pdfi') ? (n > 1 ? `Un PDF con ${n} páginas.` : '') : n > 1 ? `Se guardan ${n} archivos: nombre-1, nombre-2…` : '';
@@ -21142,19 +21325,27 @@ window.__expa = EXPA;
       clearTimeout(estT); m.querySelector('#xd-est').textContent = '…'; estT = setTimeout(est, 650);
     }
     /* tamaño estimado: se hace el archivo de la primera página de verdad (en segundo plano) y se multiplica */
-    async function est() {
+    function est() { estP = est2(); return estP; }
+    async function est2() {
       const my = ++estN, el = m.querySelector('#xd-est'); if (!el || !m.isConnected) return;
       const f = O.fmt, area = m.querySelector('#xd-area').value, L = area === 'sel' ? [] : pagesOf(area, m.querySelector('#xd-rng').value); let bytes = 0;
       try {
         if (f === 'svg') { if (area === 'sel') bytes = svgDoc(Object.assign({}, selBounds(), { bg: 'none' }), selObjs(), { noBg: true }).length; else bytes = L.reduce((s, pi) => s + svgDoc(S.pages[pi], pageItems(pi)).length, 0); }
         else if (raster(f)) { if (area === 'sel') { el.textContent = '—'; return; } const pi = L[0], p = S.pages[pi], k = (+dpiI.value || docDpi()) / (pgDpi(p) || 96); if (p.w * k * p.h * k > 60e6) { el.textContent = 'muy grande'; return; } const bl = await rasterBlob(pi, f, k, +m.querySelector('#xd-q').value, m.querySelector('#xd-tr').checked); bytes = (bl ? bl.size : 0) * L.length; }
-        else if (f === 'pdf') { window.PDF_ONLY = new Set(L.map(pi => S.pages[pi].id)); try { bytes = (await buildVectorPDF()).length; } finally { window.PDF_ONLY = null; } }
+        else if (f === 'pdf') { const t = readPdf(m); window.__pdfOptTmp = t.po; window.__pdfPrintTmp = Object.assign({}, window.__pdfPrint || {}, t.pp); window.PDF_ONLY = new Set(L.map(pi => S.pages[pi].id)); try { bytes = (await buildVectorPDF()).length; } finally { window.PDF_ONLY = null; window.__pdfOptTmp = window.__pdfPrintTmp = null; }
+          const st = window.__pdfStats || {}, rn = m.querySelector('#xd-rn'); if (my === estN && rn) { rn.textContent = t.po.rast === 'all' ? '(Cada página se guarda como una imagen)' : st.rast ? `(Se rasterizan ${st.rast} objeto(s) con efectos)` : '(No se rasteriza nada)'; if (typeof I18N !== 'undefined' && I18N.lang === 'en') I18N.walk(rn); } }
         else if (f === 'pdfi') { const pi = L[0], k = (+m.querySelector('#xd-pdpi').value || 216) / (pgDpi(S.pages[pi]) || 96); const c = await renderPageCanvas(pi, k), bl = await new Promise(r => c.toBlob(r, 'image/jpeg', .92)); bytes = (bl ? bl.size : 0) * L.length; }
       } catch (e) { console.error(e); if (my === estN && el.isConnected) el.textContent = '—'; return; }
       if (my === estN && el.isConnected) el.textContent = (L.length > 1 && f !== 'svg' ? '≈ ' : '') + hb(bytes);
     }
-    m.addEventListener('click', e => { const b = e.target.closest('[data-xf]'); if (!b) return; O.fmt = b.dataset.xf; show(); });
-    m.addEventListener('input', e => { if (e.target.id !== 'xp-name') show(); });
+    m.addEventListener('click', e => { if (e.target.closest('#xd-advh')) { O.adv = !O.adv; save(); show(); return; } const b = e.target.closest('[data-xf]'); if (!b) return; O.fmt = b.dataset.xf; show(); });
+    const pdfIn = e => !!(e.target.closest && e.target.closest('#xd-adv'));
+    m.addEventListener('input', e => {
+      const id = e.target.id;
+      if (id === 'xd-pw' || id === 'xd-ph') { const p = S.pages[curReg()], b = m.querySelector('#xd-area').value === 'sel' && hasSel ? selBounds() : p, v = +e.target.value; if (b && v > 0) dpiI.value = Math.round(v / (id === 'xd-pw' ? b.w : b.h) * (pgDpi(p) || 96) * 10) / 10; }
+      if (id === 'xd-pre') applyPre(e.target.value); else if (pdfIn(e)) m.querySelector('#xd-pre').value = 'custom';
+      if (id === 'xd-pm') { const on = e.target.checked, sub = [...m.querySelectorAll('.xd-pms')]; if (!on) sub.forEach(x => x.checked = false); else if (!sub.some(x => x.checked)) { m.querySelector('#xd-mk').checked = m.querySelector('#xd-rg').checked = true; } }
+      if (id !== 'xp-name') show(); });
     m.addEventListener('change', e => { if (e.target.id !== 'xp-name') show(); });
     const db = m.querySelector('#xp-dir-b'); if (db) db.addEventListener('click', async e => { e.stopPropagation(); const xd = m.querySelector('#xp-dir'); if (NAT()) { const p = await NAT().pickDir(natDir()); if (p) { natSetDir(p); xd.textContent = prettyDir(p); xd.title = p; } return; } try { const h = await dirPick(); xd.textContent = h.name; } catch (x) { } });
     show(); const i = m.querySelector('#xp-name'); if (i) { i.focus(); i.select(); }
@@ -21162,6 +21353,7 @@ window.__expa = EXPA;
   }
   /* ---------- exportar con lo elegido ---------- */
   async function run(name) {
+    if (estP) { try { await estP; } catch (e) { } } /* que el cálculo del tamaño no se cruce con la exportación */
     const f = O.fmt, area = O.area, set = v => { EXP_NAME = v; clearTimeout(EXP_T); EXP_T = setTimeout(() => { EXP_NAME = null; }, 120000); };
     if (NAT() && !natDir()) { const p = await NAT().pickDir(''); if (!p) return; natSetDir(p); } /* varias páginas: la carpeta se elige una vez */
     else if (!NAT() && canDir() && !SAVEDIR) { try { await dirLoad(); if (!SAVEDIR) await dirPick(); } catch (x) { if (x && x.name === 'AbortError') return; } }
@@ -21182,6 +21374,7 @@ window.__expa = EXPA;
     } catch (e) { console.error(e); toast('No se pudo exportar'); }
     finally { S.pg = pg0; Object.assign(S.xo, xo0); EXP_NAME = null; render(); }
     if (O.reveal && NAT() && last && last.path) { const N = window.__rsNatTest || window.rsNative; if (N && N.reveal) N.reveal(last.path); }
+    if (O.pv && NAT() && last && last.path) { const N = window.__rsNatTest || window.rsNative; if (N && N.openPath) N.openPath(last.path); else if (N && N.reveal && !O.reveal) N.reveal(last.path); }
   }
   /* los botones y menús de exportar abren el cuadro; «Guardar como» y las pruebas (traen el nombre) siguen directo */
   const via = (fmt, fn) => async function () { if (EXP_NAME || (window.__expa && __expa.off)) return fn.apply(this, arguments); open(typeof fmt === 'function' ? fmt.apply(this, arguments) : fmt); };
@@ -21189,7 +21382,172 @@ window.__expa = EXPA;
   exportImage = via(f => f || S.xo.fmt || 'png', W0.img);
   ACT['export-dlg'] = () => open();
   window.addEventListener('keydown', e => { if (e.key && e.key.toLowerCase() === 's' && e.shiftKey && e.altKey && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.stopPropagation(); open(); } }, true); /* ⌥⇧⌘S, como Affinity */
-  window.__expdlg = { open, run, O, pagesOf, parseRng };
+  window.__expdlg = { open, run, O, pagesOf, parseRng, PRE, pdf: () => buildVectorPDF() };
+}
+/* ============================================================
+   v222 · Iconos en el texto (vegano, vegetariano, cerdo, picante, sin gluten…)
+   Los iconos son LETRAS de una fuente propia, «RS Iconos», que el programa fabrica al arrancar (TrueType hecho aquí mismo,
+   con las formas dibujadas abajo). Como son letras: toman el color, tamaño e interlineado del texto, se mueven al escribir,
+   pasan de línea con el texto y salen en PNG/PDF/SVG igual que el resto (el PDF los convierte en curvas).
+   - Panel Texto ▸ «Iconos» y Texto ▸ Iconos… (paleta flotante): un clic pone el icono donde está el cursor.
+     Si hay un texto elegido sin escribir, el icono va al principio (con un espacio).
+   - «Crear icono con la selección»: convierte formas propias (p. ej. un SVG importado) en un icono más del documento
+     (se guarda en el documento: S.icons, letras U+E980…).
+   Los códigos de los iconos fijos (U+E900…) no cambian nunca de orden: los documentos guardan esas letras.
+   ============================================================ */
+const ICO_FAM = 'RS Iconos', ICO_BASE = 0xE900, ICO_USER = 0xE980;
+const ICO_LIST = [
+  ['vegano', 'Vegano (hoja)'], ['vegetariano', 'Vegetariano (V)'], ['cerdo', 'Cerdo'], ['estrella', 'Estrella / recomendado'],
+  ['picante', 'Picante'], ['singluten', 'Sin gluten'], ['pescado', 'Pescado'], ['corazon', 'Favorito (corazón)'],
+  ['cacahuate', 'Cacahuate / nueces'], ['nuevo', 'Nuevo (destello)'], ['pollo', 'Pollo'], ['fuego', 'Fuego / a la parrilla']];
+let ICO_FACE = null, ICO_SIG = '';
+/* ---------- las formas (caja de 100 × 100, y hacia abajo) ---------- */
+function icoShapes() {
+  const P = paper, ins = { insert: false };
+  const C = (x, y, r) => new P.Path.Circle(Object.assign({ center: [x, y], radius: r }, ins));
+  const E = (x, y, rx, ry, rot) => { const e = new P.Path.Ellipse(Object.assign({ center: [x, y], radius: [rx, ry] }, ins)); if (rot) e.rotate(rot, new P.Point(x, y)); return e; };
+  const R = (x, y, w, h, r, rot) => { const e = new P.Path.Rectangle(Object.assign({ rectangle: new P.Rectangle(x, y, w, h), radius: r || 0 }, ins)); if (rot) e.rotate(rot); return e; };
+  const D = d => P.PathItem.create(d);
+  const poly = pts => new P.Path(Object.assign({ segments: pts, closed: true }, ins));
+  const U = (...a) => a.reduce((s, b) => s.unite(b, ins)), X = (a, b) => a.subtract(b, ins);
+  const star = (cx, cy, n, ro, ri) => poly(Array.from({ length: n * 2 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / n, r = i % 2 ? ri : ro; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }));
+  return {
+    vegano: () => X(U(D('M88 10 C44 8 12 36 18 80 C60 86 90 56 88 10 Z'), poly([[21, 75], [7, 90], [11, 94], [26, 80]])), D('M27 74 Q50 50 76 22 L79 25 Q54 53 30 77 Z')),
+    vegetariano: () => U(X(C(50, 50, 47), C(50, 50, 40)), poly([[27, 25], [38.5, 25], [50, 61], [61.5, 25], [73, 25], [56.5, 77], [43.5, 77]])),
+    cerdo: () => X(U(E(47, 54, 33, 22), R(76, 42, 16, 19, 5), poly([[60, 37], [69, 15], [80, 38]]), R(24, 66, 10, 22, 3), R(57, 66, 10, 22, 3), X(C(11, 42, 7), C(11, 42, 3.5))), C(71, 46, 3)),
+    estrella: () => star(50, 54, 5, 50, 20),
+    picante: () => U(D('M14 82 C40 86 72 72 82 40 C84 32 77 28 72 35 C62 58 42 68 18 70 C11 71 8 79 14 82 Z'), D('M74 33 C73 22 80 14 90 11 L92 16 C85 19 81 24 81 33 Z'), E(77, 34, 8, 5, -30)),
+    singluten: () => { const slash = R(46.5, 0, 7, 100, 0, 45), gap = R(43, 0, 14, 100, 0, 45); let w = U(R(48, 22, 4, 68, 2), E(50, 18, 6, 11)); for (let i = 0; i < 3; i++) { const y = 32 + i * 15; w = U(w, E(41, y, 6, 11, -35), E(59, y, 6, 11, 35)); } w = X(w, gap); const ring = X(C(50, 50, 48), C(50, 50, 41)); return U(X(w, X(R(-10, -10, 120, 120), C(50, 50, 41))), ring, X(slash, X(R(-10, -10, 120, 120), C(50, 50, 47)))); },
+    pescado: () => X(U(E(42, 50, 33, 21), poly([[66, 50], [96, 26], [90, 50], [96, 74]])), U(C(24, 45, 3.6), D('M36 34 Q44 50 36 66 L33 64 Q40 50 33 36 Z'))),
+    corazon: () => D('M50 90 C20 68 5 51 5 32 C5 17 16 7 30 7 C39 7 46 12 50 20 C54 12 61 7 70 7 C84 7 95 17 95 32 C95 51 80 68 50 90 Z'),
+    cacahuate: () => X(U(E(36, 36, 23, 25, -45), E(64, 64, 23, 25, -45), R(38, 26, 24, 48, 0, -45)), U(C(30, 30, 2.5), C(42, 38, 2.5), C(58, 62, 2.5), C(70, 70, 2.5))),
+    nuevo: () => star(50, 50, 12, 50, 38),
+    pollo: () => U(E(38, 38, 31, 25, 45), R(57, 64, 30, 10, 3, 45), C(86, 78, 7), C(78, 87, 7)),
+    fuego: () => D('M50 96 C25 96 13 78 17 57 C20 43 30 35 32 19 C41 27 45 36 45 47 C49 40 53 29 50 12 C67 25 85 46 83 67 C81 85 69 96 50 96 Z'),
+  };
+}
+/* ---------- de la forma a contornos de la letra ---------- */
+function icoContours(item) {
+  const out = [], kids = item.children && item.children.length ? item.children : [item];
+  kids.forEach(k => { if (!k.segments || !k.segments.length) return; const c = k.clone({ insert: false }); c.flatten(.25); const pts = c.segments.map(s => [s.point.x, s.point.y]); if (pts.length > 2) out.push(pts); });
+  /* orientación: por fuera en un sentido y los huecos en el otro (TrueType rellena por «no cero») */
+  const area = p => { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[i], r = p[(i + 1) % p.length]; a += q[0] * r[1] - r[0] * q[1]; } return a; };
+  const inside = (pt, p) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { if ((p[i][1] > pt[1]) !== (p[j][1] > pt[1]) && pt[0] < (p[j][0] - p[i][0]) * (pt[1] - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; } return c; };
+  return out.map((p, i) => { const depth = out.filter((q, j) => j !== i && inside(p[0], q)).length, want = depth % 2 === 0 ? 1 : -1; return Math.sign(area(p)) === want ? p : p.slice().reverse(); });
+}
+/* ---------- fabricar la fuente TrueType ---------- */
+function icoTTF(glyphs) { /* glyphs: [{code, cont:[[[x,y]…]…]}] en unidades de la fuente (y hacia arriba) */
+  const ADV = 940, all = [{ code: 0, cont: [] }].concat(glyphs);
+  const be = n => { const a = []; return a; };
+  class B { constructor() { this.a = []; } u8(v) { this.a.push(v & 255); return this; } u16(v) { return this.u8(v >> 8).u8(v); } i16(v) { return this.u16(v < 0 ? v + 65536 : v); } u32(v) { return this.u16(Math.floor(v / 65536) & 65535).u16(v & 65535); } tag(s) { for (const c of s) this.u8(c.charCodeAt(0)); return this; } bytes(b) { b.forEach(x => this.a.push(x)); return this; } pad() { while (this.a.length % 4) this.a.push(0); return this; } get len() { return this.a.length; } }
+  /* glyf + loca */
+  const glyf = new B(), loca = []; let maxPts = 0, maxCont = 0, gx0 = 1e9, gy0 = 1e9, gx1 = -1e9, gy1 = -1e9; const metrics = [];
+  all.forEach(g => {
+    loca.push(glyf.len); if (!g.cont.length) { metrics.push([ADV, 0]); return; }
+    const pts = g.cont.flat(), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), x1 = Math.max(...xs), y1 = Math.max(...ys);
+    gx0 = Math.min(gx0, x0); gy0 = Math.min(gy0, y0); gx1 = Math.max(gx1, x1); gy1 = Math.max(gy1, y1); maxPts = Math.max(maxPts, pts.length); maxCont = Math.max(maxCont, g.cont.length); metrics.push([ADV, x0]);
+    glyf.i16(g.cont.length).i16(x0).i16(y0).i16(x1).i16(y1); let e = -1; g.cont.forEach(c => { e += c.length; glyf.u16(e); }); glyf.u16(0);
+    pts.forEach(() => glyf.u8(1)); let px = 0, py = 0; pts.forEach(p => { glyf.i16(p[0] - px); px = p[0]; }); pts.forEach(p => { glyf.i16(p[1] - py); py = p[1]; }); glyf.pad();
+  });
+  loca.push(glyf.len); if (gx0 > gx1) { gx0 = gy0 = 0; gx1 = gy1 = 0; }
+  const n = all.length, T = {};
+  T.loca = new B(); loca.forEach(o => T.loca.u32(o));
+  T.glyf = glyf;
+  T.head = new B().u32(0x10000).u32(0x10000).u32(0).u32(0x5F0F3CF5).u16(0x000B).u16(1000).u32(0).u32(0).u32(0).u32(0).i16(gx0).i16(gy0).i16(gx1).i16(gy1).u16(0).u16(8).i16(2).i16(1).i16(0);
+  T.hhea = new B().u32(0x10000).i16(800).i16(-200).i16(0).u16(ADV).i16(Math.min(0, ...metrics.map(m => m[1]))).i16(0).i16(gx1).i16(1).i16(0).i16(0).i16(0).i16(0).i16(0).i16(0).i16(0).u16(n);
+  T.hmtx = new B(); metrics.forEach(m => T.hmtx.u16(m[0]).i16(m[1]));
+  T.maxp = new B().u32(0x10000).u16(n).u16(maxPts).u16(maxCont).u16(0).u16(0).u16(2).u16(0).u16(0).u16(0).u16(0).u16(0).u16(0).u16(0).u16(0);
+  const codes = glyphs.map(g => g.code), cmin = codes.length ? Math.min(...codes) : 0xE900, cmax = codes.length ? Math.max(...codes) : 0xE900;
+  T['OS/2'] = new B().u16(4).i16(ADV).u16(400).u16(5).u16(0).i16(650).i16(600).i16(0).i16(75).i16(650).i16(600).i16(0).i16(350).i16(50).i16(250).i16(0).bytes([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]).u32(0).u32(1 << 28).u32(0).u32(0).tag('RSTU').u16(0x40).u16(cmin).u16(cmax).i16(800).i16(-200).i16(0).u16(800).u16(200).u32(1).u32(0).i16(500).i16(700).u16(0).u16(32).u16(0);
+  /* cmap formato 4: un tramo por letra */
+  const segs = glyphs.map((g, i) => [g.code, i + 1]).sort((a, b) => a[0] - b[0]), sc = segs.length + 1, sr = 2 * Math.pow(2, Math.floor(Math.log2(sc))), es = Math.log2(sr / 2);
+  const c4 = new B().u16(4).u16(16 + 8 * sc).u16(0).u16(sc * 2).u16(sr).u16(es).u16(sc * 2 - sr); segs.forEach(s => c4.u16(s[0])); c4.u16(0xFFFF).u16(0); segs.forEach(s => c4.u16(s[0])); c4.u16(0xFFFF); segs.forEach(s => c4.u16((s[1] - s[0] + 65536) & 65535)); c4.u16(1); segs.forEach(() => c4.u16(0)); c4.u16(0);
+  T.cmap = new B().u16(0).u16(1).u16(3).u16(1).u32(12).bytes(c4.a);
+  const names = [[1, ICO_FAM], [2, 'Regular'], [3, 'RSIconos-' + n], [4, ICO_FAM], [5, 'Version 1.0'], [6, 'RSIconos-Regular']], strs = names.map(([, s]) => { const b = []; for (const ch of s) { const c = ch.charCodeAt(0); b.push(c >> 8, c & 255); } return b; });
+  T.name = new B().u16(0).u16(names.length).u16(6 + 12 * names.length); let so = 0; names.forEach(([id], i) => { T.name.u16(3).u16(1).u16(0x409).u16(id).u16(strs[i].length).u16(so); so += strs[i].length; }); strs.forEach(s => T.name.bytes(s));
+  T.post = new B().u32(0x30000).u32(0).i16(-100).i16(50).u32(0).u32(0).u32(0).u32(0).u32(0);
+  const tags = Object.keys(T).sort(), nt = tags.length, srT = Math.pow(2, Math.floor(Math.log2(nt))) * 16;
+  const sum = a => { let s = 0; const b = a.slice(); while (b.length % 4) b.push(0); for (let i = 0; i < b.length; i += 4) s = (s + ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3]) >>> 0; return s; };
+  const out = new B().u32(0x10000).u16(nt).u16(srT).u16(Math.log2(srT / 16)).u16(nt * 16 - srT); let off = 12 + 16 * nt; const body = [];
+  tags.forEach(t => { const a = T[t].a; out.tag(t.padEnd(4, ' ')).u32(sum(a)).u32(off).u32(a.length); const p = a.slice(); while (p.length % 4) p.push(0); body.push(p); off += p.length; });
+  body.forEach(p => out.bytes(p)); const all8 = new Uint8Array(out.a);
+  /* checkSumAdjustment de head */
+  const hi = tags.indexOf('head'), ho = (all8[12 + hi * 16 + 8] << 24 >>> 0) + (all8[12 + hi * 16 + 9] << 16) + (all8[12 + hi * 16 + 10] << 8) + all8[12 + hi * 16 + 11], adj = (0xB1B0AFBA - sum(out.a) + 4294967296) % 4294967296;
+  all8[ho + 8] = adj >>> 24; all8[ho + 9] = adj >>> 16 & 255; all8[ho + 10] = adj >>> 8 & 255; all8[ho + 11] = adj & 255;
+  return all8.buffer;
+}
+const icoMap = pts => pts.map(p => [Math.round(40 + p[0] * 8.6), Math.round(790 - p[1] * 8.6)]);
+let ICO_CACHE = null;
+function icoBuiltIn() { if (ICO_CACHE) return ICO_CACHE; const F = icoShapes(); ICO_CACHE = ICO_LIST.map(([k], i) => { try { return { code: ICO_BASE + i, cont: icoContours(F[k]()).map(icoMap) }; } catch (e) { console.error('icono', k, e); return { code: ICO_BASE + i, cont: [] }; } }); return ICO_CACHE; }
+function icoUser() { return (S.icons || []).map((u, i) => { if (!u || !u.d) return null; try { return { code: ICO_USER + i, cont: icoContours(paper.PathItem.create(u.d)).map(icoMap) }; } catch (e) { return null; } }).filter(Boolean); }
+/* (re)carga la fuente; tras cargarla, se vuelven a medir los textos */
+async function icoLoad() {
+  if (typeof paper === 'undefined' || !paper.Path) return; const sig = JSON.stringify((S.icons || []).map(u => u && u.d)); if (ICO_FACE && sig === ICO_SIG) return; ICO_SIG = sig;
+  try {
+    const buf = icoTTF(icoBuiltIn().concat(icoUser())), f = new FontFace(ICO_FAM, buf); await f.load();
+    if (ICO_FACE) document.fonts.delete(ICO_FACE); document.fonts.add(f); ICO_FACE = f; window.__icoTTF = buf;
+    try { tcache.clear(); allTexts().forEach(t => { if (!t.frame) measureText(t, true); }); } catch (e) { } render();
+  } catch (e) { console.error('RS Iconos', e); }
+}
+const icoAll = () => ICO_LIST.map(([k, l], i) => ({ ch: String.fromCharCode(ICO_BASE + i), name: l })).concat((S.icons || []).map((u, i) => u && u.d ? { ch: String.fromCharCode(ICO_USER + i), name: u.n || 'Icono ' + (i + 1), user: i } : null).filter(Boolean));
+const icoGrid = () => `<div class="ico-grid">${icoAll().map(g => `<button type="button" class="ico-b" data-ico="${g.ch}" title="${esc(g.name)}"${g.user != null ? ` data-icou="${g.user}"` : ''}>${g.ch}</button>`).join('')}</div>`;
+function icoInsert(ch) {
+  const t = $('#ted');
+  const put = s => { t.focus(); let ok = false; try { ok = document.execCommand('insertText', false, s); } catch (e) { } if (!ok) { t.setRangeText(s, t.selectionStart, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input', { bubbles: true })); } };
+  if (S.editing && t && !t.hidden) { put(ch); return; }
+  const tx = selObjs().flatMap(leaves).filter(o => o.type === 'text');
+  if (tx.length === 1) { openTextEdit(tx[0]); setTimeout(() => { if (t.hidden) return; t.focus(); t.setSelectionRange(0, 0); put(ch + ' '); toast('Icono puesto al principio · mueve el cursor y pulsa otro icono para ponerlo en otro sitio'); }, 30); return; }
+  toast('Haz doble clic en un texto y pon el cursor donde va el icono');
+}
+/* crear un icono del documento con las formas elegidas */
+function icoFromSel() {
+  const ob = selObjs().flatMap(leaves).filter(o => o.type !== 'text' && o.type !== 'image');
+  if (!ob.length || typeof toPaper !== 'function') return toast('Elige una o varias formas (por ejemplo un SVG importado) para convertirlas en icono');
+  let it = null; for (const o of ob) { const p = toPaper(o); if (!p) continue; it = it ? it.unite(p, { insert: false }) : p; }
+  if (!it) return toast('No se pudo leer la forma');
+  const b = it.bounds, k = 100 / Math.max(b.width, b.height, 1e-6); it.translate(new paper.Point(-b.x, -b.y)); it.scale(k, new paper.Point(0, 0)); it.translate(new paper.Point((100 - b.width * k) / 2, (100 - b.height * k) / 2));
+  S.icons = S.icons || []; if (S.icons.filter(Boolean).length >= 120) return toast('Ya hay muchos iconos propios');
+  const nm = (ob[0].name && !/^(Trazado|Forma|Path)/.test(ob[0].name) ? ob[0].name : 'Icono ' + (S.icons.length + 1));
+  S.icons.push({ n: nm, d: it.pathData }); S.lastLabel = 'Crear icono'; commit(); icoLoad().then(() => { buildPanel(); icoPalRefresh(); }); toast('Icono «' + nm + '» creado: está en Texto ▸ Iconos');
+}
+/* paleta flotante */
+let ICO_PAL = null;
+function icoPal() {
+  if (ICO_PAL && ICO_PAL.isConnected) { ICO_PAL.remove(); ICO_PAL = null; return; }
+  const d = document.createElement('div'); d.id = 'icopal'; d.innerHTML = `<div class="ico-h"><b>Iconos</b><button type="button" class="ico-x" title="Cerrar">×</button></div><div class="ico-body"></div><button type="button" class="btn ico-new" data-icoact="new">Crear icono con la selección</button>`;
+  document.body.appendChild(d); ICO_PAL = d; icoPalRefresh();
+  d.querySelector('.ico-x').onclick = () => { d.remove(); ICO_PAL = null; };
+  let drag = null; d.querySelector('.ico-h').addEventListener('pointerdown', e => { if (e.target.closest('button')) return; e.preventDefault(); const r = d.getBoundingClientRect(); drag = [e.clientX - r.left, e.clientY - r.top]; d.setPointerCapture(e.pointerId); });
+  d.addEventListener('pointermove', e => { if (!drag) return; d.style.left = Math.max(0, e.clientX - drag[0]) + 'px'; d.style.top = Math.max(0, e.clientY - drag[1]) + 'px'; d.style.right = 'auto'; });
+  d.addEventListener('pointerup', () => drag = null);
+  if (typeof I18N !== 'undefined' && I18N.lang === 'en') I18N.walk(d);
+}
+function icoPalRefresh() { if (ICO_PAL && ICO_PAL.isConnected) ICO_PAL.querySelector('.ico-body').innerHTML = icoGrid(); }
+{
+  const st = document.createElement('style');
+  st.textContent = `.ico-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:4px}.ico-b{font-family:'${ICO_FAM}';font-size:20px;line-height:1;height:34px;border:1px solid var(--line);border-radius:6px;background:var(--chrome-2);color:var(--ink);cursor:pointer;padding:0}.ico-b:hover{border-color:var(--accent);color:var(--accent)}
+#icopal{position:fixed;top:120px;right:330px;width:236px;z-index:55;background:var(--chrome);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:8px}#icopal .ico-h{display:flex;align-items:center;justify-content:space-between;cursor:move;margin:0 0 6px;font:600 12px var(--ui);color:var(--ink)}#icopal .ico-x{background:none;border:0;color:var(--ink-2);font-size:16px;cursor:pointer}#icopal .ico-new,#icosec .ico-new{width:100%;margin-top:8px}
+#icosec .ico-hint{font-size:11px;color:var(--ink-2);margin:0 0 6px}`;
+  document.head.appendChild(st);
+  /* mousedown sin quitar el foco: el cursor del texto sigue donde estaba */
+  document.addEventListener('mousedown', e => { const b = e.target.closest && e.target.closest('[data-ico],[data-icoact]'); if (b) e.preventDefault(); }, true);
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-ico]'); if (b) { e.preventDefault(); icoInsert(b.dataset.ico); return; }
+    const a = e.target.closest && e.target.closest('[data-icoact]'); if (a && a.dataset.icoact === 'new') icoFromSel();
+  });
+  document.addEventListener('contextmenu', e => { const b = e.target.closest && e.target.closest('[data-icou]'); if (!b) return; e.preventDefault(); const i = +b.dataset.icou, u = S.icons[i]; if (!u) return;
+    window.PLG_dlg('Quitar icono', `<p>¿Quitar «${esc(u.n || 'Icono')}» de este documento? Si algún texto lo usa, ahí quedará un hueco.</p>`, { ok: 'Quitar', onOk: () => { S.icons[i] = null; S.lastLabel = 'Quitar icono'; commit(); icoLoad().then(() => { buildPanel(); icoPalRefresh(); }); } }); });
+  ACT['icons-pal'] = icoPal; ACT['icon-from-sel'] = icoFromSel;
+  /* sección «Iconos» en la pestaña Texto */
+  const _bp = buildPanel; buildPanel = function () { const r = _bp.apply(this, arguments); try { if (S.tab === 'text' && ['maqueta', 'vector'].includes(S.mode) && !['color', 'stroke', 'para'].includes(S.txTab)) { /* en la subpestaña Carácter */ const body = $('#tabbody'); if (body && !body.querySelector('#icosec')) { const sec = document.createElement('div'); sec.className = 'sec'; sec.id = 'icosec'; sec.innerHTML = `<div class="shead"><span>Iconos</span></div><p class="ico-hint">Se ponen donde está el cursor y se portan como letras (color, tamaño y línea del texto).</p>${icoGrid()}<button type="button" class="btn ico-new" data-icoact="new">Crear icono con la selección</button>`; { const first = body.querySelector('.sec'); if (first && first.nextSibling) body.insertBefore(sec, first.nextSibling); else body.appendChild(sec); } if (typeof I18N !== 'undefined' && I18N.lang === 'en') I18N.walk(sec); } } } catch (e) { console.error(e); } return r; };
+  /* al abrir otro documento (o deshacer) con iconos propios distintos, se rehace la fuente */
+  const _l = loadJSON; loadJSON = function () { const r = _l.apply(this, arguments); try { const sig = JSON.stringify((S.icons || []).map(u => u && u.d)); if (sig !== ICO_SIG) setTimeout(icoLoad, 0); } catch (e) { } return r; };
+  /* SVG exportado: la fuente de iconos va dentro del archivo si algún texto la usa */
+  const _fi = fontImport; fontImport = function (objs) {
+    let s = _fi.apply(this, arguments); try { const has = o => (o.type === 'text' && /[-]/.test(String(o.text || ''))) || (o.children || []).some(has);
+      if (window.__icoTTF && objs.some(has)) { const u = new Uint8Array(window.__icoTTF); let b = ''; for (let i = 0; i < u.length; i += 32768) b += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); s += `<style>@font-face{font-family:'${ICO_FAM}';src:url(data:font/ttf;base64,${btoa(b)}) format('truetype')}</style>`; } } catch (e) { } return s; };
+  setTimeout(icoLoad, 0);
+  window.__icons = { load: icoLoad, insert: icoInsert, fromSel: icoFromSel, pal: icoPal, all: icoAll, ttf: icoTTF, list: ICO_LIST };
 }
 /* ============================================================
    v190 · «Abrir con › R Studio» desde el Finder (y soltar archivos sobre el icono del Dock)
@@ -21234,7 +21592,7 @@ function taaInk(o) {
   const L = textLayout(o); if (!L || !L.runs || !L.runs.length) return null;
   const m = TAA_MEMO.get(L); if (m && m.fs === o.fs && m.h === o.h) return m.v;
   let t = Infinity, b = -Infinity;
-  const base = `${o.it ? 'italic ' : ''}${o.fw || 400} ${o.fs}px '${o.font}', sans-serif`;
+  const base = `${o.it ? 'italic ' : ''}${o.fw || 400} ${o.fs}px '${o.font}', 'RS Iconos', sans-serif`;
   L.runs.forEach(r => {
     if (r.ld) return; const s = (typeof rsStrip === 'function' ? rsStrip(r.t || '') : String(r.t || '')).replace(/\t/g, ' ');
     if (!s.trim()) return;
@@ -21852,6 +22210,20 @@ window.__regresion = async function () {
       const rng = JSON.stringify(__expdlg.parseRng('2-1, 99')) === JSON.stringify(regPages().length > 1 ? [1, 2] : [1]);
       if (d) { const cb = d.querySelector('[data-dl=cancel]'); if (cb) cb.click(); else d.remove(); } __expa.off = true;
       chk('Exportar: un cuadro con formatos (PNG, JPEG, WebP, PDF, SVG, PDF imagen) y sus opciones (calidad, imprenta, páginas)', fm === 6 && q && pdf && rng, JSON.stringify({ fm, q, pdf, rng, lbl })); }
+    { /* v222: iconos en el texto (fuente RS Iconos) */
+      await __icons.load(); const fam = [...document.fonts].some(f => f.family.replace(/["']/g, '') === 'RS Iconos' && f.status === 'loaded'), cx = document.createElement('canvas').getContext('2d'); cx.font = "40px 'IBM Plex Sans', 'RS Iconos', sans-serif"; const w = cx.measureText('').width;
+      const all = __icons.all().length >= 12; let ins = false;
+      const tx = allTexts().find(x => String(x.text).trim()); if (tx) { const keep = tx.text; setSel([tx.id]); __icons.insert(''); await new Promise(r => setTimeout(r, 120)); const ted = document.querySelector('#ted'); if (!ted.hidden) ted.blur(); await new Promise(r => setTimeout(r, 120)); ins = top(tx.id).text.includes(''); top(tx.id).text = keep; tcache.delete(tx.id); }
+      chk('Iconos en el texto: fuente propia cargada, iconos como letras (ancho 37,6 px a 40 px) y se insertan en el texto', fam && Math.abs(w - 37.6) < .5 && all && ins, JSON.stringify({ fam, w, all, ins })); }
+    { /* v221: PDF avanzado (preajustes, CMYK, JPEG, marcadores, capas, marcas) */
+      __expa.off = false; EXP_NAME = null; __expdlg.open('pdf'); await new Promise(r => setTimeout(r, 120)); const d = document.getElementById('dlg13');
+      let ui = false; if (d) { const pre = d.querySelector('#xd-pre'); pre.value = 'press'; pre.dispatchEvent(new Event('input', { bubbles: true })); ui = d.querySelector('#xd-cs').value === 'cmyk' && d.querySelector('#xd-mk').checked && +d.querySelector('#xd-bl').value === 3 && !d.querySelector('#xd-adv').hidden;
+        const j = d.querySelector('#xd-jq'); j.value = 50; j.dispatchEvent(new Event('input', { bubbles: true })); ui = ui && d.querySelector('#xd-pre').value === 'custom'; const cb = d.querySelector('[data-dl=cancel]'); if (cb) cb.click(); else d.remove(); } __expa.off = true;
+      const dec = b => new TextDecoder('latin1').decode(b), mb = t => (/\/MediaBox \[0 0 ([\d.]+)/.exec(t) || [])[1];
+      const run = async (po, pp) => { window.__pdfOptTmp = Object.assign({}, window.__pdfOpt, po); window.__pdfPrintTmp = Object.assign({}, window.__pdfPrint, { marks: 0, reg: 0, bars: 0, info: 0, bleed: 0, spreads: 0 }, pp || {}); try { return dec(await buildVectorPDF()); } finally { window.__pdfOptTmp = window.__pdfPrintTmp = null; } };
+      const a = await run({}), b = await run({ cs: 'cmyk', ver: '1.4', bm: 1, lay: 1, title: 'Prueba' }, { reg: 1, bars: 1, info: 1 }), g = await run({ cs: 'gray' });
+      const ok = /^%PDF-1\.7/.test(a) && /^%PDF-1\.4/.test(b) && /\/Outlines/.test(b) && /\/Title \(Prueba\)/.test(b) && !/\/DeviceCMYK/.test(a) && (/\/DeviceCMYK/.test(b) || !/\/Image/.test(b)) && +mb(b) > +mb(a) && !/\/Outlines/.test(a);
+      chk('Exportar PDF avanzado: preajustes, CMYK/gris, compatibilidad, marcadores, marcas de registro/barras/info', ui && ok && /^%PDF/.test(g), JSON.stringify({ ui, ok, a: mb(a), b: mb(b) })); }
   try {
     /* documento de prueba: texto con puntos guía y mayúsculas, rectángulo */
     const p = S.pages[S.pg] || S.pages[0];
@@ -21975,7 +22347,7 @@ window.__regresion = async function () {
     { const p0 = S.pages[S.pg] || S.pages[0], tx = mkText(p0.x + 60, p0.y + 60, 'Hola', { frame: true, w: 200, h: 80 }); S.objs.push(tx); const keep = [S.tab, S.txTab]; S.sel = [tx.id]; S.tab = 'text';
       const nSec = () => [...document.querySelectorAll('#tabbody .sec')].filter(s => !s.closest('#layerdock')).length /* sin las Capas siempre visibles: con varias páginas llevan su propia sección */, tabs = {}; let thrown = null;
       try { for (const k of ['char', 'color', 'stroke', 'para']) { S.txTab = k; buildPanel(); tabs[k] = nSec(); } S.txTab = 'tex'; buildPanel(); tabs.invalido = nSec(); } catch (e) { thrown = String(e.message); }
-      chk('Panel de texto: 4 subpestañas y un estado inválido sin errores', !thrown && tabs.char === 8 && tabs.color >= 4 && tabs.stroke >= 4 && tabs.para === 2 && tabs.invalido === 8 /* v147: + OpenType */, thrown || JSON.stringify(tabs));
+      chk('Panel de texto: 4 subpestañas y un estado inválido sin errores', !thrown && tabs.char === 9 && tabs.color >= 4 && tabs.stroke >= 4 && tabs.para === 2 && tabs.invalido === 9 /* v147: + OpenType · v222: + Iconos */, thrown || JSON.stringify(tabs));
       S.txTab = 'color'; buildPanel(); const mine = document.querySelector('#tabbody [data-rxtab="pat"]'); if (mine) mine.click(); await wait(30);
       chk('Las pestañas de texturas no cambian la subpestaña de texto', !!mine && S.txTab === 'color' && !!document.querySelector('#tabbody [data-txtab="char"]'), String(S.txTab));
       S.txTab = keep[1] || 'char'; S.tab = keep[0]; S.objs = S.objs.filter(o => o !== tx); S.sel = []; TXUI.tab = 'tex'; buildPanel(); }
