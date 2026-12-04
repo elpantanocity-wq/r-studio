@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v229</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v230</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -3880,6 +3880,12 @@ async function buildVectorPDF() {
     const PIPE = L => L.filter(o => overlaps(o, pg)).flatMap(rsSplit).flatMap(o => o.type === 'path' && o.ah && typeof arrowItems === 'function' ? [o, ...arrowItems(o)] : [o]).flatMap(o => o.type === 'path' && o.wp && typeof wpItems === 'function' ? wpItems(o) : [o]).flatMap(o => typeof bdItems === 'function' ? bdItems(o) : [o]);
     /* v221: «Capas»: cada grupo de primer nivel (por su nombre) es una capa del PDF que se puede ocultar en Acrobat */
     const items = PO.rast === 'all' ? [] : PO.lay ? pageItems(pi).flatMap(t => { const ly = t.type === 'group' && !t.hidden ? (t.name || 'Grupo') : null; return PIPE(flat([t], 1, 'normal')).map(o => (o._ly = ly, o)); }) : PIPE(flat(pageItems(pi), 1, 'normal'));
+    /* v230: grupos con máscara (marcos de foto, recortes) como recorte vectorial, como Affinity: la foto va con su resolución y el borde
+       es exacto. Antes el grupo entero se rasterizaba (fotos a ~180 ppp, bordes y textos dentro en píxeles) */
+    const clipOK = o => o.type === 'group' && o.mask && !o.pmask && !adjActive(o.adj) && !o.blur && !fxAny(o) && !o.pdfRaster && !o.tg && !(typeof fsSpecialObj === 'function' && fsSpecialObj(o)) && !BM_PDF[o.blend] && (o.op == null || o.op >= 1);
+    const unclip = o => { if (!clipOK(o)) return [o]; const sb = toPathSubs(o.mask); if (!sb || !sb.length) return [o]; const ly = o._ly; const kids = o.children.filter(c => !c.ph), sub = L => PIPE(flat(L, 1, 'normal')).flatMap(unclip).map(x => (x._ly = ly, x)); /* como la pantalla al exportar: sin el marcador gris; lo «pfo» va fuera del recorte */
+      return [{ type: '_cs', subs: sb, _ly: ly }, ...sub(kids.filter(c => !c.pfo)), { type: '_ce', _ly: ly }, ...sub(kids.filter(c => c.pfo))]; };
+    for (let i = 0; i < items.length; i++) if (items[i].type === 'group') { const ex = unclip(items[i]); if (ex.length > 1) { items.splice(i, 1, ...ex); i += ex.length - 1; } }
     await Promise.all(usedFonts(items).map(n => document.fonts.load(`16px '${n}'`).catch(() => { })));
     if (two) c += 'q\n';
     // page background
@@ -3889,14 +3895,17 @@ async function buildVectorPDF() {
     let curLy = null;
     for (const o of items) {
       if (PO.lay && (o._ly || null) !== curLy) { if (curLy) c += 'EMC\n'; curLy = o._ly || null; if (curLy) c += `/OC /${ocRef(curLy)} BDC\n`; }
+      if (o.type === '_cs') { c += 'q ' + pdfPathOps(o.subs) + 'W n\n'; continue; } if (o.type === '_ce') { c += 'Q\n'; continue; }
       const complex = o.pdfRaster || o.blur || fxAny(o) || fsSpecialObj(o) || (o.apx && o.apx.length) || o.pmask || o.tg || (o.type !== 'image' && adjActive(o.adj)) || o.type === 'group' || (o.type === 'text' && o.onPath) || (o.type === 'image' && (adjActive(o.adj) || o.crop));
       const blend = BM_PDF[o.blend] ? o.blend : null;
       if (complex) { c += await raster(o, blend); continue; }
       if (o.type === 'image') {
         const img = await loadImg(o.href), nw = Math.max(img.naturalWidth, 1), mx = Math.max(img.naturalWidth, img.naturalHeight, 1), eff = nw / Math.max(1e-6, Math.abs(o.w) / pgDpi(p)); /* eff = ppp reales de la foto tal como está puesta */
-        const k = PO.ds ? Math.min(1, 8000 / mx, eff > PO.dsAbove ? PO.dsTo / eff : 1) : Math.min(1, 2400 / mx), cnv = document.createElement('canvas'); cnv.width = Math.max(1, Math.round(img.naturalWidth * k)); cnv.height = Math.max(1, Math.round(img.naturalHeight * k));
+        const gfx = /^data:image\/(png|gif|svg|webp)/i.test(String(o.href || '')); /* v230: logos y gráficos (PNG…): sin JPEG y a 300 ppp como mínimo, para que los bordes salgan nítidos */
+        const dsTo = gfx ? Math.max(PO.dsTo, 300) : PO.dsTo, dsAb = gfx ? Math.max(PO.dsAbove, 450) : PO.dsAbove;
+        const k = PO.ds ? Math.min(1, 8000 / mx, eff > dsAb ? dsTo / eff : 1) : Math.min(1, 2400 / mx), cnv = document.createElement('canvas'); cnv.width = Math.max(1, Math.round(img.naturalWidth * k)); cnv.height = Math.max(1, Math.round(img.naturalHeight * k));
         { const x2 = cnv.getContext('2d'); if (PO.rs === 'near') x2.imageSmoothingEnabled = false; else x2.imageSmoothingQuality = PO.rs === 'low' || PO.rs === 'medium' ? PO.rs : 'high'; x2.drawImage(img, 0, 0, cnv.width, cnv.height); }
-        const nm = 'I' + (imN++); res.xo[nm] = await pdfImage(W, cnv, PO);
+        const nm = 'I' + (imN++); res.xo[nm] = await pdfImage(W, cnv, gfx ? Object.assign({}, PO, { jpg: 0 }) : PO);
         const r = rad(o.rot || 0), cs = Math.cos(r), sn = Math.sin(r);
         // unit square (0,0)-(1,1) with image top at y=1 -> world: flip y
         c += `q /${gs(o.op, BM_PDF[blend])} gs ${nn(cs)} ${nn(sn)} ${nn(-sn)} ${nn(cs)} ${nn(o.cx)} ${nn(o.cy)} cm ${nn(o.w)} 0 0 ${nn(-o.h)} ${nn(-o.w / 2)} ${nn(o.h / 2)} cm /${nm} Do Q\n`; continue;
@@ -22640,6 +22649,13 @@ window.__regresion = async function () {
       const rng = JSON.stringify(__expdlg.parseRng('2-1, 99')) === JSON.stringify(regPages().length > 1 ? [1, 2] : [1]);
       if (d) { const cb = d.querySelector('[data-dl=cancel]'); if (cb) cb.click(); else d.remove(); } __expa.off = true;
       chk('Exportar: un cuadro con formatos (PNG, JPEG, WebP, PDF, SVG, PDF imagen) y sus opciones (calidad, imprenta, páginas)', fm === 6 && q && pdf && rng, JSON.stringify({ fm, q, pdf, rng, lbl })); }
+    { /* v230: marcos de foto (grupo con máscara) como recorte vectorial, no rasterizados; logos PNG sin JPEG */
+      const p0 = S.pages[S.pg] || S.pages[0], cv = document.createElement('canvas'); cv.width = 40; cv.height = 30; const x = cv.getContext('2d'); x.fillStyle = '#c03'; x.fillRect(0, 0, 40, 30);
+      const im = mk('image', { href: cv.toDataURL('image/jpeg', .9), cx: p0.x + 100, cy: p0.y + 100, w: 160, h: 120, rot: 0, name: 'f' }), ph = mkRect(p0.x + 40, p0.y + 60, 120, 80); ph.ph = true;
+      const g = mk('group', { children: [ph, im], name: 'marco' }); g.mask = mkRect(p0.x + 40, p0.y + 60, 120, 80); const keep = S.objs.slice(); S.objs.length = 0; S.objs.push(g);
+      const o0 = window.__pdfOptTmp; window.__pdfOptTmp = Object.assign({}, window.__pdfOpt, { cs: 'rgb', rast: 'unsup', jpg: 1 }); let s = '', st = {}; try { const u = await buildVectorPDF(); st = window.__pdfStats || {}; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); } finally { window.__pdfOptTmp = o0; S.objs.length = 0; keep.forEach(o => S.objs.push(o)); }
+      const nIm = (s.match(/\/Subtype \/Image/g) || []).length;
+      chk('PDF: un marco de foto sale como recorte vectorial (la foto entera, sin rasterizar el grupo)', st.rast === 0 && nIm === 1 && /\/Width 40 \/Height 30/.test(s), JSON.stringify({ rast: st.rast, nIm })); }
     { /* v229: el PDF en CMYK lleva su perfil dentro (/ICCBased + OutputIntent): todos los visores ven lo mismo, sin saturar */
       const o0 = window.__pdfOptTmp; window.__pdfOptTmp = Object.assign({}, window.__pdfOpt, { cs: 'cmyk' }); let s = ''; try { const u = await buildVectorPDF(); for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); } finally { window.__pdfOptTmp = o0; }
       const pr = iccProfile(), okP = pr.length > 30000 && String.fromCharCode(...pr.subarray(36, 40)) === 'acsp' && String.fromCharCode(...pr.subarray(16, 20)) === 'CMYK';
