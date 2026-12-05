@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v232</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v233</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -1926,16 +1926,35 @@ async function bakeHsl(href, T, cg) {
 }
 /* en pantalla, las imágenes grandes (data:) se sirven como blob: URL → el SVG deja de arrastrar megas de texto en cada fotograma */
 let SCREENURL = false; const BLOBS = new Map();
-function screenHref(h) {
+/* v233: en pantalla, cada foto grande se muestra con una copia reducida (lado mayor 2048 px), hecha una vez en segundo plano.
+   Antes el navegador decodificaba las fotos a tamaño completo (una de 24 Mpx ≈ 100 MB de memoria) en cada vista. Si con el zoom hace
+   falta más detalle se usa el original; exportar, imprimir y guardar siempre usan el original. */
+const PROXY = new Map(), PX_MAX = 2048; let pxChain = Promise.resolve();
+function pxMake(h, u) {
+  const e = { u: null, s: 0 }; PROXY.set(h, e);
+  if (typeof createImageBitmap !== 'function') { e.u = u; e.s = Infinity; return; }
+  pxChain = pxChain.then(async () => {
+    try { const bl = await (await fetch(u)).blob(), bm = await createImageBitmap(bl), W = bm.width, Hh = bm.height, M = Math.max(W, Hh);
+      if (M <= PX_MAX * 1.25) { bm.close(); e.u = u; e.s = Infinity; return; }
+      const k = PX_MAX / M, w = Math.max(1, Math.round(W * k)), hh = Math.max(1, Math.round(Hh * k)), cv = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(w, hh) : Object.assign(document.createElement('canvas'), { width: w, height: hh }), cx = cv.getContext('2d');
+      cx.imageSmoothingQuality = 'high'; cx.drawImage(bm, 0, 0, w, hh); bm.close();
+      const alpha = !/jpe?g/i.test(bl.type), type = alpha ? 'image/webp' : 'image/jpeg', out = cv.convertToBlob ? await cv.convertToBlob({ type, quality: .9 }) : await new Promise(r => cv.toBlob(r, type, .9));
+      if (!out) { e.u = u; e.s = Infinity; return; }
+      e.u = URL.createObjectURL(out); e.s = Math.max(w, hh); if (typeof render === 'function') render();
+    } catch (x) { e.u = u; e.s = Infinity; }
+  });
+}
+function screenHref(h, need) {
   if (!SCREENURL || typeof h !== 'string' || h.length < 6000 || !h.startsWith('data:image/')) return h;
-  let u = BLOBS.get(h); if (u) return u;
+  const p = PROXY.get(h); if (p && p.u && (!need || need <= p.s * 1.1)) return p.u;
+  let u = BLOBS.get(h); if (u) { if (!p) pxMake(h, u); return u; }
   try { const i = h.indexOf(','), mime = h.slice(5, h.indexOf(';')), bin = atob(h.slice(i + 1)), a = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k); u = URL.createObjectURL(new Blob([a], { type: mime })); } catch (e) { return h; }
-  if (BLOBS.size > 150) { for (const [k, v] of BLOBS) { URL.revokeObjectURL(v); BLOBS.delete(k); if (BLOBS.size < 100) break; } }
-  BLOBS.set(h, u); return u;
+  if (BLOBS.size > 150) { for (const [k, v] of BLOBS) { URL.revokeObjectURL(v); BLOBS.delete(k); const q = PROXY.get(k); if (q && q.u && q.u !== v) URL.revokeObjectURL(q.u); PROXY.delete(k); if (BLOBS.size < 100) break; } }
+  BLOBS.set(h, u); if (!p) pxMake(h, u); return u;
 }
 /* crop: returns svg for image honoring o.crop and straighten */
 function imageSvg(o, tr, extra, SA) {
-  const c = o.crop || {}, l = (c.l || 0) / 100, r = (c.r || 0) / 100, t = (c.t || 0) / 100, b = (c.b || 0) / 100, ang = c.ang || 0, href = screenHref(hslHref(o));
+  const c = o.crop || {}, l = (c.l || 0) / 100, r = (c.r || 0) / 100, t = (c.t || 0) / 100, b = (c.b || 0) / 100, ang = c.ang || 0, href = screenHref(hslHref(o), Math.max(o.w / Math.max(.05, 1 - l - r), o.h / Math.max(.05, 1 - t - b)) * (S.zoom || 1) * (window.devicePixelRatio || 1));
   const x = o.cx - o.w / 2, y = o.cy - o.h / 2;
   if (!l && !r && !t && !b && !ang) return `<image href="${href}" x="${f(x)}" y="${f(y)}" width="${f(o.w)}" height="${f(o.h)}" preserveAspectRatio="none"${tr}${extra}${SA}/>`;
   const fw = Math.max(.05, 1 - l - r), fh = Math.max(.05, 1 - t - b), W = o.w / fw, H = o.h / fh, x0 = x - l * W, y0 = y - t * H, cid = 'cr_' + o.id;
@@ -2824,7 +2843,47 @@ function showKeys() {
 }
 window.addEventListener('keydown', e => { if (e.key === '?' && !inField(e)) { e.preventDefault(); showKeys(); } if (e.key === 'Escape') { const m = document.getElementById('keys-modal'); if (m) { m.remove(); e.stopPropagation(); } } }, true);
 /* ---------- guardado automático robusto (localStorage + IndexedDB) ---------- */
-const IDB = { db: null, open() { return this.db || (this.db = new Promise((res, rej) => { try { const r = indexedDB.open('pliego', 1); r.onupgradeneeded = () => r.result.createObjectStore('doc'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } })); }, async put(k, v) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('doc', 'readwrite'); t.objectStore('doc').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); }, async get(k) { const db = await this.open(); return new Promise((res, rej) => { const q = db.transaction('doc').objectStore('doc').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); } };
+const IDB = { db: null, open() { return this.db || (this.db = new Promise((res, rej) => { try { const r = indexedDB.open('pliego', 1); r.onupgradeneeded = () => r.result.createObjectStore('doc'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } })); }, async put(k, v) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('doc', 'readwrite'); t.objectStore('doc').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); }, async get(k) { const db = await this.open(); return new Promise((res, rej) => { const q = db.transaction('doc').objectStore('doc').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }, async keys() { const db = await this.open(); return new Promise((res, rej) => { const q = db.transaction('doc').objectStore('doc').getAllKeys(); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }, async del(k) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('doc', 'readwrite'); t.objectStore('doc').delete(k); t.oncomplete = res; t.onerror = () => rej(t.error); }); } };
+/* v233: las fotos del documento (decenas de MB) se guardan APARTE, una sola vez cada una ('img:<huella>'). El guardado automático, las copias
+   y las pestañas guardan solo el documento ligero con fichas '@i<huella>' (KB en vez de cientos de MB). Antes cada cambio preparaba y escribía
+   el documento entero con todas sus fotos: con 30 fotos la app se congelaba ~1 s y escribía 200 MB tras cada cambio. Los registros antiguos
+   (con las fotos dentro) se siguen leyendo igual. */
+const IMGS = { hm: new Map(), saved: new Set() };
+const imgHash = s => { let a = 0x811c9dc5 | 0, b = 0x9747b28c | 0; const n = s.length; for (let i = 0; i < n; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = Math.imul(b ^ c, 0x5bd1e995); b ^= b >>> 13; } return (a >>> 0).toString(36) + '-' + (b >>> 0).toString(36) + '-' + n.toString(36); };
+const imgTokHash = t => { let h = IMGS.hm.get(t); if (!h) { const v = RREV.get(t); if (!v) return null; h = imgHash(v); IMGS.hm.set(t, h); } return h; };
+const IMG_RX = /"(href|u)":"(@r\d+)"/g, IMGI_RX = /"(href|u)":"@i([0-9a-z-]+)"/g;
+/* calcula las huellas que falten de una en una, sin congelar */
+async function imgWarm(light) { for (const m of light.matchAll(IMG_RX)) if (!IMGS.hm.has(m[2]) && RREV.has(m[2])) { imgTokHash(m[2]); await new Promise(r => setTimeout(r, 0)); } }
+function imgPack(light) { const need = new Map(); const j = light.replace(IMG_RX, (m, k, t) => { const h = imgTokHash(t); if (!h) return m; if (!IMGS.saved.has(h)) need.set(h, t); return `"${k}":"@i${h}"`; }); return { j, need }; }
+/* tamaño que tendría el documento completo, sin prepararlo */
+function fullLen(light) { let n = light.length; const seen = new Set(); for (const m of light.matchAll(IMG_RX)) if (!seen.has(m[2])) { seen.add(m[2]); n += (RREV.get(m[2]) || '').length; } return n; }
+/* guarda las fotos nuevas y (en la misma transacción) el registro que las usa */
+async function imgStore(need, key, val) {
+  const db = await IDB.open();
+  return new Promise((res, rej) => { const tx = db.transaction('doc', 'readwrite'), st = tx.objectStore('doc');
+    if (key) st.put(val, key);
+    for (const [h, t] of need) { const q = st.count('img:' + h); q.onsuccess = () => { if (!q.result) { const d = RREV.get(t); if (d) st.put({ t: Date.now(), d }, 'img:' + h); } }; }
+    tx.oncomplete = () => { for (const h of need.keys()) IMGS.saved.add(h); res(); }; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); });
+}
+/* registro guardado → documento ligero con fichas '@r' (las fotos quedan en memoria una sola vez) */
+async function imgUnpack(j) {
+  if (typeof j !== 'string' || j.indexOf('"@i') < 0) return j;
+  const hs = new Set(); for (const m of j.matchAll(IMGI_RX)) hs.add(m[2]);
+  const map = new Map(); for (const h of hs) { let r = null; try { r = await IDB.get('img:' + h); } catch (e) { } if (r && typeof r.d === 'string') { const t = rtok(r.d); IMGS.hm.set(t, h); IMGS.saved.add(h); map.set(h, t); } }
+  return j.replace(IMGI_RX, (m, k, h) => `"${k}":"${map.get(h) || ''}"`);
+}
+async function imgPackStore(light, key, extra) { await imgWarm(light); const pk = imgPack(light); await imgStore(pk.need, key, Object.assign({ p: 2, j: pk.j }, extra || {})); return pk.j; }
+/* limpieza: fotos que ya no usa ningún registro guardado (una vez por sesión, en un momento libre) */
+async function imgGC() {
+  try { const keys = await IDB.keys(), imgs = keys.filter(k => typeof k === 'string' && k.startsWith('img:')); if (!imgs.length) return 0;
+    const used = new Set(IMGS.saved), add = j => { if (typeof j === 'string') for (const m of j.matchAll(IMGI_RX)) used.add(m[2]); };
+    const cur = await IDB.get('current'); add(cur && cur.j); for (const e of ((await IDB.get('bk')) || [])) add(e && e.j);
+    const tb = await IDB.get('tabs'); if (tb && tb.docs) for (const d of tb.docs) if (d.uid) { const q = await IDB.get('tabdoc:' + d.uid); add(q && q.j); }
+    let n = 0; for (const k of imgs) if (!used.has(k.slice(4))) { await IDB.del(k); n++; } return n; } catch (e) { return -1; }
+}
+window.__imgs = { IMGS, imgHash, imgPack, imgUnpack, imgStore, imgGC, fullLen, imgPackStore };
+setTimeout(() => { const go = () => imgGC(); if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 20000 }); else go(); }, 90000);
+
 let saveWarned = false, lastSaveOk = true;
 /* v156: preparar y escribir el documento (varios MB con fotos) bloqueaba la app 30–60 ms a los 0,5 s de cada cambio:
    ahora espera a que dejes de trabajar (1,2 s y un momento libre del navegador). Al cerrar o recargar se guarda en el acto. */
@@ -2833,19 +2892,21 @@ let persistDue = false;
    cambio); va solo a IndexedDB, que no bloquea. Al arrancar se lee de IndexedDB como siempre que localStorage no lo tiene. */
 const LS_MAX = 3e6;
 function lsDoc(j, t) { if (j.length > LS_MAX) { try { localStorage.removeItem('pliego.doc.v1'); localStorage.removeItem('pliego.doc.ts'); } catch (e) { } return false; } localStorage.setItem('pliego.doc.v1', j); localStorage.setItem('pliego.doc.ts', String(t)); return true; }
-function persistSync() { if (!persistDue) return; persistDue = false; clearTimeout(pt); try { const j = snapshot(true), t = Date.now(); try { lsDoc(j, t); } catch (e) { } IDB.put('current', { t, j }).catch(() => { }); } catch (e) { } }
+function lsDrop() { try { localStorage.removeItem('pliego.doc.v1'); localStorage.removeItem('pliego.doc.ts'); } catch (e) { } }
+function persistSync() { if (!persistDue) return; persistDue = false; clearTimeout(pt); try { const light = snapshot(), t = Date.now(), pk = imgPack(light); try { if (pk.j === light) lsDoc(light, t); else lsDrop(); } catch (e) { } imgStore(pk.need, 'current', { t, p: 2, j: pk.j }).catch(() => { }); } catch (e) { } }
 window.addEventListener('pagehide', persistSync); window.addEventListener('beforeunload', persistSync);
 function persist() {
   persistDue = true; clearTimeout(pt); pt = setTimeout(() => { const go = async () => {
     if (!persistDue) return; persistDue = false;
-    const j = snapFullC(), t = Date.now(); let ls = false, idb = false;
-    try { ls = lsDoc(j, t); } catch (e) { try { localStorage.removeItem('pliego.doc.v1'); } catch (e2) { } }
-    try { await IDB.put('current', { t, j }); idb = true; } catch (e) { }
+    const light = snapshot(), t = Date.now(); let ls = false, idb = false;
+    const plain = !IMG_RX.test(light); IMG_RX.lastIndex = 0;
+    try { if (plain) ls = lsDoc(light, t); else lsDrop(); } catch (e) { lsDrop(); }
+    try { await imgPackStore(light, 'current', { t }); idb = true; } catch (e) { }
     lastSaveOk = ls || idb; if (!lastSaveOk && !saveWarned) { saveWarned = true; toast('No se puede guardar automáticamente en este navegador: exporta el proyecto (.json) para no perder el trabajo'); } if (lastSaveOk) saveWarned = false;
     window.__lastSave = { ls, idb, t };
   }; if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 2500 }); else go(); }, 1200);
 }
-(async () => { try { const r = await IDB.get('current'); if (!r || !r.j) return; const ts = +localStorage.getItem('pliego.doc.ts') || 0; let lsHas = false; try { lsHas = !!localStorage.getItem('pliego.doc.v1'); } catch (e) { } if (r.t > ts + 1 || (!lsHas && r.t >= ts)) { const d = JSON.parse(r.j); if (d && d.f === 'pliego' && d.pages && d.pages.length && !(window.__booted_edit)) { loadJSON(d); H.a = [snapshot()]; H.i = 0; fitPage(); buildPanel(); render(); updUndo(); } } } catch (e) { } })();
+(async () => { try { const r = await IDB.get('current'); if (!r || !r.j) return; const ts = +localStorage.getItem('pliego.doc.ts') || 0; let lsHas = false; try { lsHas = !!localStorage.getItem('pliego.doc.v1'); } catch (e) { } if (r.t > ts + 1 || (!lsHas && r.t >= ts)) { const d = JSON.parse(await imgUnpack(r.j)); if (d && d.f === 'pliego' && d.pages && d.pages.length && !(window.__booted_edit)) { loadJSON(d); H.a = [snapshot()]; H.i = 0; fitPage(); buildPanel(); render(); updUndo(); } } } catch (e) { } })();
 
 /* ---------- pointer interaction ---------- */
 /* rehace el panel lateral después de pintar el lienzo (seleccionar con un clic ya no espera 15–35 ms al panel) */
@@ -13215,10 +13276,10 @@ const newUid = () => 'd' + Date.now().toString(36) + Math.random().toString(36).
   { const _ej = exportJSON; exportJSON = function () { const r = _ej.apply(this, arguments); ensure(); DOCS.list[DOCS.cur].dirty = false; tabs(); return r; }; }
   /* las pestañas persisten entre sesiones (best effort, IndexedDB) */
   const fullSnap = d => { try { const j = JSON.parse(d.snap); expandRefs(j.objs); j.sel = null; return JSON.stringify(j); } catch (e) { return null; } };
-  let tpt = 0; const tabsPersist = () => { clearTimeout(tpt); tpt = setTimeout(async () => { idFill(); if (DOCS.home) { try { await IDB.put('tabs', null); } catch (e) { } return; } try { for (let i = 0; i < DOCS.list.length; i++) { const d = DOCS.list[i]; if (i !== DOCS.cur && d.snap && d._pk !== d.snap) { const j = fullSnap(d); if (j) { await IDB.put('tabdoc:' + d.uid, { j }); d._pk = d.snap; } } } } catch (e) { } try { await IDB.put('tabs', { t: Date.now(), cur: DOCS.cur, docs: DOCS.list.map((d, i) => i === DOCS.cur ? { uid: d.uid, mod: d.mod, name: d.name, dirty: d.dirty, created: d.created } : { uid: d.uid, mod: d.mod, created: d.created, name: d.name, pname: d.pname, dirty: d.dirty, view: d.view, ext: 1 }) }); } catch (e) { } }, 900); };
+  let tpt = 0; const tabsPersist = () => { clearTimeout(tpt); tpt = setTimeout(async () => { idFill(); if (DOCS.home) { try { await IDB.put('tabs', null); } catch (e) { } return; } try { for (let i = 0; i < DOCS.list.length; i++) { const d = DOCS.list[i]; if (i !== DOCS.cur && d.snap && d._pk !== d.snap) { const sn = d.snap; await imgPackStore(sn, 'tabdoc:' + d.uid); d._pk = sn; } } } catch (e) { } try { await IDB.put('tabs', { t: Date.now(), cur: DOCS.cur, docs: DOCS.list.map((d, i) => i === DOCS.cur ? { uid: d.uid, mod: d.mod, name: d.name, dirty: d.dirty, created: d.created } : { uid: d.uid, mod: d.mod, created: d.created, name: d.name, pname: d.pname, dirty: d.dirty, view: d.view, ext: 1 }) }); } catch (e) { } }, 900); };
   { const _p = persist; persist = function () { const r = _p.apply(this, arguments); tabsPersist(); return r; }; }
   (async () => { try { await new Promise(r => setTimeout(r, 600)); const r = await IDB.get('tabs'); if (!r || !r.docs || !r.docs.length || DOCS.list.length > 1) { tabs(); return; }
-    for (const d of r.docs) { if (d.ext && d.uid) { try { const q = await IDB.get('tabdoc:' + d.uid); if (q && q.j) d.j = q.j; } catch (e) { } } }
+    for (const d of r.docs) { if (d.ext && d.uid) { try { const q = await IDB.get('tabdoc:' + d.uid); if (q && q.j) d.j = await imgUnpack(q.j); } catch (e) { } } }
     DOCS.list = r.docs.map((d, i) => { const o = { id: ++DOCS.n, uid: d.uid || newUid(), mod: d.mod || modOf(d.view && d.view.mode), created: d.created, name: d.name || null, pname: d.pname || null, dirty: !!d.dirty, view: d.view }; if (i !== r.cur && d.j) { o.snap = d.j; o.H = { a: [d.j], i: 0, l: ['Abrir'] }; } return o; }).filter((o, i) => i === r.cur || o.snap);
     DOCS.cur = Math.min(Math.max(0, r.cur), DOCS.list.length - 1); tabs(); } catch (e) { tabs(); } })();
   tabs();
@@ -13374,6 +13435,7 @@ async function regPublish(force) {
   const uid = d.uid, mod = d.mod, name = regCurName(d), light = H.a[H.i] != null ? H.a[H.i] : snapshot(), h = regHash(light), pages = S.pages.length, n = S.objs.length;
   const idx = await regLoad(), e = idx[uid]; if (!n) return e || null; /* un documento vacío no se ofrece para vincular */
   if (e && e.h === h && !force) { if (e.name !== name || e.mod !== mod) { idx[uid] = Object.assign({}, e, { name, mod }); try { await IDB.put('reg:index', idx); } catch (x) { } regEmit(); } return idx[uid]; }
+  if (fullLen(light) > 80e6) return e || null; /* v233: se mide sin prepararlo (antes se preparaban 200 MB cada 4 s para descartarlos) */
   const full = snapFullC(); if (full.length > 80e6) return e || null; /* demasiado grande para el registro: no se publica */
   const v = (e ? e.ver : 0) + 1, t = Date.now(), arch = e && e.h === h ? (e.arch || []) : await regKeep(e, t), ent = { uid, name, mod, ver: v, t, h, pages, n, hist: ((e && e.hist) || []).concat([{ v, t, h }]).slice(-20) }; if (arch.length) ent.arch = arch;
   try { await IDB.put(regKey(uid), { snap: full }); idx[uid] = ent; await IDB.put('reg:index', idx); } catch (x) { return e || null; } /* primero el contenido, después el índice: nunca queda un índice apuntando a nada */
@@ -13383,6 +13445,7 @@ async function regPublishOther(d) { /* un documento abierto que no es el activo:
   if (!d || !d.snap || !d.uid) return null;
   const idx = await regLoad(), e = idx[d.uid], name = d.name || d.pname || 'Sin título', h = regHash(d.snap);
   if (e && e.h === h) { if (e.name !== name || e.mod !== d.mod) { idx[d.uid] = Object.assign({}, e, { name, mod: d.mod }); try { await IDB.put('reg:index', idx); } catch (x) { } } return idx[d.uid]; } /* sin cambios: no se vuelve a leer el documento */
+  if (fullLen(d.snap) > 80e6) return e || null;
   let j; try { j = JSON.parse(d.snap); expandRefs(j.objs || []); j.sel = null; } catch (x) { return null; }
   const n = (j.objs || []).length; if (!n) return e || null;
   const full = JSON.stringify(j); if (full.length > 80e6) return e || null;
@@ -14434,12 +14497,14 @@ window.__mi = { MI, miRun, miEmpty, miPut };
   let chain = Promise.resolve();
   function backup(force, snapJ, name, id) {
     if (!force && !snapJ && last.has(id || ident()) && Date.now() - last.get(id || ident()) < 120000) return chain; /* v156: antes de preparar los 6 MB del documento, no después */
-    const j = snapJ || snapshot(true), nm = name || docName(), idt = id || ident(), now = Date.now();
+    /* v233: la copia es el documento ligero (fichas en vez de fotos); cada foto se guarda aparte una sola vez */
+    const j = snapJ || snapshot(), nm = name || docName(), idt = id || ident(), now = Date.now();
     chain = chain.then(async () => {
       try {
         if (!force && last.has(idt) && now - last.get(idt) < 120000) return;
         const o = JSON.parse(j); if (!(o.pages || []).length || (!(o.objs || []).length && !force)) return;
-        const arr = (await load()).filter(e => e.id !== idt); arr.push({ id: idt, t: now, name: nm, pages: o.pages.filter(p => !p.master).length, objs: (o.objs || []).length, j }); last.set(idt, now); await store(arr);
+        await imgWarm(j); const pk = imgPack(j); await imgStore(pk.need);
+        const arr = (await load()).filter(e => e.id !== idt); arr.push({ id: idt, t: now, name: nm, pages: o.pages.filter(p => !p.master).length, objs: (o.objs || []).length, p: 2, j: pk.j }); last.set(idt, now); await store(arr);
       } catch (e) { }
     });
     return chain;
@@ -14455,7 +14520,7 @@ window.__mi = { MI, miRun, miEmpty, miPut };
     const cb = m.querySelector('[data-dl=cancel]'); if (cb) cb.style.display = 'none';
     m.addEventListener('click', async e => {
       const o = e.target.closest('[data-bk-open]'), d = e.target.closest('[data-bk-del]');
-      if (o) { const en = arr[+o.dataset.bkOpen]; docNewTab(en.name); try { loadJSON(en.j); S.pg = 0; commit(); fitPage(); buildPanel(); render(); toast('Copia abierta en una pestaña nueva'); } catch (x) { toast('No se pudo abrir la copia'); } m.close && m.close(); }
+      if (o) { const en = arr[+o.dataset.bkOpen]; docNewTab(en.name); try { loadJSON(await imgUnpack(en.j)); S.pg = 0; commit(); fitPage(); buildPanel(); render(); toast('Copia abierta en una pestaña nueva'); } catch (x) { toast('No se pudo abrir la copia'); } m.close && m.close(); }
       else if (d) { arr.splice(+d.dataset.bkDel, 1); await store(arr.slice()); m.querySelector('.dl-body').innerHTML = html(); }
     });
   };
@@ -14464,7 +14529,7 @@ window.__fnm = FNM;
 { /* al cerrar una pestaña se guarda antes una copia completa */
   const pageNm = j => { const p = (j.pages || []).find(q => !q.master && q.name); return p ? p.name : null; };
   const _dc = window.docClose; window.docClose = function (i) {
-    try { const d = DOCS.list[i]; if (d) { let j = null; if (i === DOCS.cur) j = snapFullC(); else if (d.snap) { const o = JSON.parse(d.snap); expandRefs(o.objs); o.sel = null; j = JSON.stringify(o); } if (j) { const o = JSON.parse(j); backup(true, j, d.name || pageNm(o) || 'Sin título', (o.pages[0] ? o.pages[0].id : '?') + ':' + o.pages.length); } } } catch (e) { }
+    try { const d = DOCS.list[i]; if (d) { let j = null; if (i === DOCS.cur) j = snapshot(); else if (d.snap) j = d.snap; if (j) { const o = JSON.parse(j); backup(true, j, d.name || pageNm(o) || 'Sin título', (o.pages[0] ? o.pages[0].id : '?') + ':' + o.pages.length); } } } catch (e) { }
     return _dc.apply(this, arguments);
   };
 }
@@ -14488,7 +14553,7 @@ window.__fnm = FNM;
   home.addEventListener('click', e => {
     const b = e.target.closest('[data-h]'); if (!b) return; const a = b.dataset.h;
     if (a === 'new') ndDialog(); else if (a === 'open') $('#file').click(); else if (a === 'sample') $('#b-sample').click();
-    else if (a === 'rec') { const en = home._arr[+b.dataset.i]; docNewTab(en.name); try { loadJSON(en.j); S.pg = 0; commit(); fitPage(); buildPanel(); render(); toast('Documento abierto en una pestaña nueva'); } catch (x) { toast('No se pudo abrir la copia'); } }
+    else if (a === 'rec') { const en = home._arr[+b.dataset.i]; docNewTab(en.name); imgUnpack(en.j).then(j => { loadJSON(j); S.pg = 0; commit(); fitPage(); buildPanel(); render(); toast('Documento abierto en una pestaña nueva'); }).catch(() => toast('No se pudo abrir la copia')); }
   });
   window.addEventListener('resize', () => { if (home.classList.contains('on')) window.docHome(true); });
   /* abrir un archivo (SVG o imagen) crea siempre un documento nuevo en su propia pestaña */
@@ -23201,6 +23266,17 @@ window.__regresion = async function () {
       const rng = JSON.stringify(__expdlg.parseRng('2-1, 99')) === JSON.stringify(regPages().length > 1 ? [1, 2] : [1]);
       if (d) { const cb = d.querySelector('[data-dl=cancel]'); if (cb) cb.click(); else d.remove(); } __expa.off = true;
       chk('Exportar: un cuadro con formatos (PNG, JPEG, WebP, PDF, SVG, PDF imagen) y sus opciones (calidad, imprenta, páginas)', fm === 6 && q && pdf && rng, JSON.stringify({ fm, q, pdf, rng, lbl })); }
+    { /* v233: fotos guardadas aparte una sola vez (autoguardado/copias/pestañas ligeros) y copia reducida para la pantalla */
+      const cv = document.createElement('canvas'); cv.width = 3000; cv.height = 60; const cx = cv.getContext('2d'), id = cx.createImageData(3000, 60); for (let i = 0; i < id.data.length; i++) id.data[i] = (i % 4 === 3) ? 255 : (Math.random() * 255) | 0; cx.putImageData(id, 0, 0);
+      const d = cv.toDataURL('image/jpeg', .9), light = JSON.stringify({ f: 'pliego', objs: [{ id: 1, href: rtok(d) }] }), pk = imgPack(light), h = [...pk.need.keys()][0];
+      await imgStore(pk.need, 'zz_t233', { p: 2, j: pk.j }); const r = await IDB.get('zz_t233'), un = JSON.parse(await imgUnpack(r.j)), back = RREV.get(un.objs[0].href) === d;
+      const small = r.j.length < 200 && !r.j.includes('data:'), old = (await imgUnpack('{"objs":[{"href":"data:x"}]}')) === '{"objs":[{"href":"data:x"}]}', fl = fullLen(light) >= d.length;
+      try { await IDB.del('zz_t233'); await IDB.del('img:' + h); IMGS.saved.delete(h); } catch (e) { }
+      SCREENURL = true; const u0 = screenHref(d, 100); SCREENURL = false; let u1 = u0; for (let t = 0; t < 60 && u1 === u0; t++) { await wait(100); SCREENURL = true; u1 = screenHref(d, 100); SCREENURL = false; }
+      SCREENURL = true; const uBig = screenHref(d, 99999); SCREENURL = false;
+      let sz = [0, 0]; try { sz = [(await (await fetch(u0)).blob()).size, (await (await fetch(u1)).blob()).size]; } catch (e) { }
+      chk('Fotos: se guardan aparte una vez (registro ligero con ficha) y se recuperan idénticas; los registros antiguos se leen igual', back && small && old && fl && !!h, JSON.stringify({ back, small, old, fl, len: r.j.length }));
+      chk('Fotos en pantalla: copia reducida si basta; el original si el zoom pide más detalle', u1 !== u0 && uBig === u0 && sz[1] > 0 && sz[1] < sz[0], JSON.stringify({ sz, prox: u1 !== u0, big: uBig === u0 })); }
     { /* v231: letras reales en el PDF (fuente incrustada Type0 + subconjunto + ToUnicode), contraseñas AES-128, enlaces, tinta plana, sRGB, perfiles CMYK */
       const p0 = S.pages[S.pg] || S.pages[0], keep = S.objs.slice(), gsw0 = S.gsw, o0 = window.__pdfOptTmp, toS = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return s; };
       let s1 = '', s2 = '', st = {}, F = null, gl = 0;
