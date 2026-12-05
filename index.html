@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v234</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v235</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -6434,6 +6434,20 @@ Igualar estilos de texto… ⇒ Match text styles…
 Igualar ⇒ Match
 Cambiar ⇒ Change
 Ignorar ⇒ Ignore
+Corregir ⇒ Fix
+Corregir todo ⇒ Fix all
+Palabras ⇒ Words
+Falta un espacio después de la puntuación ⇒ Missing space after punctuation
+Sobra el espacio antes de la puntuación ⇒ Extra space before punctuation
+Espacios de más entre palabras ⇒ Extra spaces between words
+Espacios sobrantes al final de la línea ⇒ Trailing spaces at end of line
+Palabra repetida ⇒ Repeated word
+La frase empieza en minúscula ⇒ Sentence starts in lowercase
+Falta el signo de apertura ⇒ Missing opening ¿ / ¡
+Caracteres invisibles (de copiar y pegar) ⇒ Invisible characters (from copy & paste)
+Sobra el espacio dentro del paréntesis ⇒ Extra space inside parentheses
+Paréntesis sin cerrar ⇒ Unclosed parenthesis
+Revisar también puntuación y espacios (frases pegadas, espacios dobles, ¿ ¡, mayúsculas, palabras repetidas) ⇒ Also check punctuation and spacing (joined sentences, double spaces, ¿ ¡, capitals, repeated words)
 Escribir… ⇒ Type…
 Nombres de platos (antes del precio) ⇒ Dish names (before the price)
 Precios ⇒ Prices
@@ -20475,19 +20489,24 @@ function rvtMacSug(N, w) {
 }
 const RVT_WHY = { acento: 'Le falta el acento', parecida: 'Parecida a una palabra del menú', dic: 'No está en el diccionario' };
 async function rvtSpell() {
-  const N = window.rsNative; if (!N || !N.spellBad) return toast('La revisión de ortografía necesita la app de Mac actualizada (v186 o más nueva)');
+  const N0 = window.rsNative, hasN = !!(N0 && N0.spellBad), N = hasN ? N0 : { spellBad: () => false, spellSug: () => [] }, PU = typeof rveOn === 'function'; /* v235: sin el Mac se revisa igual la puntuación */
+  if (!hasN && !PU) return toast('La revisión de ortografía necesita la app de Mac actualizada (v186 o más nueva)');
   const ign = rvtIgn(), found = new Map(), H = rvtHeads(); let words = 0;
   H.forEach(h => { const t = String(h.text); RVT_WORD.lastIndex = 0; let m; while ((m = RVT_WORD.exec(t))) { const w = m[0]; words++; if (w.length < 2 || ign.has(w.toLowerCase())) continue; const e = found.get(w); if (e) { e.n++; continue; } found.set(w, { n: 1, h, i: m.index, bad: null }); } });
   const bad = []; for (const [w, e] of found) { let b = null; try { b = rvtWhy(N, w); } catch (x) { } if (b) { e.why = b.why; bad.push([w, e]); } }
-  if (!bad.length) return toast(`Ortografía: ${words} palabras revisadas, ninguna dudosa`);
+  const puOn = PU && rveOn(), puN = puOn ? rveAll().length : 0;
+  if (!bad.length && !puN) return toast(`Ortografía: ${words} palabras revisadas, ninguna dudosa${puOn ? ' · puntuación y espacios bien' : ''}`);
   bad.sort((a, b) => b[1].n - a[1].n);
   const ctx = (h, i, w) => { const t = String(h.text), a = Math.max(0, i - 28), b = Math.min(t.length, i + w.length + 28), sp = x => esc(x.replace(/\s+/g, ' ')); return sp((a ? '…' : '') + t.slice(a, i)) + '<b style="color:#ff6b6b">' + esc(t.substr(i, w.length)) + '</b>' + sp(t.slice(i + w.length, b) + (b < t.length ? '…' : '')); }; /* v188: se recorta antes de juntar espacios, así se marca la palabra correcta */
   const rows = bad.slice(0, 200).map(([w, e], k) => { let sg = []; try { sg = rvtSug(N, w); } catch (x) { } return `<div class="rvt-r" data-k="${k}" style="padding:6px 0;border-bottom:1px solid var(--line)"><div style="display:flex;gap:6px;align-items:center"><b style="min-width:0;flex:1">${esc(w)}${e.n > 1 ? ` <span class="hint">×${e.n}</span>` : ''}${RVT_WHY[e.why] ? ` <span class="hint" style="font-weight:400">· ${RVT_WHY[e.why]}</span>` : ''}</b><select data-rvs aria-label="Sugerencia para ${esc(w)}" style="max-width:150px${sg.length ? '' : ';display:none'}">${sg.map(s => `<option>${esc(s)}</option>`).join('')}<option value="__own" ${sg.length ? '' : 'selected'}>Escribir…</option></select><input data-rvw type="text" value="${esc(w)}" aria-label="Corrección para ${esc(w)}" title="Escribe aquí la palabra correcta" style="width:130px${sg.length ? ';display:none' : ''}"><button class="btn" data-rv="go" title="Ir a esta palabra en el documento para corregirla a mano">Buscar</button><button class="btn" data-rv="fix">Cambiar</button><button class="btn" data-rv="ign" title="No volver a marcar esta palabra">Ignorar</button></div><div class="hint" style="margin-top:2px">${ctx(e.h, e.i, w)}</div></div>`; }).join('');
-  const m = window.PLG_dlg('Revisar ortografía', `<p class="hint" style="margin:0 0 6px">${words} palabras revisadas · ${bad.length} dudosa(s). «Cambiar» corrige la palabra en todo el documento.</p><div style="max-height:56vh;overflow:auto">${rows}</div>`, { w: 620, noOk: true, cancel: 'Cerrar' });
+  const head = (hasN ? `<p class="hint" style="margin:0 0 6px">${words} palabras revisadas · ${bad.length} dudosa(s). «Cambiar» corrige la palabra en todo el documento.</p>` : `<p class="hint" style="margin:0 0 6px">Las palabras mal escritas se revisan en la app de Mac (v186 o más nueva).</p>`) +
+    (PU ? `<label class="hint" style="display:flex;gap:6px;align-items:center;margin:0 0 8px"><input type="checkbox" data-rvpu ${puOn ? 'checked' : ''}> Revisar también puntuación y espacios (frases pegadas, espacios dobles, ¿ ¡, mayúsculas, palabras repetidas)</label>` : '');
+  const m = window.PLG_dlg('Revisar ortografía', `${head}<div style="max-height:56vh;overflow:auto">${puOn ? '<div data-rvpbox style="margin-bottom:10px"></div>' : ''}${bad.length ? (puOn ? '<b style="display:block;margin:4px 0">Palabras</b>' : '') + rows : (hasN ? '<p class="hint" style="margin:0">✓ Palabras: ninguna dudosa</p>' : '')}</div>`, { w: 640, noOk: true, cancel: 'Cerrar' });
+  if (PU) { const pb = m.querySelector('[data-rvpbox]'); if (pb) { rveSection(pb); rveWire(pb, m); } const cb = m.querySelector('[data-rvpu]'); if (cb) cb.addEventListener('change', () => { try { localStorage.setItem(RVE_KEY, cb.checked ? '1' : '0'); } catch (e) { } m.close(); setTimeout(rvtSpell, 30); }); }
   m.addEventListener('change', ev => { const sl = ev.target.closest('[data-rvs]'); if (!sl) return; const inp = sl.closest('.rvt-r').querySelector('[data-rvw]'); inp.style.display = sl.value === '__own' ? '' : 'none'; if (sl.value === '__own') { inp.focus(); inp.select(); } });
   m.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches('[data-rvw]')) { ev.preventDefault(); ev.stopPropagation(); ev.target.closest('.rvt-r').querySelector('[data-rv="fix"]').click(); } }, true);
   m.addEventListener('click', ev => {
-    const b = ev.target.closest('[data-rv]'); if (!b) return; const r = b.closest('.rvt-r'), [w] = bad[+r.dataset.k];
+    const b = ev.target.closest('[data-rv]'); if (!b) return; const r = b.closest('.rvt-r'); if (!r) return; const [w] = bad[+r.dataset.k];
     if (b.dataset.rv === 'ign') { rvtIgnAdd(w); r.remove(); return; }
     if (b.dataset.rv === 'go') { m.close(); rvtGo(bad[+r.dataset.k][1], w); return; }
     let nw = r.querySelector('[data-rvs]').value; if (nw === '__own') { nw = r.querySelector('[data-rvw]').value.trim(); if (!nw || nw === w) { r.querySelector('[data-rvw]').focus(); return; } } /* v188: sin prompt() (la app de Mac no lo tiene) */
@@ -20544,6 +20563,116 @@ function rvtMatch() {
 }
 Object.assign(ACT, { 'txt-spell': rvtSpell, 'txt-match': rvtMatch });
 window.__rvt = { why: w => rvtWhy(window.rsNative, w), bad: w => rvtBad(window.rsNative, w), sug: w => rvtSug(window.rsNative, w), go: rvtGo, heads: rvtHeads, segs: rvtSegs, plan: rvtPlan, setText: rvtSetText, spell: rvtSpell, match: rvtMatch };
+/* ============================================================
+   v235 · Revisar escritura: puntuación y espacios (sin IA, sin el Mac: funciona también en el iPad)
+   Se añade a «Revisar ortografía…» (casilla «Revisar también puntuación y espacios», encendida de serie):
+   · frases pegadas sin espacio después de . , ; : ! ?   («pollo.Servido» → «pollo. Servido»)
+   · espacio de más antes de la puntuación               («tacos , salsa» → «tacos, salsa»)
+   · dos o más espacios entre palabras, espacios al final de la línea (descentran el texto)
+   · palabra repetida                                     («con con» → «con»)
+   · frase que empieza en minúscula después de . ! ?
+   · falta ¿ o ¡ al principio (solo en frases en español)
+   · espacios dentro de paréntesis y paréntesis sin cerrar
+   · caracteres invisibles que vienen al copiar y pegar
+   Respeta precios (12.50, $1,200), horas (10:30), puntos guía (......), abreviaturas (aprox., c/u., a.m.),
+   páginas web y correos. Cada aviso: Buscar · Corregir · Ignorar, y «Corregir todo». Todo se deshace con Cmd+Z.
+   ============================================================ */
+const RVE_KEY = 'pliego.spell.punct';
+const rveOn = () => { try { return localStorage.getItem(RVE_KEY) !== '0'; } catch (e) { return true; } };
+const RVE_L = 'A-Za-zÀ-ÖØ-öø-ÿĀ-žñÑ';
+const RVE_ABBR = new Set('aprox etc pza pzas pz pzs gr grs kg kgs oz ml lt lts lb lbs no núm num sr sra srta dr dra ej vs pág tel av col cda esq ref min máx max hrs hr uds ud cu c/u mx usa'.split(' '));
+const RVE_DUP = new Set('mahi bora chop cha chi can tuk pom ylang tom bang ping pong mai yum'.split(' ')); /* nombres que se escriben repetidos (mahi mahi) */
+const RVE_ES = /\b(que|qu[eé]|de|la|el|los|las|con|en|es|por|para|tu|su|m[aá]s|c[oó]mo|cu[aá]l|d[oó]nde|cu[aá]nto|prueba|pide|quieres|tienes|sabes|hay|nuestro|nuestra|y|o)\b/i;
+const RVE_EN = /\b(the|and|with|our|your|you|is|of|try|ask|for|are|it|this|what|how)\b/i;
+const RVE_WHY = {
+  pegado: 'Falta un espacio después de la puntuación', antes: 'Sobra el espacio antes de la puntuación', doble: 'Espacios de más entre palabras',
+  final: 'Espacios sobrantes al final de la línea', repetida: 'Palabra repetida', mayus: 'La frase empieza en minúscula',
+  abre: 'Falta el signo de apertura', invis: 'Caracteres invisibles (de copiar y pegar)', parenesp: 'Sobra el espacio dentro del paréntesis', paren: 'Paréntesis sin cerrar'
+};
+/* la «palabra» completa (sin espacios) alrededor de i: para no tocar webs, correos ni precios */
+function rveTok(t, i) { let a = i, b = i; while (a > 0 && !/\s/.test(t[a - 1])) a--; while (b < t.length && !/\s/.test(t[b])) b++; return t.slice(a, b); }
+const rveWeb = s => /@|www\.|https?:|\.(com|mx|net|org|es|us|io|app|info)\b|\/\//i.test(s);
+/* lista de avisos de un texto: { h, i (inicio), n (largo), rep (lo que va en su lugar), why, show (texto a marcar) } */
+function rveScan(h) {
+  const t = String(h.text), out = [], add = (i, n, rep, why) => { if (!out.some(o => i < o.i + Math.max(o.n, 1) && o.i < i + Math.max(n, 1))) out.push({ h, i, n, rep, why }); };
+  let m;
+  /* pegado: letras + puntuación + letra, sin espacio (no webs, ni siglas a.m./S.A., ni abreviaturas como c/u.) */
+  const rxP = new RegExp(`([${RVE_L}]{2,})([.,;:!?]|\\.\\.\\.|…)(?=[${RVE_L}¿¡])`, 'g');
+  while ((m = rxP.exec(t))) { const tok = rveTok(t, m.index); if (rveWeb(tok)) continue; if (m[2] === '.' && /^([A-Za-z]\.){2,}/.test(tok.replace(/^[^A-Za-z]+/, ''))) continue; const at = m.index + m[1].length; add(at, m[2].length, m[2] + ' ', 'pegado'); }
+  /* espacio antes de , ; : ! ? o de un punto suelto (no puntos guía «....», ni «.50», ni « …») */
+  const rxA = /(\S)( +)([,;:!?]|\.(?![.\d]))/g;
+  while ((m = rxA.exec(t))) { if (/[.…]/.test(m[1]) || /[¿¡(]/.test(m[1])) continue; const nx = t[m.index + m[0].length]; if (m[3] === '.' && nx === '.') continue; add(m.index + 1, m[2].length, '', 'antes'); }
+  /* dos o tres espacios entre palabras (más de tres suele ser para alinear, se deja) */
+  const rxD = new RegExp(`([${RVE_L},.;:)])( {2,3})(?=[${RVE_L}¿¡(])`, 'g');
+  while ((m = rxD.exec(t))) add(m.index + 1, m[2].length, ' ', 'doble');
+  /* espacios al final de una línea (con texto delante) */
+  const rxF = /(\S)( +)(?=\n|$)/g;
+  while ((m = rxF.exec(t))) add(m.index + 1, m[2].length, '', 'final');
+  /* caracteres invisibles (de copiar y pegar): no se ven pero cortan palabras y descolocan el texto */
+  const rxZ = /[\u200B-\u200D\u2060\uFEFF]+/g;
+  while ((m = rxZ.exec(t))) add(m.index, m[0].length, '', 'invis');
+  /* palabra repetida */
+  const rxR = new RegExp(`(^|[^${RVE_L}])([${RVE_L}]{2,})( +)\\2(?![${RVE_L}])`, 'gi');
+  while ((m = rxR.exec(t))) { const a = m.index + m[1].length, w1 = m[2], w2 = t.substr(a + w1.length + m[3].length, w1.length); if (w1.toLowerCase() !== w2.toLowerCase() || RVE_DUP.has(w1.toLowerCase())) continue; add(a + w1.length, m[3].length + w2.length, '', 'repetida'); rxR.lastIndex = a + w1.length; }
+  /* minúscula al empezar frase después de . ! ? (no tras abreviaturas ni números) */
+  const rxM = new RegExp(`(?<![${RVE_L}/])([${RVE_L}]{2,})([.!?…]) +(?=[a-zà-öø-ÿñ])`, 'g');
+  while ((m = rxM.exec(t))) { if (m[2] === '.' && RVE_ABBR.has(m[1].toLowerCase())) continue; const tok = rveTok(t, m.index); if (rveWeb(tok)) continue; const at = m.index + m[0].length; add(at, 1, t[at].toUpperCase(), 'mayus'); }
+  /* ¿ ¡ que faltan: por frase (hasta . ! ? o salto de línea) */
+  const rxS = /[^.!?\n…]*[!?]+/g;
+  while ((m = rxS.exec(t))) {
+    const s = m[0]; if (!s.trim()) continue; const tail = s.match(/[!?]+$/)[0];
+    const body = s.slice(0, s.length - tail.length); if (!RVE_ES.test(body) || RVE_EN.test(body)) continue;
+    let st = m.index; while (st < m.index + s.length && /\s/.test(t[st])) st++;
+    [['?', '¿'], ['!', '¡']].forEach(([cl, op]) => { if (tail.includes(cl) && !body.includes(op)) add(st, 0, op, 'abre'); });
+  }
+  /* espacios dentro de paréntesis y paréntesis sin cerrar */
+  const rxQ = /\(( +)|( +)\)/g;
+  while ((m = rxQ.exec(t))) { if (m[1]) add(m.index + 1, m[1].length, '', 'parenesp'); else add(m.index, m[2].length, '', 'parenesp'); }
+  { let d = 0, last = -1; for (let k = 0; k < t.length; k++) { if (t[k] === '(') { if (!d) last = k; d++; } else if (t[k] === ')' && d) d--; if (t[k] === '\n' && d) { add(last, 1, null, 'paren'); d = 0; } } if (d) add(last, 1, null, 'paren'); }
+  return out.sort((a, b) => a.i - b.i);
+}
+const RVE_IGN = new Set();
+const rveKey = o => o.h.id + '|' + o.why + '|' + String(o.h.text).substr(Math.max(0, o.i - 6), o.n + 12);
+function rveAll() { const out = []; rvtHeads().forEach(h => rveScan(h).forEach(o => { if (!RVE_IGN.has(rveKey(o))) out.push(o); })); return out; }
+/* aplica varios avisos de un mismo texto (de atrás hacia adelante, así no se mueven las posiciones) */
+function rveApply(list) {
+  const by = new Map(); list.forEach(o => { if (o.rep == null) return; (by.get(o.h) || by.set(o.h, []).get(o.h)).push(o); });
+  let n = 0; by.forEach((L, h) => { let t = String(h.text); L.sort((a, b) => b.i - a.i).forEach(o => { t = t.slice(0, o.i) + o.rep + t.slice(o.i + o.n); n++; }); rvtSetText(h, t); });
+  if (n) { S.lastLabel = 'Corregir puntuación'; commit(); render(); buildPanel(); }
+  return n;
+}
+const rveVis = s => s.replace(/ /g, '·').replace(/\n/g, '⏎').replace(/[\u200B-\u200D\u2060\uFEFF]/g, '◌') || '∅';
+function rveCtx(o) {
+  const t = String(o.h.text), a = Math.max(0, o.i - 26), b = Math.min(t.length, o.i + o.n + 26), sp = x => esc(x.replace(/\s+/g, ' '));
+  const mid = o.n ? '<b style="color:#ff6b6b;background:rgba(255,107,107,.15)">' + esc(rveVis(t.substr(o.i, o.n))) + '</b>' : '<b style="color:#ff6b6b">▾</b>';
+  return sp((a ? '…' : '') + t.slice(a, o.i)) + mid + sp(t.slice(o.i + o.n, b) + (b < t.length ? '…' : ''));
+}
+function rveFixTxt(o) { if (o.rep == null) return ''; const t = String(o.h.text), a = Math.max(0, o.i - 14), b = Math.min(t.length, o.i + o.n + 14); return (t.slice(a, o.i) + o.rep + t.slice(o.i + o.n, b)).replace(/\s+/g, ' ').trim(); }
+/* la sección del cuadro de «Revisar ortografía» */
+function rveSection(box) {
+  const L = rveAll();
+  if (!L.length) { box.innerHTML = '<p class="hint" style="margin:0 0 6px">✓ Puntuación y espacios: sin avisos</p>'; return 0; }
+  box.innerHTML = `<div style="display:flex;align-items:center;gap:8px;margin:0 0 4px"><b style="flex:1">Puntuación y espacios · ${L.length} aviso(s)</b>${L.some(o => o.rep != null) ? '<button class="btn" data-re="all" title="Corrige todos los avisos de esta lista (Cmd+Z lo devuelve)">Corregir todo</button>' : ''}</div>` +
+    L.slice(0, 150).map((o, k) => `<div class="rve-r" data-k="${k}" style="padding:6px 0;border-bottom:1px solid var(--line)"><div style="display:flex;gap:6px;align-items:center"><span style="flex:1;min-width:0">${RVE_WHY[o.why]}${o.rep != null && /pegado|repetida|mayus|abre/.test(o.why) ? ` <span class="hint">→ «${esc(rveFixTxt(o))}»</span>` : ''}</span><button class="btn" data-re="go">Buscar</button>${o.rep != null ? '<button class="btn" data-re="fix">Corregir</button>' : ''}<button class="btn" data-re="ign" title="No marcar este aviso">Ignorar</button></div><div class="hint" style="margin-top:2px">${rveCtx(o)}</div></div>`).join('');
+  box.__L = L; return L.length;
+}
+function rveWire(box, dlg) {
+  box.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-re]'); if (!b) return; const L = box.__L || [];
+    if (b.dataset.re === 'all') { const n = rveApply(L); rveSection(box); toast(`${n} corrección(es) de puntuación · Cmd+Z lo devuelve`); return; }
+    const o = L[+b.closest('.rve-r').dataset.k]; if (!o) return;
+    if (b.dataset.re === 'ign') { RVE_IGN.add(rveKey(o)); rveSection(box); return; }
+    if (b.dataset.re === 'go') { dlg.close(); rveGo(o); return; }
+    rveApply([o]); rveSection(box);
+  });
+}
+function rveGo(o) {
+  const h = o.h; if (typeof setMode === 'function' && S.mode !== 'maqueta' && S.mode !== 'vector') setMode('maqueta');
+  const pi = S.pages.findIndex(p => !p.master && overlaps(h, p)); if (pi >= 0) S.pg = pi;
+  S.sel = [h.id]; zoomSel(); if (S.zoom > 2) { const b = selBounds(), W = cv.clientWidth, Hh = cv.clientHeight; S.zoom = 2; S.ox = W / 2 - (b.x + b.w / 2) * 2; S.oy = Hh / 2 - (b.y + b.h / 2) * 2; render(); } buildPanel();
+  setTimeout(() => { openTextEdit(h, false); const t = $('#ted'); if (!t || t.hidden) return; t.focus(); t.setSelectionRange(o.i, o.i + Math.max(o.n, 0)); toast(RVE_WHY[o.why] + ' · corrígelo y pulsa Esc'); }, 60);
+}
+window.__rve = { scan: rveScan, all: rveAll, apply: rveApply, section: rveSection, on: rveOn, KEY: RVE_KEY };
 /* ============================================================
    v146 · Tablas de Layout
    La herramienta Tabla dejaba un grupo suelto de rectángulos y textos: nada lo recolocaba.
@@ -23270,6 +23399,18 @@ window.__regresion = async function () {
       const rng = JSON.stringify(__expdlg.parseRng('2-1, 99')) === JSON.stringify(regPages().length > 1 ? [1, 2] : [1]);
       if (d) { const cb = d.querySelector('[data-dl=cancel]'); if (cb) cb.click(); else d.remove(); } __expa.off = true;
       chk('Exportar: un cuadro con formatos (PNG, JPEG, WebP, PDF, SVG, PDF imagen) y sus opciones (calidad, imprenta, páginas)', fm === 6 && q && pdf && rng, JSON.stringify({ fm, q, pdf, rng, lbl })); }
+    { /* v235: revisar escritura — frases pegadas, espacios, ¿¡, mayúsculas, repetidas; respeta precios, horas, puntos guía, webs */
+      const pg = S.pages.find(q => !q.master) || S.pages[0];
+      const src = 'Pollo asado.Servido con arroz  y frijoles .\nTacos con con salsa \nquieres probar el mole?\nHorario 10:30 a.m. ~ $1,200.50\nwww.mezcalito.com ventas@mezcalito.mx\nOrden.........12.50\nincluye bebida. aprox. dos piezas\nASK ABOUT OUR SPECIALS!\n( con queso )\nmahi mahi beans\u200B\u200B\nTortas (jamón';
+      const t = mkText(pg.x + 50, pg.y + 50, src, { frame: true, w: 600, h: 400, fs: 14 }); S.objs.push(t); tcache.clear();
+      const L = __rve.scan(t), whys = L.map(o => o.why).sort().join(','), cnt = w => L.filter(o => o.why === w).length;
+      const ok1 = cnt('pegado') === 1 && cnt('doble') === 1 && cnt('antes') === 1 && cnt('repetida') === 1 && cnt('final') === 1 && cnt('abre') === 1 && cnt('mayus') === 1 && cnt('parenesp') === 2 && cnt('paren') === 1 && cnt('invis') === 1;
+      __rve.apply(L); const out = t.text, L2 = __rve.scan(t).filter(o => o.why !== 'paren');
+      const want = 'Pollo asado. Servido con arroz y frijoles.\nTacos con salsa\n¿quieres probar el mole?\nHorario 10:30 a.m. ~ $1,200.50\nwww.mezcalito.com ventas@mezcalito.mx\nOrden.........12.50\nincluye bebida. Aprox. dos piezas\nASK ABOUT OUR SPECIALS!\n(con queso)\nmahi mahi beans\nTortas (jamón';
+      S.objs = S.objs.filter(o => o !== t); tcache.clear(); render();
+      const box = document.createElement('div'); S.objs.push(t); const nb = __rve.section(box); S.objs = S.objs.filter(o => o !== t);
+      chk('Revisar escritura: encuentra frases pegadas, espacios de más, ¿ que falta, minúscula al empezar, repetidas y paréntesis; las corrige sin tocar precios, horas, webs ni puntos guía', ok1 && out === want && !L2.length && nb >= 1, JSON.stringify({ whys, out, L2: L2.map(o => o.why) }));
+    }
     { /* v234: el PDF en RGB declara sRGB en todo (colores y fotos), también el PDF imagen: ningún visor puede saturarlo */
       const po0 = window.__pdfOptTmp; window.__pdfOptTmp = Object.assign({}, window.__pdfOpt || {}, { cs: 'rgb', icc: 1 });
       let tv = '', ti = ''; try { const bv = await buildVectorPDF(); tv = await (bv instanceof Blob ? bv : new Blob([bv])).text(); } catch (e) { tv = 'ERR ' + e; } finally { window.__pdfOptTmp = po0; }
