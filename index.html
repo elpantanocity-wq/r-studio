@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v233</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v234</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -4240,15 +4240,16 @@ async function buildPDF(k) {
   const enc = new TextEncoder(), parts = [], off = []; let len = 0;
   const push = b => { const u = typeof b === 'string' ? enc.encode(b) : b; parts.push(u); len += u.length; };
   const obj = (n, body) => { off[n] = len; push(`${n} 0 obj\n${body}\nendobj\n`); };
-  const N = 2 + pages.length * 3;
+  const N = 2 + pages.length * 3 + 1, ICC = N; /* v234: perfil sRGB dentro: las fotos se ven igual que en la app en cualquier visor */
   push('%PDF-1.4\n'); obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
   obj(2, `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}] >>`);
   pages.forEach((pg, i) => {
     const a = 3 + i * 3, c = a + 1, im = a + 2, content = `q ${pg.pw} 0 0 ${pg.ph} 0 0 cm /Im0 Do Q`;
     obj(a, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pg.pw} ${pg.ph}] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${c} 0 R >>`);
     obj(c, `<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
-    off[im] = len; push(`${im} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${pg.w} /Height ${pg.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.bytes.length} >>\nstream\n`); push(pg.bytes); push('\nendstream\nendobj\n');
+    off[im] = len; push(`${im} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${pg.w} /Height ${pg.h} /ColorSpace [/ICCBased ${ICC} 0 R] /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.bytes.length} >>\nstream\n`); push(pg.bytes); push('\nendstream\nendobj\n');
   });
+  { const icc = PDFX.srgbICC(); off[ICC] = len; push(`${ICC} 0 obj\n<< /N 3 /Alternate /DeviceRGB /Length ${icc.length} >>\nstream\n`); push(icc); push('\nendstream\nendobj\n'); }
   const xref = len; push(`xref\n0 ${N + 1}\n0000000000 65535 f \n`); for (let n = 1; n <= N; n++) push(String(off[n]).padStart(10, '0') + ' 00000 n \n');
   push(`trailer\n<< /Size ${N + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
   return new Blob(parts, { type: 'application/pdf' });
@@ -4353,30 +4354,33 @@ async function pdfImage(W, cnv, PO) {
   let src = rgb; if (PO.cs === 'gray') { const gy = iccPixGray(rgb, n); src = new Uint8Array(n * 3); for (let i = 0; i < n; i++) src[i * 3] = src[i * 3 + 1] = src[i * 3 + 2] = gy[i]; }
   if (PO.jpg) { /* JPEG: se codifica el color sin el alfa (la transparencia va aparte, en SMask), así los bordes no se oscurecen */
     const t = document.createElement('canvas'); t.width = w; t.height = h; const x = t.getContext('2d'), id = x.createImageData(w, h); for (let i = 0; i < n; i++) { id.data[i * 4] = src[i * 3]; id.data[i * 4 + 1] = src[i * 3 + 1]; id.data[i * 4 + 2] = src[i * 3 + 2]; id.data[i * 4 + 3] = 255; } x.putImageData(id, 0, 0);
-    const bl = await new Promise(r => t.toBlob(r, 'image/jpeg', Math.max(.1, Math.min(1, (PO.jq || 90) / 100)))); if (bl) { const by = new Uint8Array(await bl.arrayBuffer()); return W.add(hd + ` /ColorSpace /DeviceRGB /Filter /DCTDecode /Length ${by.length}` + sm, by); }
+    const bl = await new Promise(r => t.toBlob(r, 'image/jpeg', Math.max(.1, Math.min(1, (PO.jq || 90) / 100)))); if (bl) { const by = new Uint8Array(await bl.arrayBuffer()); return W.add(hd + ` /ColorSpace ${W.rgbCS || '/DeviceRGB'} /Filter /DCTDecode /Length ${by.length}` + sm, by); }
   }
   if (PO.cs === 'gray') { const g = new Uint8Array(n); for (let i = 0; i < n; i++) g[i] = src[i * 3]; return W.stream(hd + ' /ColorSpace /DeviceGray' + sm, g); }
-  return W.stream(hd + ' /ColorSpace /DeviceRGB' + sm, rgb);
+  return W.stream(hd + ' /ColorSpace ' + (W.rgbCS || '/DeviceRGB') + sm, rgb);
 }
 const pdfSheetTitle = sheet => sheet.length > 1 ? 'Páginas ' + pageNumber(sheet[0][0]) + '–' + pageNumber(sheet[sheet.length - 1][0]) : pageLabel(sheet[0][0]);
 async function buildVectorPDF() {
   await adjReady();
   const W = new PDFW(), regs = S.pages.map((p, i) => [p, i]).filter(([p]) => !p.master && (!window.PDF_ONLY || PDF_ONLY.has(p.id))), /* v218: PDF_ONLY = páginas elegidas en el cuadro Exportar */ pagesId = W.reserve(), kids = [], fontId = W.add('/Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding');
   const PO = Object.assign({}, PDFO0, window.__pdfOptTmp || window.__pdfOpt || {}), PPX = window.__pdfPrintTmp || window.__pdfPrint || {}; W.ver = /^1\.[3-7]$/.test(PO.ver) ? PO.ver : '1.7';
-  const CSN = PO.cs === 'cmyk' ? '@CMYKCS@' : PO.cs === 'gray' ? '/DeviceGray' : '/DeviceRGB', FOP = PO.cs === 'cmyk' ? 'k' : PO.cs === 'gray' ? 'g' : 'rg', cvt = c => PO.cs === 'cmyk' ? pdfCmyk(c, PO.kb !== 0) : PO.cs === 'gray' ? pdfLum(c) : c;
+  let CSN = PO.cs === 'cmyk' ? '@CMYKCS@' : PO.cs === 'gray' ? '/DeviceGray' : '/DeviceRGB', FOP = PO.cs === 'cmyk' ? 'k' : PO.cs === 'gray' ? 'g' : 'rg', cvt = c => PO.cs === 'cmyk' ? pdfCmyk(c, PO.kb !== 0) : PO.cs === 'gray' ? pdfLum(c) : c;
   const cvtH = hex => { const sp = PO.cs === 'cmyk' && iccSpec(hex); return sp ? sp.map(v => v / 100) : cvt(hexRGB(hex)); }; /* v228: CMYK escrito a mano → tal cual */
   /* v229: en CMYK los colores van en el espacio ICC del PDF (/CSK); el negro solo-K sigue en DeviceCMYK para que sobreimprima bien */
   if (PO.cs === 'cmyk' && typeof iccSelect === 'function') iccSelect(PO.prof || 'generic'); /* v231: perfil elegido */
   if (PO.cs === 'cmyk' && PO.icc !== 0 && !W.cmykCS) { const pid = await W.stream('/N 4 /Alternate /DeviceCMYK', iccProfile()); W.cmykCS = `[/ICCBased ${pid} 0 R]`; W.cmykProf = pid; }
-  const colOp = (v, st) => { const s = v.map(nn).join(' '); if (PO.cs !== 'cmyk' || !W.cmykCS || (!v[0] && !v[1] && !v[2])) return `${s} ${st ? FOP.toUpperCase() : FOP}`; return st ? `/CSK CS ${s} SC` : `/CSK cs ${s} sc`; };
+  const colOp = (v, st) => { const s = v.map(nn).join(' '); if (PO.cs === 'rgb' && W.rgbCS) return st ? `/CSR CS ${s} SC` : `/CSR cs ${s} sc`; if (PO.cs !== 'cmyk' || !W.cmykCS || (!v[0] && !v[1] && !v[2])) return `${s} ${st ? FOP.toUpperCase() : FOP}`; return st ? `/CSK CS ${s} SC` : `/CSK cs ${s} sc`; };
   const colF = hex => colOp(cvtH(hex), false), colS = hex => colOp(cvtH(hex), true);
   const isBlack = c => typeof c === 'string' && /^#?0{6}$/.test(c), OCG = new Map(), titles = []; let nRast = 0, nEmb = 0, nCurv = 0, nTrace = 0;
   const FR = PDFT.reg(W); /* v231: fuentes incrustadas */
   /* v231: perfil sRGB incrustado (RGB) · tintas planas (muestras globales marcadas «Plana») como colores /Separation */
   if (PO.cs === 'rgb' && PO.icc !== 0 && !W.srgb) W.srgb = await W.stream('/N 3 /Alternate /DeviceRGB', PDFX.srgbICC());
+  /* v234: en RGB todo va marcado como sRGB de forma explícita (colores, degradados, fotos). Con «DeviceRGB» algunos visores del Mac
+     pintaban los colores tal cual en la pantalla de gama amplia (P3) y fotos y letras se veían más saturadas que en la app */
+  if (PO.cs === 'rgb' && W.srgb) { W.rgbCS = `[/ICCBased ${W.srgb} 0 R]`; CSN = W.rgbCS; }
   const SPOT = new Map(), spotOf = (o, st) => { if (PO.spot === 0 || PO.cs === 'gray') return null; const id = st ? o.strokeSw : o.fillSw, v = st ? o.stroke : o.fill; if (!id || typeof v !== 'string') return null; const g = (S.gsw || []).find(x => x.id === id); if (!g || !g.spot || String(g.hex).toLowerCase() !== v.toLowerCase()) return null;
     let e = SPOT.get(id); if (!e) { const nm = '/' + [...new TextEncoder().encode(String(g.name || 'Tinta').trim() || 'Tinta')].map(b => (b > 32 && b < 127 && !'#()<>[]{}/%'.includes(String.fromCharCode(b))) ? String.fromCharCode(b) : '#' + b.toString(16).padStart(2, '0')).join(''), alt = cvtH(g.hex);
-      e = { nm: 'SP' + SPOT.size, arr: `[/Separation ${nm} ${PO.cs === 'cmyk' ? (W.cmykCS || '/DeviceCMYK') : '/DeviceRGB'} << /FunctionType 2 /Domain [0 1] /C0 [${PO.cs === 'cmyk' ? '0 0 0 0' : '1 1 1'}] /C1 [${alt.map(nn).join(' ')}] /N 1 >>]` }; SPOT.set(id, e); } return e.nm; };
+      e = { nm: 'SP' + SPOT.size, arr: `[/Separation ${nm} ${PO.cs === 'cmyk' ? (W.cmykCS || '/DeviceCMYK') : (W.rgbCS || '/DeviceRGB')} << /FunctionType 2 /Domain [0 1] /C0 [${PO.cs === 'cmyk' ? '0 0 0 0' : '1 1 1'}] /C1 [${alt.map(nn).join(' ')}] /N 1 >>]` }; SPOT.set(id, e); } return e.nm; };
   const LAYOFF = new Set(); let nLinks = 0;
   const dt = new Date(), p2 = v => String(v).padStart(2, '0'), stamp = `${dt.getFullYear()}${p2(dt.getMonth() + 1)}${p2(dt.getDate())}${p2(dt.getHours())}${p2(dt.getMinutes())}${p2(dt.getSeconds())}`;
   const info = W.add(`/Title (${waText(PO.title || slug())}) /Producer (R Studio)${PO.author ? ` /Author (${waText(PO.author)})` : ''} /CreationDate (D:${stamp})`);
@@ -4517,7 +4521,7 @@ async function buildVectorPDF() {
       mk += `q BT /F1 6 Tf ${PO.cs === 'cmyk' ? '0 0 0 1' : REG} ${FOP} 24 ${nn(-(bPt + 15))} Td (${waText(t.length > max ? t.slice(0, max - 1) + '…' : t)}) Tj ET Q\n`;
     }
     const cs = await W.stream('', lat1(M ? `q 1 0 0 1 ${nn(M)} ${nn(M)} cm q ${base.map(nn).join(' ')} cm\n${c}Q\n${mk}Q` : `q ${base.map(nn).join(' ')} cm\n${c}Q`)), gsRes = Object.values(res.gs).map(g => `/${g.n} ${W.add(g.d)} 0 R`).join(' ');
-    const resStr = `/ProcSet [/PDF /Text /ImageC /ImageB] /Font << /F1 ${fontId} 0 R ${FR.res()} >>${Object.keys(res.oc).length ? ` /Properties << ${Object.entries(res.oc).map(([n, id]) => `/${n} ${id} 0 R`).join(' ')} >>` : ''} /ExtGState << ${gsRes} >> /Pattern << ${Object.entries(res.pat).map(([n, id]) => `/${n} ${id} 0 R`).join(' ')} >> /XObject << ${Object.entries(res.xo).map(([n, id]) => `/${n} ${id} 0 R`).join(' ')} >>${W.cmykCS || W.srgb || SPOT.size ? ` /ColorSpace << ${W.cmykCS ? `/CSK ${W.cmykCS} ` : ''}${W.srgb ? `/DefaultRGB [/ICCBased ${W.srgb} 0 R] ` : ''}${[...SPOT.values()].map(e => `/${e.nm} ${e.arr}`).join(' ')} >>` : ''}`;
+    const resStr = `/ProcSet [/PDF /Text /ImageC /ImageB] /Font << /F1 ${fontId} 0 R ${FR.res()} >>${Object.keys(res.oc).length ? ` /Properties << ${Object.entries(res.oc).map(([n, id]) => `/${n} ${id} 0 R`).join(' ')} >>` : ''} /ExtGState << ${gsRes} >> /Pattern << ${Object.entries(res.pat).map(([n, id]) => `/${n} ${id} 0 R`).join(' ')} >> /XObject << ${Object.entries(res.xo).map(([n, id]) => `/${n} ${id} 0 R`).join(' ')} >>${W.cmykCS || W.srgb || SPOT.size ? ` /ColorSpace << ${W.cmykCS ? `/CSK ${W.cmykCS} ` : ''}${W.srgb ? `/DefaultRGB [/ICCBased ${W.srgb} 0 R] /CSR [/ICCBased ${W.srgb} 0 R] ` : ''}${[...SPOT.values()].map(e => `/${e.nm} ${e.arr}`).join(' ')} >>` : ''}`;
     const annots = LNK.map(l => { nLinks++; const X = x => M + kp * (x - p.x), Y = y => M + kp * (p.y + p.h - y); return W.add(`/Type /Annot /Subtype /Link /Rect [${nn(X(l.box[0]))} ${nn(Y(l.box[3]))} ${nn(X(l.box[2]))} ${nn(Y(l.box[1]))}] /Border [0 0 0] /A << /S /URI /URI (${waText(l.uri)}) >>`); });
     kids.push(W.add(`/Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${nn(tw + 2 * M)} ${nn(th + 2 * M)}]${M ? ` /TrimBox [${nn(M)} ${nn(M)} ${nn(M + tw)} ${nn(M + th)}] /BleedBox [${nn(M - bPt)} ${nn(M - bPt)} ${nn(M + tw + bPt)} ${nn(M + th + bPt)}]` : ''} /Contents ${cs} 0 R /Resources << ${resStr} >>${annots.length ? ` /Annots [${annots.map(a => a + ' 0 R').join(' ')}]` : ''}`));
   }
@@ -23266,6 +23270,12 @@ window.__regresion = async function () {
       const rng = JSON.stringify(__expdlg.parseRng('2-1, 99')) === JSON.stringify(regPages().length > 1 ? [1, 2] : [1]);
       if (d) { const cb = d.querySelector('[data-dl=cancel]'); if (cb) cb.click(); else d.remove(); } __expa.off = true;
       chk('Exportar: un cuadro con formatos (PNG, JPEG, WebP, PDF, SVG, PDF imagen) y sus opciones (calidad, imprenta, páginas)', fm === 6 && q && pdf && rng, JSON.stringify({ fm, q, pdf, rng, lbl })); }
+    { /* v234: el PDF en RGB declara sRGB en todo (colores y fotos), también el PDF imagen: ningún visor puede saturarlo */
+      const po0 = window.__pdfOptTmp; window.__pdfOptTmp = Object.assign({}, window.__pdfOpt || {}, { cs: 'rgb', icc: 1 });
+      let tv = '', ti = ''; try { const bv = await buildVectorPDF(); tv = await (bv instanceof Blob ? bv : new Blob([bv])).text(); } catch (e) { tv = 'ERR ' + e; } finally { window.__pdfOptTmp = po0; }
+      try { const bi = await buildPDF(.5); ti = await bi.text(); } catch (e) { ti = 'ERR ' + e; }
+      const okV = /\/CSR \[\/ICCBased/.test(tv) && !/\/ColorSpace \/DeviceRGB/.test(tv), okI = /\/ColorSpace \[\/ICCBased \d+ 0 R\]/.test(ti) && !/\/ColorSpace \/DeviceRGB/.test(ti) && /\/N 3 \/Alternate \/DeviceRGB/.test(ti);
+      chk('PDF en RGB y PDF imagen: color marcado como sRGB (sin DeviceRGB), igual que en la app', okV && okI, JSON.stringify({ okV, okI, v: tv.slice(0, 40), i: ti.slice(0, 40) })); }
     { /* v233: fotos guardadas aparte una sola vez (autoguardado/copias/pestañas ligeros) y copia reducida para la pantalla */
       const cv = document.createElement('canvas'); cv.width = 3000; cv.height = 60; const cx = cv.getContext('2d'), id = cx.createImageData(3000, 60); for (let i = 0; i < id.data.length; i++) id.data[i] = (i % 4 === 3) ? 255 : (Math.random() * 255) | 0; cx.putImageData(id, 0, 0);
       const d = cv.toDataURL('image/jpeg', .9), light = JSON.stringify({ f: 'pliego', objs: [{ id: 1, href: rtok(d) }] }), pk = imgPack(light), h = [...pk.need.keys()][0];
