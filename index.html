@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v235</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v237</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -4440,7 +4440,7 @@ async function buildVectorPDF() {
       return out;
     };
     for (const [pg, pi] of sheet) {
-    const PIPE = L => L.filter(o => overlaps(o, pg)).flatMap(rsSplit).flatMap(o => o.type === 'path' && o.ah && typeof arrowItems === 'function' ? [o, ...arrowItems(o)] : [o]).flatMap(o => o.type === 'path' && o.wp && typeof wpItems === 'function' ? wpItems(o) : [o]).flatMap(o => typeof bdItems === 'function' ? bdItems(o) : [o]);
+    const PIPE = L => L.filter(o => overlaps(o, pg)).flatMap(rsSplit).flatMap(o => o.type === 'path' && o.ah && typeof arrowItems === 'function' ? [o, ...arrowItems(o)] : [o]).flatMap(o => o.type === 'path' && o.wp && typeof wpItems === 'function' ? wpItems(o) : [o]).flatMap(o => typeof bdItems === 'function' ? bdItems(o) : [o]).flatMap(o => o.sstyle && o.sstyle !== 'solid' && typeof ssPdfItems === 'function' ? ssPdfItems(o) : [o]); /* v236: estilos de trazo en el PDF */
     /* v221: «Capas»: cada grupo de primer nivel (por su nombre) es una capa del PDF que se puede ocultar en Acrobat */
     const items = PO.rast === 'all' ? [] : PO.lay ? pageItems(pi).flatMap(t => { const hid = t.hidden && t.type === 'group' && PO.layh; if (t.hidden && !hid) return []; const ly = t.type === 'group' ? (t.name || 'Grupo') + (hid ? ' ' : '') : null; if (hid) LAYOFF.add(ly); return PIPE(flat([hid ? Object.assign({}, t, { hidden: false }) : t], 1, 'normal')).map(o => (o._ly = ly, o)); }) : PIPE(flat(pageItems(pi), 1, 'normal'));
     /* v230: grupos con máscara (marcos de foto, recortes) como recorte vectorial, como Affinity: la foto va con su resolución y el borde
@@ -6434,6 +6434,23 @@ Igualar estilos de texto… ⇒ Match text styles…
 Igualar ⇒ Match
 Cambiar ⇒ Change
 Ignorar ⇒ Ignore
+Bajar uno ⇒ Back One
+Subir uno ⇒ Forward One
+Restablecer el estilo ⇒ Reset style
+Largo ⇒ Length
+Altura de las ondas o picos ⇒ Height of the waves or peaks
+Ancho de cada onda (más = curvas más abiertas) ⇒ Width of each wave (more = wider curves)
+Largo de cada guion ⇒ Length of each dash
+Tamaño del dibujo ⇒ Pattern size
+Separación entre las líneas ⇒ Spacing between lines
+Separación entre guiones, puntos o traviesas ⇒ Spacing between dashes, dots or ties
+Grosor de cada línea ⇒ Thickness of each line
+Grosor de los guiones o tamaño de los puntos ⇒ Dash thickness or dot size
+Grosor de la línea del dibujo ⇒ Pattern line thickness
+Mueve el dibujo a lo largo del trazo ⇒ Moves the pattern along the stroke
+Volver al dibujo original del estilo ⇒ Back to the original style pattern
+Largo de las traviesas ⇒ Length of the ties
+Tamaño del brillo ⇒ Glow size
 Corregir ⇒ Fix
 Corregir todo ⇒ Fix all
 Palabras ⇒ Words
@@ -11137,6 +11154,22 @@ const SS_DASH = { dash32: o => [`${o.sw * 3} ${o.sw * 2}`, 'butt', 1], dash44: o
   dashdot: o => [`${o.sw * 3} ${o.sw * 1.3} ${o.sw} ${o.sw * 1.3}`, 'butt', 1], dashdotdot: o => [`${o.sw * 3} ${o.sw * 1.3} ${o.sw} ${o.sw * 1.3} ${o.sw} ${o.sw * 1.3}`, 'butt', 1], longdash: o => [`${o.sw * 6} ${o.sw * 3}`, 'butt', 1],
   sdots: o => [`0.1 ${o.sw * 1.6}`, 'round', .6], rdots: o => [`0.1 ${o.sw * 2.6}`, 'round', 1.7], stitch: o => [`${o.sw * 2.2} ${o.sw * 1.4}`, 'butt', .45] };
 const SS_WAVE = { wavy: 'sin', zigzag: 'tri', square: 'sq', scallop: 'arc' };
+/* v236 · ajustes del estilo de trazo (o.ssp): a = altura, l = largo / tamaño, g = separación, w = grosor (en %, 100 = normal), o = desfase (0–100 %).
+   Sin o.ssp todo sale exactamente igual que antes. */
+const ssP = o => { const p = o.ssp || {}, q = (v, lo, hi) => v == null || !isFinite(v) ? 1 : Math.max(lo, Math.min(hi, v / 100)); return { a: q(p.a, 0, 10), l: q(p.l, .1, 10), g: q(p.g, 0, 10), w: q(p.w, .1, 10), o: Math.max(-100, Math.min(100, +p.o || 0)) / 100 }; };
+/* qué ajustes tiene sentido mostrar para cada estilo */
+function ssKnobs(k) {
+  if (SS_WAVE[k]) return ['a', 'l', 'w', 'o'];
+  if (SS_DASH[k]) return ['l', 'g', 'w', 'o'];
+  if (SS_BANDS[k]) return ['g', 'w'];
+  if (k === 'railway') return ['a', 'g', 'w', 'o'];
+  if (k === 'dotline') return ['g', 'w', 'o'];
+  if (k === 'neon') return ['a', 'w'];
+  if (k === 'slantL' || k === 'slantR' || k === 'diamond') return ['l', 'w'];
+  return [];
+}
+/* rayas: los números pares son trazo, los impares hueco */
+function ssDashP(d, P) { const v = String(d).split(/\s+/).map(Number); return v.map((x, i) => i % 2 ? x * P.l * P.g : x < .2 ? x : x * P.l).map(x => Math.round(x * 1000) / 1000); }
 function ssPreview(k) {
   const c = 'currentColor', W = 6, y = 11; let body = '';
   if (SS_BANDS[k]) body = SS_BANDS[k].map(([a, b]) => `<rect x="0" y="${y + a * W * 1.6}" width="120" height="${(b - a) * W * 1.6}" fill="${c}"/>`).join('');
@@ -11164,21 +11197,23 @@ function rectCornerD(o) {
 function wavyD(o, kind) {
   const t = Object.assign({}, o, { rot: 0, mx: 0, my: 0 }), subs = toPathSubs(t); if (!subs) return null;
   const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', segsToD(subs)); let L; try { L = p.getTotalLength(); } catch (e) { return null; } if (!(L > 0)) return null;
-  const lam = Math.max(o.sw * 3, 6), amp = Math.max(o.sw * 0.9, 1.5), N = Math.min(4000, Math.max(8, Math.round(L / (lam / (kind === 'sq' ? 24 : kind === 'tri' ? 2 : 8))))); let d = '';
-  for (let i = 0; i <= N; i++) { const s = L * i / N, q = p.getPointAtLength(s), q2 = p.getPointAtLength(Math.min(L, s + .5)), q1 = p.getPointAtLength(Math.max(0, s - .5)); let tx = q2.x - q1.x, ty = q2.y - q1.y; const m = Math.hypot(tx, ty) || 1; tx /= m; ty /= m; const ang = s / lam * 2 * Math.PI, w = (kind === 'tri' ? Math.asin(Math.sin(ang)) * 2 / Math.PI : kind === 'sq' ? Math.max(-1, Math.min(1, Math.sin(ang) * 4)) : kind === 'arc' ? 1 - 2 * Math.abs(Math.sin(ang / 2)) : Math.sin(ang)) * amp; d += (i ? 'L' : 'M') + (q.x - ty * w).toFixed(2) + ' ' + (q.y + tx * w).toFixed(2); }
+  const P = ssP(o), lam = Math.max(o.sw * 3, 6) * P.l, amp = Math.max(o.sw * 0.9, 1.5) * P.a, ph = P.o * 2 * Math.PI, N = Math.min(4000, Math.max(8, Math.round(L / (lam / (kind === 'sq' ? 24 : kind === 'tri' ? (o.ssp ? 16 : 2) : 8))))); let d = '';
+  for (let i = 0; i <= N; i++) { const s = L * i / N, q = p.getPointAtLength(s), q2 = p.getPointAtLength(Math.min(L, s + .5)), q1 = p.getPointAtLength(Math.max(0, s - .5)); let tx = q2.x - q1.x, ty = q2.y - q1.y; const m = Math.hypot(tx, ty) || 1; tx /= m; ty /= m; const ang = s / lam * 2 * Math.PI + ph, w = (kind === 'tri' ? Math.asin(Math.sin(ang)) * 2 / Math.PI : kind === 'sq' ? Math.max(-1, Math.min(1, Math.sin(ang) * 4)) : kind === 'arc' ? 1 - 2 * Math.abs(Math.sin(ang / 2)) : Math.sin(ang)) * amp; d += (i ? 'L' : 'M') + (q.x - ty * w).toFixed(2) + ' ' + (q.y + tx * w).toFixed(2); }
   return d;
 }
 function strokeStyleSvg(o, defs, G, ext, tr) {
   const k = o.sstyle, W = o.sw || 1, col = typeof o.stroke === 'string' ? o.stroke : '#000000', id = 'ss_' + o.id, none = ' stroke="none"', fillOnly = G(` fill="${paint(o.fill, o.id, 'f', defs)}"${none}`, '');
   const wrap = body => `<g${ext}>${fillOnly}${body}</g>`, lj = ` stroke-linejoin="${o.join || 'round'}"`;
-  if (SS_DASH[k]) { const [d, cap, m] = SS_DASH[k](o); return wrap(G(` fill="none" stroke="${col}" stroke-width="${W * m}" stroke-dasharray="${d}" stroke-linecap="${cap}"${lj}`, '')); }
-  if (SS_WAVE[k]) { const d = wavyD(o, SS_WAVE[k]); if (!d) return null; return wrap(`<path d="${d}" fill="none" stroke="${col}" stroke-width="${Math.max(W * .8, 1)}" stroke-linejoin="round" stroke-linecap="round"${tr}/>`); }
-  if (k === 'railway') return wrap(G(` fill="none" stroke="${col}" stroke-width="${f(Math.max(W * .35, .6))}"${lj}`, '') + G(` fill="none" stroke="${col}" stroke-width="${f(W * 1.8)}" stroke-dasharray="${f(Math.max(W * .35, .6))} ${f(W * 1.1)}" stroke-linecap="butt"${lj}`, ''));
-  if (k === 'dotline') return wrap(G(` fill="none" stroke="${col}" stroke-width="${f(Math.max(W * .3, .5))}"${lj}`, '') + G(` fill="none" stroke="${col}" stroke-width="${f(W * 1.5)}" stroke-dasharray="0.1 ${f(W * 3)}" stroke-linecap="round"${lj}`, ''));
-  if (k === 'neon') return wrap([[3, .18], [1.8, .35], [.9, 1]].map(([m, op]) => G(` fill="none" stroke="${col}" stroke-opacity="${op}" stroke-width="${f(W * m)}" stroke-linecap="round"${lj}`, '')).join('') + G(` fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="${f(Math.max(W * .3, .5))}"${lj}`, ''));
-  if (k === 'slantL' || k === 'slantR') { const sz = Math.max(W * .8, 3); defs.push(`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${f(sz)}" height="${f(sz)}" patternTransform="rotate(${k === 'slantL' ? 45 : -45})"><rect width="${f(sz * .35)}" height="${f(sz)}" fill="${col}"/></pattern>`); return wrap(G(` fill="none" stroke="url(#${id})" stroke-width="${W}"${lj}`, '')); }
-  if (k === 'diamond') { const sz = Math.max(W * 1.1, 5); defs.push(`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${f(sz)}" height="${f(sz)}"><path d="M${f(sz / 2)} ${f(sz * .1)} L${f(sz * .9)} ${f(sz / 2)} L${f(sz / 2)} ${f(sz * .9)} L${f(sz * .1)} ${f(sz / 2)}Z" fill="#fff" stroke="${col}" stroke-width="${f(Math.max(.8, sz * .08))}"/></pattern>`); return wrap(G(` fill="none" stroke="url(#${id})" stroke-width="${f(Math.max(W, sz * 1.1))}"${lj}`, '')); }
-  const bands = SS_BANDS[k]; if (!bands) return null;
+  const P = ssP(o), sp = !!o.ssp;
+  if (SS_DASH[k]) { let [d, cap, m] = SS_DASH[k](o), off = ''; if (sp) { const v = ssDashP(d, P); d = v.join(' '); m *= P.w; if (P.o) off = ` stroke-dashoffset="${f(-P.o * v.reduce((x, y) => x + y, 0))}"`; } return wrap(G(` fill="none" stroke="${col}" stroke-width="${W * m}" stroke-dasharray="${d}" stroke-linecap="${cap}"${off}${lj}`, '')); }
+  if (SS_WAVE[k]) { const d = wavyD(o, SS_WAVE[k]); if (!d) return null; return wrap(`<path d="${d}" fill="none" stroke="${col}" stroke-width="${f(Math.max(W * .8, 1) * P.w)}" stroke-linejoin="round" stroke-linecap="round"${tr}/>`); }
+  if (k === 'railway') { const tw = Math.max(W * .35, .6) * P.w, gp = W * 1.1 * P.g, of = P.o ? ` stroke-dashoffset="${f(-P.o * (tw + gp))}"` : ''; return wrap(G(` fill="none" stroke="${col}" stroke-width="${f(Math.max(W * .35, .6) * (sp ? P.w : 1))}"${lj}`, '') + G(` fill="none" stroke="${col}" stroke-width="${f(W * 1.8 * P.a)}" stroke-dasharray="${f(tw)} ${f(gp)}" stroke-linecap="butt"${of}${lj}`, '')); }
+  if (k === 'dotline') { const gp = W * 3 * P.g, of = P.o ? ` stroke-dashoffset="${f(-P.o * gp)}"` : ''; return wrap(G(` fill="none" stroke="${col}" stroke-width="${f(Math.max(W * .3, .5))}"${lj}`, '') + G(` fill="none" stroke="${col}" stroke-width="${f(W * 1.5 * P.w)}" stroke-dasharray="0.1 ${f(gp)}" stroke-linecap="round"${of}${lj}`, '')); }
+  if (k === 'neon') return wrap([[3, .18], [1.8, .35], [.9, 1]].map(([m, op], i) => G(` fill="none" stroke="${col}" stroke-opacity="${op}" stroke-width="${f(W * (i < 2 ? .9 + (m - .9) * P.a : m) * P.w)}" stroke-linecap="round"${lj}`, '')).join('') + G(` fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="${f(Math.max(W * .3, .5) * P.w)}"${lj}`, ''));
+  if (k === 'slantL' || k === 'slantR') { const sz = Math.max(W * .8, 3) * P.l; defs.push(`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${f(sz)}" height="${f(sz)}" patternTransform="rotate(${k === 'slantL' ? 45 : -45})"><rect width="${f(Math.min(sz, sz * .35 * P.w))}" height="${f(sz)}" fill="${col}"/></pattern>`); return wrap(G(` fill="none" stroke="url(#${id})" stroke-width="${W}"${lj}`, '')); }
+  if (k === 'diamond') { const sz = Math.max(W * 1.1, 5) * P.l; defs.push(`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${f(sz)}" height="${f(sz)}"><path d="M${f(sz / 2)} ${f(sz * .1)} L${f(sz * .9)} ${f(sz / 2)} L${f(sz / 2)} ${f(sz * .9)} L${f(sz * .1)} ${f(sz / 2)}Z" fill="#fff" stroke="${col}" stroke-width="${f(Math.max(.8, sz * .08) * P.w)}"/></pattern>`); return wrap(G(` fill="none" stroke="url(#${id})" stroke-width="${f(Math.max(W, sz * 1.1))}"${lj}`, '')); }
+  let bands = SS_BANDS[k]; if (!bands) return null;
+  if (sp && (P.g !== 1 || P.w !== 1)) bands = bands.map(([a, b]) => { const c = (a + b) / 2, t = (b - a) / 2 * P.w, cc = c * (1 + (P.g - 1) * .6); return [cc - t, cc + t]; }); /* separación entre líneas y grosor de cada línea */
   const closed = o.type === 'rect' || o.type === 'ellipse' || (o.type === 'path' && o.subs.every(s => s.closed)), BIG = 'x="-100000" y="-100000" width="200000" height="200000"', parts = [];
   let n = 0;
   const one = (lo, hi, side) => { /* banda en el lado `side` (1 interior, -1 exterior, 0 ambos) entre |lo| y |hi| */
@@ -11195,6 +11230,25 @@ function strokeStyleSvg(o, defs, G, ext, tr) {
   return wrap(parts.join(''));
 }
 
+/* v236 · PDF vectorial: antes los estilos de trazo salían como una línea normal. Ahora guiones, puntos, ondas, zigzag, festón,
+   vía de tren, línea con puntos y neón van en vectores (con sus ajustes); los dobles, rayados y rombos (máscaras y tramas) como imagen nítida. */
+function ssPdfItems(o) {
+  const k = o.sstyle; if (!k || k === 'solid' || o.stroke === 'none' || !(o.sw > 0) || o.type === 'text' || o.type === 'image' || o.type === 'group' || o.pdfRaster) return [o];
+  const P = ssP(o), sp = !!o.ssp, W = o.sw, col = typeof o.stroke === 'string' ? o.stroke : '#000000';
+  const base = Object.assign({}, o, { sstyle: undefined, ssp: undefined }), out = [], hasF = o.fill && o.fill !== 'none';
+  const line = e => Object.assign({}, base, { fill: 'none', stroke: col, ah: undefined, wp: undefined }, e);
+  if (hasF) out.push(Object.assign({}, base, { stroke: 'none' }));
+  const dof = (v, f0) => P.o ? -P.o * (f0 != null ? f0 : v.reduce((x, y) => x + y, 0)) : undefined;
+  if (SS_DASH[k]) { let [d, cap, m] = SS_DASH[k](o); const v = sp ? ssDashP(d, P) : String(d).split(/\s+/).map(Number); if (sp) m *= P.w; out.push(line({ sw: W * m, da: v, cap, dof: dof(v), dash: undefined })); return out; }
+  if (k === 'railway') { const tw = Math.max(W * .35, .6) * P.w, gp = W * 1.1 * P.g; out.push(line({ sw: Math.max(W * .35, .6) * P.w, da: undefined, dash: undefined }), line({ sw: W * 1.8 * P.a, da: [tw, gp], cap: 'butt', dof: dof(null, tw + gp), dash: undefined })); return out; }
+  if (k === 'dotline') { const gp = W * 3 * P.g; out.push(line({ sw: Math.max(W * .3, .5), da: undefined, dash: undefined }), line({ sw: W * 1.5 * P.w, da: [.1, gp], cap: 'round', dof: dof(null, gp), dash: undefined })); return out; }
+  if (k === 'neon') { [[3, .18], [1.8, .35], [.9, 1]].forEach(([m, op], i) => out.push(line({ sw: W * (i < 2 ? .9 + (m - .9) * P.a : m) * P.w, op: (o.op == null ? 1 : o.op) * op, cap: 'round', da: undefined, dash: undefined }))); out.push(line({ stroke: '#ffffff', sw: Math.max(W * .3, .5) * P.w, op: (o.op == null ? 1 : o.op) * .75, da: undefined, dash: undefined })); return out; }
+  if (SS_WAVE[k] && !o.rot && !o.mx && !o.my && typeof parsePathD === 'function') {
+    const d = wavyD(o, SS_WAVE[k]), sb = d && parsePathD(d, MAT.I); if (sb && sb.length) { out.push(mkPath(sb, { fill: 'none', stroke: col, sw: Math.max(W * .8, 1) * P.w, cap: 'round', join: 'round', op: o.op, blend: o.blend })); return out; }
+  }
+  return [Object.assign({}, o, { pdfRaster: true })];
+}
+
 /* ---------- selector de estilo de trazo (lista con vistas previas) ---------- */
 function closeSSPop() { const m = document.getElementById('sspop'); if (m) m.remove(); }
 ACT['ss-open'] = () => {
@@ -11207,7 +11261,7 @@ ACT['ss-open'] = () => {
   m.addEventListener('mouseout', e => { const i = e.target.closest('.ssi'); if (i) i.style.background = i.dataset.ss === cur ? 'rgba(127,127,127,.3)' : ''; });
   m.addEventListener('click', e => {
     const i = e.target.closest('.ssi'); if (!i) return; const k = i.dataset.ss; closeSSPop();
-    L.forEach(o => { if (k === 'solid') delete o.sstyle; else o.sstyle = k; if (o.stroke === 'none') { o.stroke = '#14213d'; } if (SS_BANDS[k] && (o.sw || 0) < 6) o.sw = 8; else if (!(o.sw > 0)) o.sw = 2; });
+    L.forEach(o => { if (o.sstyle !== k) delete o.ssp; if (k === 'solid') delete o.sstyle; else o.sstyle = k; if (o.stroke === 'none') { o.stroke = '#14213d'; } if (SS_BANDS[k] && (o.sw || 0) < 6) o.sw = 8; else if (!(o.sw > 0)) o.sw = 2; });
     render(); commit(); buildPanel(); toast('Trazo: ' + (SSTYLES.find(x => x[0] === k) || [0, ''])[1]);
   });
 };
@@ -18951,6 +19005,7 @@ function stkPanel(L) {
   const col = typeof o.stroke === 'string' && o.stroke !== 'none' ? o.stroke : (o.stroke && o.stroke.a) || o._sb || '#14213d', ah = o.ah || {};
   let h = skRow('Estilo', skB('none', 'Sin trazo', sty === 'none') + skB('solid', 'Línea sólida', sty === 'solid') + skB('dash', 'Línea discontinua (guiones o puntos)', sty === 'dash') + (txt ? '' : skB('more', 'Más estilos de línea (doble, ondulada, vía de tren…)', sty === 'more')) + `<input type="color" class="stk-col" data-stki="stroke" value="${/^#[0-9a-f]{6}$/i.test(col) ? col : '#14213d'}" title="Color del trazo" aria-label="Color del trazo">`);
   h += skRow('Grosor', `<input type="range" class="stk-sl" data-stki="swr" min="0" max="${wmax}" step="0.1" value="${w}" aria-label="Grosor del trazo"><label class="stk-n"><input type="number" data-stki="sw" min="0" step="0.1" value="${w}" aria-label="Grosor en puntos"><span>pt</span></label>`);
+  if (sty === 'more' && typeof ssKnobs === 'function') h += stkSspRows(o);
   if (sty === 'dash') {
     const sw = Math.max(.5, o.sw || 1), da = o.da && o.da.length ? o.da : o.dash === 2 ? [.1, sw * 2] : [sw * 3, sw * 2], pt = v => stkR(stkPt(v, o));
     const kind = da.length === 2 && da[0] < .2 ? 'dot' : da.length === 4 && da[2] < .2 ? 'dashdot' : 'dash';
@@ -18977,6 +19032,19 @@ function stkPanel(L) {
   }
   return `<div class="stk">${h}</div>`;
 }
+/* v236 · ajustes del estilo (ondas más grandes, guiones más largos, más separación…) */
+const SSP_DEF = { a: 100, l: 100, g: 100, w: 100, o: 0 };
+function stkSspRows(o) {
+  const k = o.sstyle, K = ssKnobs(k); if (!K.length) return ''; const p = Object.assign({}, SSP_DEF, o.ssp || {}), wave = !!SS_WAVE[k];
+  const lab = { a: wave ? ['Altura', 'Altura de las ondas o picos'] : k === 'railway' ? ['Largo', 'Largo de las traviesas'] : k === 'neon' ? ['Brillo', 'Tamaño del brillo'] : ['Altura', 'Altura'],
+    l: wave ? ['Ancho', 'Ancho de cada onda (más = curvas más abiertas)'] : SS_DASH[k] ? ['Largo', 'Largo de cada guion'] : ['Tamaño', 'Tamaño del dibujo'],
+    g: SS_BANDS[k] ? ['Espacio', 'Separación entre las líneas'] : ['Espacio', 'Separación entre guiones, puntos o traviesas'],
+    w: SS_BANDS[k] ? ['Líneas', 'Grosor de cada línea'] : SS_DASH[k] || k === 'dotline' ? ['Puntos', 'Grosor de los guiones o tamaño de los puntos'] : ['Línea', 'Grosor de la línea del dibujo'],
+    o: ['Desfase', 'Mueve el dibujo a lo largo del trazo'] };
+  const rng = { a: [0, 400], l: [10, 400], g: [0, 400], w: [10, 400], o: [-100, 100] };
+  const rows = K.map(c => skRow(`<span title="${lab[c][1]}">${lab[c][0]}</span>`, `<input type="range" class="stk-sl" data-stki="sspr-${c}" min="${rng[c][0]}" max="${rng[c][1]}" step="1" value="${p[c]}" aria-label="${lab[c][1]}"><label class="stk-n" title="${lab[c][1]}"><input type="number" data-stki="ssp-${c}" min="${rng[c][0]}" max="${rng[c][1] * 2.5}" step="1" value="${p[c]}" aria-label="${lab[c][1]} (%)"><span>%</span></label>`)).join('');
+  return `<div class="stk-sep"></div>` + rows + skRow('', `<button type="button" class="btn" data-stk="sspreset" title="Volver al dibujo original del estilo"${o.ssp ? '' : ' disabled'}>Restablecer el estilo</button>`) + `<div class="stk-sep"></div>`;
+}
 /* ---------- cambios ---------- */
 function stkDone(final) { tcache.clear(); S.lastLabel = 'Trazo'; render(); if (final) { commit(); buildPanel(); } }
 function stkOn(o) { if (!o.stroke || o.stroke === 'none') o.stroke = o._sb || '#14213d'; if (!(o.sw > 0)) o.sw = o._sw || stkPx(1, o) || 2; }
@@ -18991,6 +19059,7 @@ function stkAct(k) {
   else if (a === 'ord') L.forEach(o => { if (v === 'back') o.sbk = 1; else delete o.sbk; });
   else if (a === 'swap') L.forEach(o => { if (o.ah) o.ah = Object.assign({}, o.ah, { s: o.ah.e, e: o.ah.s }); });
   else if (a === 'trash') L.forEach(o => { delete o.ah; });
+  else if (a === 'sspreset') L.forEach(o => { delete o.ssp; });
   stkDone(true);
 }
 function stkSet(k, val, final) {
@@ -19002,6 +19071,11 @@ function stkSet(k, val, final) {
   else if (/^da\d$/.test(k) || k === 'dof') {
     const g = x => { const q = document.querySelector(`[data-stki="${x}"]`); return q ? Math.max(0, parseFloat(q.value) || 0) : 0; };
     L.forEach(o => { const P = x => stkPx(x, o), d = [g('da0'), g('da1'), g('da2'), g('da3')].map(P); delete o.dash; o.da = (d[2] || d[3]) ? d : d.slice(0, 2); if (!(o.da[0] || o.da[1])) delete o.da; const of = parseFloat((document.querySelector('[data-stki="dof"]') || {}).value) || 0; if (of) o.dof = P(of); else delete o.dof; });
+  }
+  else if (/^sspr?-[algwo]$/.test(k)) {
+    const c = k.slice(-1); if (!isFinite(n)) return;
+    L.forEach(o => { if (!o.sstyle || o.sstyle === 'solid') return; const q = Object.assign({}, o.ssp || {}); if (n === SSP_DEF[c]) delete q[c]; else q[c] = n; if (Object.keys(q).length) o.ssp = q; else delete o.ssp; });
+    const tw = document.querySelector(`[data-stki="${k.startsWith('sspr') ? 'ssp-' : 'sspr-'}${c}"]`); if (tw) tw.value = n;
   }
   else if (k === 'ssc') L.forEach(o => { if (val) o.ssc = 1; else delete o.ssc; });
   else if (k === 'ahs' || k === 'ahe' || k === 'ahk') L.forEach(o => { if (o.type !== 'path') return; const ah = Object.assign({ k: 100 }, o.ah || {}); if (k === 'ahs') ah.s = val || undefined; else if (k === 'ahe') ah.e = val || undefined; else ah.k = Math.max(20, n || 100); if (!ah.s && !ah.e) delete o.ah; else o.ah = ah; });
@@ -19018,7 +19092,7 @@ function stkStylesPop() {
   m.innerHTML = SSTYLES.map(([k, l]) => `<div class="ssi" data-stks="${k}" role="option" style="display:flex;align-items:center;gap:10px;padding:4px 8px;border-radius:5px;cursor:pointer;font-size:12px;${k === cur ? 'background:rgba(127,127,127,.3)' : ''}">${ssPreview(k)}<span>${l}</span></div>`).join('');
   document.body.appendChild(m); const r = btn.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left)) + 'px'; m.style.top = Math.max(8, Math.min(innerHeight - m.offsetHeight - 8, r.bottom + 4)) + 'px';
   if (typeof I18N !== 'undefined' && I18N.lang === 'en') I18N.walk(m);
-  m.addEventListener('click', e => { const it = e.target.closest('[data-stks]'); if (!it) return; stkObjs().forEach(o => { o.sstyle = it.dataset.stks; delete o.da; delete o.dash; if (o.sw < 2) o.sw = 2; }); m.remove(); stkDone(true); });
+  m.addEventListener('click', e => { const it = e.target.closest('[data-stks]'); if (!it) return; stkObjs().forEach(o => { if (o.sstyle !== it.dataset.stks) delete o.ssp; o.sstyle = it.dataset.stks; delete o.da; delete o.dash; if (o.sw < 2) o.sw = 2; }); m.remove(); stkDone(true); });
   setTimeout(() => document.addEventListener('pointerdown', function f(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('pointerdown', f, true); } }, true), 0);
 }
 document.addEventListener('mousedown', e => { if (e.target.closest && e.target.closest('.stk-b')) e.preventDefault(); }, true); /* no le quita el foco al texto en edición */
@@ -23341,10 +23415,22 @@ ACT['ly-open'] = () => { const walk = a => a.forEach(o => { if (o.type === 'grou
 }
 /* ---------- Organizar en la barra de herramientas ---------- */
 const ARR_IC = '<rect x="2.5" y="2.5" width="8" height="8" rx="1"/><rect x="6" y="6" width="8" height="8" rx="1" fill="var(--chrome,#222)"/><rect x="9.5" y="9.5" width="8" height="8" rx="1" fill="currentColor" fill-opacity=".35"/><path d="M13 2.5l3 0 0 3M16 2.5l-3.5 3.5"/>';
-const ARR_ITEMS = [['front', 'Traer al frente', '⌘⇧]', '<rect x="3" y="3" width="9" height="9" rx="1"/><rect x="8" y="8" width="9" height="9" rx="1" fill="currentColor" fill-opacity=".55"/>'], ['up', 'Subir', '⌘]', '<rect x="3" y="7" width="9" height="9" rx="1"/><path d="M14 13V4M11 7l3-3 3 3"/>'], ['down', 'Bajar', '⌘[', '<rect x="3" y="4" width="9" height="9" rx="1"/><path d="M14 7v9M11 13l3 3 3-3"/>'], ['back', 'Enviar al fondo', '⌘⇧[', '<rect x="8" y="8" width="9" height="9" rx="1"/><rect x="3" y="3" width="9" height="9" rx="1" fill="var(--chrome,#222)"/>']];
+/* v237 · menú como Affinity: Enviar al fondo · Bajar uno · Subir uno · Traer al frente, con iconos y apagados cuando no se puede */
+const ARR_SQ = (x, y, on) => `<rect x="${x}" y="${y}" width="9" height="9" rx="1.2"${on ? ' fill="currentColor" stroke="none"' : ' fill="var(--chrome,#222)"'}/>`;
+const ARR_ITEMS = [
+  ['back', 'Enviar al fondo', '⌘⇧[', ARR_SQ(8.5, 8.5, 1) + ARR_SQ(2.5, 2.5, 0) + '<path d="M16 2.5v4M16 6.5l-2-2M16 6.5l2-2" stroke-width="1.3"/>'],
+  ['down', 'Bajar uno', '⌘[', ARR_SQ(8.5, 8.5, 1) + ARR_SQ(2.5, 2.5, 0)],
+  ['up', 'Subir uno', '⌘]', ARR_SQ(2.5, 2.5, 0) + ARR_SQ(8.5, 8.5, 1).replace('fill="currentColor" stroke="none"', 'fill="currentColor" stroke="currentColor"')],
+  ['front', 'Traer al frente', '⌘⇧]', ARR_SQ(2.5, 2.5, 1) + ARR_SQ(8.5, 8.5, 0) + '<path d="M16 6.5v-4M16 2.5l-2 2M16 2.5l2 2" stroke-width="1.3"/>']];
+/* ¿se puede subir / bajar? (dentro de su grupo o de la página, como hace «order») */
+function arrCan() {
+  const ids = S.sel, r = { up: false, down: false }; if (!ids.length) return r;
+  new Set(ids.map(id => parentOf(id)).filter(Boolean)).forEach(a => { let seenSel = false, seenRest = false; a.forEach(o => { const s = ids.includes(o.id); if (s) { seenSel = true; if (seenRest) r.down = true; } else { seenRest = true; if (seenSel) r.up = true; } }); });
+  return { front: r.up, up: r.up, down: r.down, back: r.down };
+}
 {
   const css = document.createElement('style');
-  css.textContent = '#arrmenu{position:fixed;z-index:99;background:var(--chrome,#222);color:var(--ink,#eee);border:1px solid var(--line,#555);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.4);padding:4px;min-width:200px;font-size:12.5px}#arrmenu button{display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;border:0;background:none;color:inherit;border-radius:5px;text-align:left;cursor:pointer}#arrmenu button:hover{background:var(--accent,#2f7f95);color:var(--accent-ink,#fff)}#arrmenu svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5}#arrmenu kbd{margin-left:auto;opacity:.6;font:11px inherit}';
+  css.textContent = '#arrmenu{position:fixed;z-index:99;background:var(--chrome,#222);color:var(--ink,#eee);border:1px solid var(--line,#555);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.4);padding:4px;min-width:200px;font-size:12.5px}#arrmenu button{display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;border:0;background:none;color:inherit;border-radius:5px;text-align:left;cursor:pointer}#arrmenu button:hover:not(:disabled){background:var(--accent,#2f7f95);color:var(--accent-ink,#fff)}#arrmenu button:disabled{opacity:.38;cursor:default}#arrmenu{border-radius:12px;padding:6px;min-width:210px;font-size:13.5px}#arrmenu button{padding:7px 10px;gap:12px}#arrmenu svg{width:22px;height:22px}.arrb{display:inline-flex;align-items:center;justify-content:center;width:32px;height:28px;padding:0;border:1px solid transparent;border-radius:6px;background:none;color:var(--ink);cursor:pointer}.arrb:hover{border-color:var(--line);background:rgba(127,127,127,.12)}.arrb svg{fill:none;stroke:currentColor;stroke-width:1.4}#arrmenu svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5}#arrmenu kbd{margin-left:auto;opacity:.6;font:11px inherit}';
   document.head.appendChild(css);
   const _br = buildRail;
   buildRail = function () {
@@ -23353,13 +23439,26 @@ const ARR_ITEMS = [['front', 'Traer al frente', '⌘⇧]', '<rect x="3" y="3" wi
     return r;
   };
   const close = () => { const m = document.getElementById('arrmenu'); if (m) m.remove(); };
+  /* el menú: Enviar al fondo · Bajar uno · Subir uno · Traer al frente (apagados si ya está abajo / arriba o no hay nada elegido) */
+  const arrMenu = m => { const c = arrCan(); m.innerHTML = ARR_ITEMS.map(([a, l, k, ic]) => `<button type="button" role="menuitem" data-arra="${a}"${c[a] ? '' : ' disabled aria-disabled="true"'}><svg viewBox="0 0 20 20">${ic}</svg><span>${l}</span><kbd>${k}</kbd></button>`).join(''); };
+  /* botón en la barra de arriba (la de opciones del objeto elegido), como en Affinity */
+  const putBtn = () => {
+    const o = $('#opts'); if (!o || !['maqueta', 'vector'].includes(S.mode)) return; const has = o.querySelector('[data-arrb]');
+    if (!S.sel.length || S.editing || o.hidden) { if (has) { const pv = has.previousElementSibling; if (pv && pv.classList.contains('sepv') && pv.dataset.arrs) pv.remove(); has.remove(); } return; }
+    if (has) return; const host = o.querySelector('.obar') || o;
+    host.insertAdjacentHTML('beforeend', `<i class="sepv" data-arrs></i><button type="button" class="arrb" data-arrb title="Organizar: traer al frente, subir, bajar, enviar al fondo" aria-label="Organizar" aria-haspopup="menu"><svg viewBox="0 0 20 20" width="20" height="20">${ARR_IC}</svg></button>`);
+  };
+  { const o = $('#opts'); if (o) new MutationObserver(() => { try { putBtn(); } catch (e) { } }).observe(o, { childList: true, subtree: false }); }
+  { const _bp = buildPanel; buildPanel = function () { const r = _bp.apply(this, arguments); try { putBtn(); } catch (e) { } return r; }; }
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('#rail [data-arr]');
     if (b) { e.stopPropagation(); if (document.getElementById('arrmenu')) return close(); const r = b.getBoundingClientRect(), m = document.createElement('div'); m.id = 'arrmenu'; m.setAttribute('role', 'menu');
-      m.innerHTML = ARR_ITEMS.map(([a, l, k, ic]) => `<button type="button" role="menuitem" data-arra="${a}"><svg viewBox="0 0 20 20">${ic}</svg><span>${l}</span><kbd>${k}</kbd></button>`).join('');
-      document.body.appendChild(m); m.style.left = (r.right + 6) + 'px'; m.style.top = Math.min(r.top, innerHeight - m.offsetHeight - 6) + 'px'; if (typeof I18N !== 'undefined' && I18N.lang === 'en') I18N.walk(m); return; }
+      arrMenu(m); document.body.appendChild(m); m.style.left = (r.right + 6) + 'px'; m.style.top = Math.min(r.top, innerHeight - m.offsetHeight - 6) + 'px'; if (typeof I18N !== 'undefined' && I18N.lang === 'en') I18N.walk(m); return; }
+    const tb = e.target.closest && e.target.closest('[data-arrb]');
+    if (tb) { e.stopPropagation(); e.preventDefault(); if (document.getElementById('arrmenu')) return close(); const r = tb.getBoundingClientRect(), m = document.createElement('div'); m.id = 'arrmenu'; m.setAttribute('role', 'menu');
+      arrMenu(m); document.body.appendChild(m); m.style.left = Math.max(6, Math.min(innerWidth - m.offsetWidth - 6, r.left + r.width / 2 - 28)) + 'px'; m.style.top = (r.bottom + 6) + 'px'; if (typeof I18N !== 'undefined' && I18N.lang === 'en') I18N.walk(m); return; }
     const it = e.target.closest && e.target.closest('#arrmenu [data-arra]');
-    if (it) { const a = it.dataset.arra; close(); if (!S.sel.length) return toast('Elige primero un objeto'); ACT[a](); return; }
+    if (it) { if (it.disabled) return; const a = it.dataset.arra; close(); if (!S.sel.length) return toast('Elige primero un objeto'); ACT[a](); return; }
     if (!(e.target.closest && e.target.closest('#arrmenu'))) close();
   }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
@@ -23371,7 +23470,7 @@ const ARR_ITEMS = [['front', 'Traer al frente', '⌘⇧]', '<rect x="3" y="3" wi
   });
   try { buildRail(); } catch (e) { }
 }
-window.__arr = { items: ARR_ITEMS.map(x => x[0]) };
+window.__arr = { items: ARR_ITEMS.map(x => x[0]), can: arrCan };
 /* ================= v93: prueba de regresión — lo ya arreglado no se puede volver a romper =================
    window.__regresion() revisa, sin tocar el documento abierto (trabaja en una copia y la devuelve), todo lo que el
    usuario ya pidió y aprobó. Ejecutarla antes de instalar una versión nueva (docs/ESTADO.md ▸ Antes de instalar).
@@ -23399,6 +23498,34 @@ window.__regresion = async function () {
       const rng = JSON.stringify(__expdlg.parseRng('2-1, 99')) === JSON.stringify(regPages().length > 1 ? [1, 2] : [1]);
       if (d) { const cb = d.querySelector('[data-dl=cancel]'); if (cb) cb.click(); else d.remove(); } __expa.off = true;
       chk('Exportar: un cuadro con formatos (PNG, JPEG, WebP, PDF, SVG, PDF imagen) y sus opciones (calidad, imprenta, páginas)', fm === 6 && q && pdf && rng, JSON.stringify({ fm, q, pdf, rng, lbl })); }
+    { /* v237: Organizar como Affinity: botón en la barra de arriba, menú Enviar al fondo · Bajar uno · Subir uno · Traer al frente, apagados si no se puede */
+      const pg = S.pages.find(q => !q.master) || S.pages[0], keep = S.objs; setMode('maqueta');
+      const A = mkRect(pg.x + 40, pg.y + 40, 80, 80, { fill: '#ff0000' }), B = mkRect(pg.x + 70, pg.y + 70, 80, 80, { fill: '#0000ff' }); S.objs = [A, B]; S.sel = [B.id]; buildPanel(); render(); await wait(30);
+      const c1 = __arr.can(), arriba = !c1.front && !c1.up && c1.down && c1.back, btn = $('#opts [data-arrb]');
+      if (btn) btn.click(); await wait(20); const m = $('#arrmenu'), orden = m ? [...m.querySelectorAll('[data-arra]')].map(b => b.dataset.arra + (b.disabled ? '-' : '+')).join(',') : '';
+      const dis = orden === 'back+,down+,up-,front-'; const bk = m && m.querySelector('[data-arra="back"]'); if (bk) bk.click(); await wait(20);
+      const movido = S.objs[0] === B, c2 = __arr.can(), abajo = c2.front && !c2.back; const mm = $('#arrmenu'); if (mm) mm.remove();
+      S.objs = keep; S.sel = []; commit(); buildPanel(); render();
+      chk('Organizar: botón en la barra de arriba con Enviar al fondo · Bajar uno · Subir uno · Traer al frente, apagados cuando no se puede', arriba && !!btn && dis && movido && abajo, JSON.stringify({ c1, btn: !!btn, orden, movido, c2 }));
+    }
+    { /* v236: ajustes del estilo de trazo (ondas más altas/anchas, guiones más largos, separación, grosor, desfase) y controles en el panel Trazo */
+      const pg = S.pages.find(q => !q.master) || S.pages[0], mk = (st, ssp) => { const r = mkRect(pg.x + 40, pg.y + 40, 200, 80, { fill: 'none', stroke: '#c00000', sw: 4 }); r.sstyle = st; if (ssp) r.ssp = ssp; return r; };
+      const sv = o => objSvg(o, []), amp = d => { const ys = (d.match(/[ML][\d.-]+ ([\d.-]+)/g) || []).map(x => +x.split(' ')[1]); return Math.max(...ys) - Math.min(...ys); };
+      const rw = mk('wavy'), w0 = sv(rw); rw.ssp = {}; const w1 = sv(rw); rw.ssp = { a: 300 }; const w2 = sv(rw), dd = w => ((w.match(/d="M[^"]*L[^"]+"/g) || []).pop() || '').slice(3, -1), d0 = dd(w0), d2 = dd(w2);
+      const igual = w0 === w1, alta = amp(d2) > amp(d0) + 10;
+      const g0 = sv(mk('dash32')), g2 = sv(mk('dash32', { l: 200, g: 50, o: 50 })), da = (g2.match(/stroke-dasharray="([^"]+)"/) || [])[1], guion = da === '24 8' && /stroke-dashoffset="-16"/.test(g2) && /stroke-dasharray="12 8"/.test(g0);
+      const rb = mk('thickthin'), b0 = sv(rb); rb.ssp = { g: 200, w: 50 }; const b2 = sv(rb), bandas = b2 !== b0 && !/NaN/.test(b2);
+      const t = mk('zigzag'); S.objs.push(t); S.sel = [t.id]; const html = __stk.panel([t]), filas = ['sspr-a', 'sspr-l', 'sspr-w', 'sspr-o'].every(k => html.includes(`data-stki="${k}"`));
+      __stk.set('ssp-a', '250', true); const puesto = t.ssp && t.ssp.a === 250; __stk.set('ssp-a', '100', true); const quitado = !t.ssp;
+      t.ssp = { l: 150 }; __stk.act('sspreset'); const reset = !t.ssp;
+      let pdf = false, perr = '';
+      try { const pd = ssPdfItems(mk('dash32', { l: 200 })), pw = ssPdfItems(mk('wavy', { a: 200 })), pb = ssPdfItems(mk('thickthin')), pn = ssPdfItems(mk('neon'));
+      pdf = pd.length === 1 && pd[0].da.join(' ') === '24 16' && !pd[0].sstyle && pw.length === 1 && pw[0].type === 'path' && pw[0].subs.length > 0 && pb[0].pdfRaster && pn.length === 4 && pn.every(x => !x.sstyle); } catch (e) { perr = String(e.stack || e).slice(0, 300); }
+      const bsz = b => b ? (b.size || b.length || b.byteLength || 0) : 0; t.sstyle = 'solid'; const sz0 = bsz(await buildVectorPDF()); t.sstyle = 'wavy'; const sz1 = bsz(await buildVectorPDF()), pdfV = sz1 > sz0 + 200;
+      S.objs = S.objs.filter(o => o !== t); S.sel = []; commit(); buildPanel(); render();
+      chk('Estilo de trazo en el PDF vectorial: guiones, ondas y neón en vectores, dobles como imagen', pdf && pdfV, JSON.stringify({ pdf, perr, sz0, sz1 }));
+      chk('Estilo de trazo: ajustes de altura, ancho, separación, grosor y desfase (sin ajustes sale igual que antes) y controles en el panel Trazo', igual && alta && guion && bandas && filas && puesto && quitado && reset, JSON.stringify({ igual, alta, a0: amp(d0), a2: amp(d2), da, guion, bandas, filas, puesto, quitado, reset }));
+    }
     { /* v235: revisar escritura — frases pegadas, espacios, ¿¡, mayúsculas, repetidas; respeta precios, horas, puntos guía, webs */
       const pg = S.pages.find(q => !q.master) || S.pages[0];
       const src = 'Pollo asado.Servido con arroz  y frijoles .\nTacos con con salsa \nquieres probar el mole?\nHorario 10:30 a.m. ~ $1,200.50\nwww.mezcalito.com ventas@mezcalito.mx\nOrden.........12.50\nincluye bebida. aprox. dos piezas\nASK ABOUT OUR SPECIALS!\n( con queso )\nmahi mahi beans\u200B\u200B\nTortas (jamón';
