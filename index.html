@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v238</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v239</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -6434,6 +6434,8 @@ Igualar estilos de texto… ⇒ Match text styles…
 Igualar ⇒ Match
 Cambiar ⇒ Change
 Ignorar ⇒ Ignore
+Editar en la maestra ⇒ Edit on master
+Volver a la página ⇒ Back to the page
 Sacar como objeto ⇒ Make separate object
 Cada parte por separado ⇒ Each part separately
 Clic dentro de una letra o forma la elige entera: arrástrala para moverla (Shift suma más partes; un recuadro en vacío elige varios nodos; flechas la mueven; Supr la borra). «Sacar como objeto» la deja aparte para girarla, escalarla o cambiarle el color. Arrastra nodos y tiradores. Doble clic en el trazado añade un nodo. Alt al arrastrar un tirador lo separa. ⇒ Click inside a letter or shape to select all of it: drag to move it (Shift adds more parts; a box on empty space selects several nodes; arrows nudge it; Delete removes it). “Make separate object” sets it apart so you can rotate, scale or recolor it. Drag nodes and handles. Double-click the path to add a node. Alt while dragging a handle breaks it.
@@ -9341,7 +9343,7 @@ const I18N = (() => {
     [/^\(Se rasterizan (\d+) objeto\(s\) con efectos\)$/, '($1 object(s) with effects will be rasterized)'],
     [/^(\d+) fuente\(s\) incrustada\(s\)$/, '$1 font(s) embedded'], [/^(\d+) texto\(s\) sin su fuente: van calcados$/, '$1 text(s) without their font: traced'],
     [/^Página actual \((.+)\)$/, (m, r) => 'Current page (' + tr(r) + ')'], [/^Todas las páginas \((\d+)\)$/, 'All pages ($1)'], [/^Selección \((\d+)\)$/, 'Selection ($1)'], [/^Selección \(no hay nada elegido\)$/, 'Selection (nothing selected)'], [/^Un PDF con (\d+) páginas\.$/, 'One PDF with $1 pages.'], [/^Se guardan (\d+) archivos: nombre-1, nombre-2…$/, '$1 files are saved: name-1, name-2…'], [/^(\d+) archivos exportados$/, '$1 files exported'],
-    [/^«(.+)» está en la página maestra «(.+)» · doble clic para editarlo allí$/, '“$1” is on the master page “$2” · double-click to edit it there'], [/^Editando la maestra «(.+)»: lo que cambies sale en (\d+) página\(s\)$/, 'Editing master “$1”: your changes show on $2 page(s)'],
+    [/^«(.+)» está en la página maestra «(.+)» · doble clic para ir a editarlo$/, '“$1” is on the master page “$2” · double-click to go edit it'], [/^«(.+)» está en la página maestra «(.+)»$/, '“$1” is on the master page “$2”'], [/^Editando la maestra «(.+)» \(sale en (\d+) páginas?\)$/, 'Editing master “$1” (used on $2 page(s))'], [/^Editando la maestra «(.+)»: lo que cambies sale en (\d+) página\(s\)$/, 'Editing master “$1”: your changes show on $2 page(s)'],
     [/^Revelando la foto de «(.+)»: los cambios se ven también en (.+)$/, (m, a, b) => `Developing the photo from “${a}”: the changes also show in ${b}`], [/^«(.+)» tiene una versión nueva, pero lo retocaste aquí: no se actualizó solo \(Conectar › Vínculos\)$/, (m, a) => `“${a}” has a new version, but you edited it here: it was not updated automatically (Connect › Links)`],
     [/^Abrir en su módulo \((.+)\)$/, (m, a) => `Open in its module (${a})`],
     [/^Vínculo al día: «(.+)»$/, (m, a) => `Link up to date: “${a}”`], [/^(\d+) vínculos al día$/, (m, n) => `${n} links up to date`], [/^(\d+) vínculo\(s\) al día$/, (m, n) => `${n} link(s) up to date`], [/^(\d+) recurso\(s\) tienen una versión nueva: clic para sincronizar$/, (m, n) => `${n} resource(s) have a new version: click to sync`],
@@ -15028,28 +15030,44 @@ function msPick(e) {
   const p = S.pages[pi], m = masterOf(p); if (!m) return null; const tol = 3 / S.zoom;
   const its = masterItemsC(p);
   for (let i = its.length - 1; i >= 0; i--) {
-    const it = its[i], hit = leaves(it).some(l => { if (l.hidden) return false; const b = bb(l); return b && w.x >= b.x - tol && w.x <= b.x + b.w + tol && w.y >= b.y - tol && w.y <= b.y + b.h + tol; });
+    const it = its[i], hit = leaves(it).some(l => { if (l.hidden) return false; const b = bb(l); if (b && b.w * b.h >= p.w * p.h * .6) return false; /* v239: los fondos de la maestra (que tapan casi toda la página) no cuentan: un clic en el fondo no es «algo de la maestra» */ return b && w.x >= b.x - tol && w.x <= b.x + b.w + tol && w.y >= b.y - tol && w.y <= b.y + b.h + tol; });
     if (hit && top(it.id)) return { id: it.id, page: p, master: m };
   }
   return null;
 }
 const msName = o => o ? (o.name || (o.type === 'text' ? String(o.text).replace(/\s+/g, ' ').trim().slice(0, 32) : (typeof TNAME !== 'undefined' && TNAME[o.type]) || o.type)) : '';
-function msHint(mp) { toast('«' + msName(top(mp.id)) + '» está en la página maestra «' + pageLabel(mp.master) + '» · doble clic para editarlo allí'); }
-function msGo(mp) {
+function msHint(mp) { toast('«' + msName(top(mp.id)) + '» está en la página maestra «' + pageLabel(mp.master) + '» · doble clic para ir a editarlo'); }
+/* v239: el doble clic ya no salta solo a la maestra (movía la vista a otra página sin avisar): sale un aviso con el botón para ir, y allí otro para volver */
+function msChipClose() { const c = document.getElementById('mschip'); if (c) c.remove(); }
+function msChip(html, x, y, onGo, label) {
+  msChipClose(); const c = document.createElement('div'); c.id = 'mschip'; c.setAttribute('role', 'dialog');
+  c.style.cssText = 'position:fixed;z-index:9999;display:flex;gap:8px;align-items:center;max-width:460px;padding:8px 10px;border-radius:8px;background:var(--chrome,#222);color:var(--ink,#eee);border:1px solid var(--accent,#5bc0de);box-shadow:0 6px 20px rgba(0,0,0,.35);font:13px/1.35 system-ui,sans-serif';
+  c.innerHTML = `<span>${html}</span><button type="button" class="btn pri" data-msgo>${label}</button><button type="button" class="btn" data-msx aria-label="Cerrar">×</button>`;
+  document.body.appendChild(c); const r = c.getBoundingClientRect();
+  c.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, x - r.width / 2)) + 'px'; c.style.top = Math.max(8, Math.min(innerHeight - r.height - 8, y + 14)) + 'px';
+  c.querySelector('[data-msgo]').onclick = () => { msChipClose(); onGo(); }; c.querySelector('[data-msx]').onclick = msChipClose;
+  clearTimeout(msChip.t); msChip.t = setTimeout(msChipClose, 9000);
+}
+document.addEventListener('pointerdown', e => { if (!e.target.closest || !e.target.closest('#mschip')) msChipClose(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') msChipClose(); }, true);
+function msAsk(mp, x, y) { msChip('«' + esc(msName(top(mp.id))) + '» está en la página maestra «' + esc(pageLabel(mp.master)) + '»', x, y, () => msGo(mp, true), 'Editar en la maestra'); }
+function msGo(mp, back) {
   const o = top(mp.id); if (!o) return; const mi = S.pages.indexOf(mp.master); if (mi < 0) return;
+  const was = { pg: S.pg, ox: S.ox, oy: S.oy, zoom: S.zoom, page: mp.page };
   S.pg = mi; S.sel = [o.id]; S.nsel = null;
   const b = bb(o), c = cv.getBoundingClientRect(); S.ox = c.width / 2 - (b.x + b.w / 2) * S.zoom; S.oy = c.height / 2 - (b.y + b.h / 2) * S.zoom;
   render(); buildPanel(); if (typeof lkReveal === 'function') try { lkReveal(o.id, false); } catch (x) { }
   const n = S.pages.filter(p => !p.master && p.mid === mp.master.id).length;
   toast('Editando la maestra «' + pageLabel(mp.master) + '»: lo que cambies sale en ' + n + ' página(s)');
+  if (back) { const r = cv.getBoundingClientRect(); setTimeout(() => msChip('Editando la maestra «' + esc(pageLabel(mp.master)) + '» (sale en ' + n + ' página' + (n === 1 ? '' : 's') + ')', r.left + r.width / 2, r.top + 30, () => { const pi = S.pages.indexOf(was.page); S.pg = pi >= 0 ? pi : was.pg; S.ox = was.ox; S.oy = was.oy; S.zoom = was.zoom; S.sel = []; render(); buildPanel(); }, 'Volver a la página'), 0); }
 }
 /* doble clic sobre algo de la maestra (con la flecha, sin escribir): ir a editarlo */
 cv.addEventListener('dblclick', e => {
   if (S.tool !== 'select' || S.editing || S.pen) return;
   const t = e.target; if (t && t.closest && t.closest('#content [data-id]')) { const own = t.closest('#content [data-id]'); if (own && !own.closest('[pointer-events="none"]')) return; }
-  const mp = msPick(e); if (!mp) return; e.preventDefault(); e.stopImmediatePropagation(); msGo(mp);
+  const mp = msPick(e); if (!mp) return; e.preventDefault(); e.stopImmediatePropagation(); msAsk(mp, e.clientX, e.clientY);
 }, true);
-window.__msp = { pick: msPick, go: msGo };
+window.__msp = { pick: msPick, go: msGo, ask: msAsk };
 /* v219: lo guardado de la maestra y las miniaturas se rehace al cambiar algo desde el panel o al cargar una fuente (sin esperar al historial) */
 { const _sp = setProp; setProp = function () { miDirty(); PGT_C.clear(); return _sp.apply(this, arguments); }; }
 try { document.fonts.addEventListener('loadingdone', () => { miDirty(); PGT_C.clear(); }); } catch (e) { }
@@ -24862,6 +24880,15 @@ window.__regresion = async function () {
         const mp = msPick(ev), hal = !!mp && mp.id === num.id && mp.master === ms0; if (mp) msGo(mp); const va = S.pg === S.pages.indexOf(ms0) && S.sel.length === 1 && S.sel[0] === num.id;
         const vacio = !msPick({ clientX: r.left + w2s(R()[1].x + 500, R()[1].y + 700)[0], clientY: r.top + w2s(R()[1].x + 500, R()[1].y + 700)[1] }); S.pg = 0; S.sel = []; render();
         chk('Maestra: un objeto de la maestra visto en una página se encuentra y el doble clic lleva a editarlo en la maestra', hal && va && vacio, JSON.stringify({ hal, va, vacio })); }
+      { /* v239: el doble clic en algo de la maestra ya no salta solo de página: pregunta (botón «Editar en la maestra») y allí ofrece «Volver a la página»; el fondo de la maestra no cuenta */
+        const bg = mkRect(ms0.x + ms0.w / 2, ms0.y + ms0.h / 2, ms0.w, ms0.h, { fill: '#eee' }); S.objs.unshift(bg); tcache.clear(); render(); await wait(30);
+        const r = cv.getBoundingClientRect(), at = (k, x, y) => { const [X, Y] = w2s(R()[k].x + x, R()[k].y + y); return { clientX: r.left + X, clientY: r.top + Y }; };
+        const fondo = !msPick(at(1, 300, 700)), cp = masterItems(R()[1]).find(q => q.id === num.id), b = bb(cp), [X, Y] = w2s(b.x + b.w / 2, b.y + b.h / 2);
+        S.pg = 1; const v0 = [S.pg, S.ox, S.oy].join(); cv.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true, clientX: r.left + X, clientY: r.top + Y, button: 0, detail: 2 })); await wait(30);
+        const quieto = [S.pg, S.ox, S.oy].join() === v0, chip = document.querySelector('#mschip [data-msgo]'); if (chip) chip.click(); await wait(30);
+        const fue = S.pg === S.pages.indexOf(ms0) && S.sel[0] === num.id, vb = document.querySelector('#mschip [data-msgo]'), volver = !!vb && /Volver|Back/.test(vb.textContent); if (vb) vb.click(); await wait(20);
+        const vuelto = [S.pg, S.ox, S.oy].join() === v0; msChipClose(); S.objs = S.objs.filter(o => o !== bg); S.pg = 0; S.sel = []; tcache.clear(); render();
+        chk('Maestra: el doble clic no cambia de página solo; pregunta, lleva a la maestra con el botón y «Volver a la página» regresa; el fondo de la maestra no cuenta', fondo && quieto && !!chip && fue && volver && vuelto, JSON.stringify({ fondo, quieto, chip: !!chip, fue, volver, vuelto })); }
       chk('Páginas enfrentadas: un documento normal sigue con las páginas sueltas', fcMode() === 0 && sides() === '-----' && xs() === '0,1120,2240,3360,4480', sides() + ' ' + xs());
       chk('Páginas enfrentadas: al activarlas la primera va sola a la derecha y las demás de dos en dos', fcSet(1, true) === true && fcMode() === 1 && sides() === 'RLRLR', sides());
       chk('Páginas enfrentadas: cada pliego va pegado por el lomo y los pliegos separados', xs() === '0,1120,2120,3240,4240', xs());
