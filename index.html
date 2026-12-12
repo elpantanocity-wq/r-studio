@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v237</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v238</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -3774,7 +3774,7 @@ function propsPanel(body) {
   const L = sel.flatMap(leaves), first = L[0], one = sel.length === 1 ? sel[0] : null;
   const allText = L.every(o => o.type === 'text'), anyText = L.some(o => o.type === 'text'), canFill = !L.every(o => o.type === 'image');
   let h = '';
-  if (S.tool === 'node' && one && one.type === 'path') h += sec('Nodos', `<div class="row">${btn('node-corner', 'Esquina')}${btn('node-smooth', 'Suave')}${btn('node-del', 'Eliminar')}${btn('node-close', 'Cerrar / abrir')}</div><p class="hint">Arrastra nodos y tiradores. Doble clic en el trazado añade un nodo. Alt al arrastrar un tirador lo separa.</p>`);
+  if (S.tool === 'node' && one && one.type === 'path') h += sec('Nodos', `<div class="row">${btn('node-corner', 'Esquina')}${btn('node-smooth', 'Suave')}${btn('node-del', 'Eliminar')}${btn('node-close', 'Cerrar / abrir')}</div><div class="row">${btn('np-out', 'Sacar como objeto')}${btn('np-split', 'Cada parte por separado')}</div><p class="hint">Clic dentro de una letra o forma la elige entera: arrástrala para moverla (Shift suma más partes; un recuadro en vacío elige varios nodos; flechas la mueven; Supr la borra). «Sacar como objeto» la deja aparte para girarla, escalarla o cambiarle el color. Arrastra nodos y tiradores. Doble clic en el trazado añade un nodo. Alt al arrastrar un tirador lo separa.</p>`); /* v238 */
   h += fsPanel();
   h += sec('Info', `<div id="inf-b" class="inf"></div>`);
   h += sec('Alinear', `<div class="row"><div class="seg"><button data-a="at-sel" class="${S.alignPage ? '' : 'on'}">Selección</button><button data-a="at-page" class="${S.alignPage ? 'on' : ''}">Página</button></div></div><div class="ibgrid">${ib('al-l', 'Izquierda', '⇤')}${ib('al-c', 'Centro horizontal', '↔')}${ib('al-r', 'Derecha', '⇥')}${ib('al-t', 'Arriba', '⤒')}${ib('al-m', 'Centro vertical', '↕')}${ib('al-b', 'Abajo', '⤓')}</div><div class="grid2" style="margin-top:6px"><button class="btn" data-a="al-dh" title="Distribuir horizontal">⋯ Distribuir H</button><button class="btn" data-a="al-dv" title="Distribuir vertical">⋮ Distribuir V</button></div><button class="btn" data-a="al-dlg" style="margin-top:6px;width:100%" title="Alineación, distribución e igualar tamaños">Alineación avanzada…</button>`);
@@ -6434,6 +6434,11 @@ Igualar estilos de texto… ⇒ Match text styles…
 Igualar ⇒ Match
 Cambiar ⇒ Change
 Ignorar ⇒ Ignore
+Sacar como objeto ⇒ Make separate object
+Cada parte por separado ⇒ Each part separately
+Clic dentro de una letra o forma la elige entera: arrástrala para moverla (Shift suma más partes; un recuadro en vacío elige varios nodos; flechas la mueven; Supr la borra). «Sacar como objeto» la deja aparte para girarla, escalarla o cambiarle el color. Arrastra nodos y tiradores. Doble clic en el trazado añade un nodo. Alt al arrastrar un tirador lo separa. ⇒ Click inside a letter or shape to select all of it: drag to move it (Shift adds more parts; a box on empty space selects several nodes; arrows nudge it; Delete removes it). “Make separate object” sets it apart so you can rotate, scale or recolor it. Drag nodes and handles. Double-click the path to add a node. Alt while dragging a handle breaks it.
+Clic en una letra o forma para elegirla entera y moverla · Shift suma · recuadro elige nodos ⇒ Click a letter or shape to select all of it and move it · Shift adds · box selects nodes
+Parte sacada: ya puedes moverla, girarla, escalarla o cambiarle el color ⇒ Part separated: now you can move, rotate, scale or recolor it
 Bajar uno ⇒ Back One
 Subir uno ⇒ Forward One
 Restablecer el estilo ⇒ Reset style
@@ -19123,6 +19128,158 @@ function stkAlignSvg(o, defs, G, st, ext, tr) {
   document.head.appendChild(st);
 }
 window.__stk = { panel: stkPanel, act: stkAct, set: stkSet, svg: stkAlignSvg, closed: stkClosed };
+/* v238 · Elegir partes de un trazado (como en Affinity / Illustrator).
+   Con la herramienta Nodos:
+   · clic dentro de una letra o forma → la elige entera (con sus huecos); arrastrar la mueve
+   · Shift+clic suma o quita partes y nodos · recuadro en un sitio vacío elige varios nodos
+   · arrastrar cualquier nodo elegido mueve todo lo elegido · flechas = 1 px (Shift = 10)
+   · Supr borra lo elegido · Esc suelta · Cmd+A elige todas las partes
+   · «Sacar como objeto» convierte lo elegido en un objeto aparte (moverlo, girarlo, escalarlo, otro color…)
+   · «Cada parte por separado» deja cada letra como su propio trazado dentro de un grupo */
+const NP = { id: null, subs: new Set(), nodes: new Set(), drag: null };
+const NP_PC = new WeakMap();
+function npPath() { if (S.tool !== 'node' || S.sel.length !== 1) return null; const o = top(S.sel[0]); return o && o.type === 'path' && o.subs && o.subs.length ? o : null; }
+function npValid() { const o = npPath(); if (!o || o.id !== NP.id) { if (NP.subs.size || NP.nodes.size) { NP.subs.clear(); NP.nodes.clear(); } NP.id = o ? o.id : null; } return o; }
+function npAny() { return NP.subs.size + NP.nodes.size > 0; }
+function npClear() { NP.subs.clear(); NP.nodes.clear(); }
+/* las partes: cada forma exterior con los huecos que lleva dentro (la misma regla que «Explotar») */
+function npPieces(o) {
+  const c = NP_PC.get(o.subs); if (c && c.n === o.subs.length && c.sig === npSig(o)) return c.pieces;
+  const P = o.subs.map(subPoly), n = P.length, A = P.map(polyArea), BX = P.map(q => { let a = Infinity, b = Infinity, cc = -Infinity, d = -Infinity; q.forEach(([x, y]) => { if (x < a) a = x; if (x > cc) cc = x; if (y < b) b = y; if (y > d) d = y; }); return [a, b, cc, d]; });
+  const cont = P.map((_, i) => { const r = [], bi = BX[i]; if (!o.subs[i].closed) return r; for (let j = 0; j < n; j++) { if (j === i || A[j] <= A[i] || !P[i].length || !o.subs[j].closed) continue; const bj = BX[j]; if (bj[0] > bi[0] || bj[1] > bi[1] || bj[2] < bi[2] || bj[3] < bi[3]) continue; if (inPoly(P[i][0], P[j])) r.push(j); } return r; });
+  const pieces = [], own = new Map();
+  for (let i = 0; i < n; i++) if (cont[i].length % 2 === 0) { const q = { outer: i, subs: [i], poly: P[i], box: BX[i], area: A[i] }; pieces.push(q); own.set(i, q); }
+  for (let i = 0; i < n; i++) if (cont[i].length % 2 === 1) { const par = cont[i].filter(j => cont[j].length === cont[i].length - 1).sort((a, b) => A[a] - A[b])[0], t = own.get(par); if (t) { t.subs.push(i); (t.holes = t.holes || []).push(P[i]); } else { const q = { outer: i, subs: [i], poly: P[i], box: BX[i], area: A[i] }; pieces.push(q); own.set(i, q); } }
+  NP_PC.set(o.subs, { n, sig: npSig(o), pieces }); return pieces;
+}
+function npSig(o) { let s = 0; o.subs.forEach(sb => { s += sb.segs.length; const g = sb.segs[0]; if (g) s += g.x * 3.1 + g.y * 7.7; }); return s; }
+function npHit(o, w) {
+  const tol = 6 / S.zoom; let best = null;
+  for (const q of npPieces(o)) {
+    const [a, b, c, d] = q.box; if (w.x < a - tol || w.x > c + tol || w.y < b - tol || w.y > d + tol) continue;
+    let inside = o.subs[q.outer].closed && inPoly([w.x, w.y], q.poly) && !(q.holes || []).some(h => inPoly([w.x, w.y], h));
+    if (!inside) inside = q.subs.some(si => nearestOnSub(o.subs[si], w).d < tol);
+    if (inside && (!best || q.area < best.area)) best = q;
+  }
+  return best;
+}
+function npPieceOf(o, si) { return npPieces(o).find(q => q.subs.includes(si)); }
+/* qué nodos se mueven: los de las partes elegidas y los nodos sueltos elegidos */
+function npMoving(o) { const r = []; NP.subs.forEach(si => { const sb = o.subs[si]; if (sb) sb.segs.forEach((_, i) => r.push([si, i])); }); NP.nodes.forEach(k => { const [si, i] = k.split(':').map(Number); if (!NP.subs.has(si) && o.subs[si] && o.subs[si].segs[i]) r.push([si, i]); }); return r; }
+function npShift(o, list, dx, dy) { list.forEach(([si, i]) => { const g = o.subs[si].segs[i]; g.x += dx; g.y += dy; }); }
+function npStartDrag(e, o, w) { NP.drag = { k: 'move', id: o.id, start: w, orig: clone(o.subs), list: npMoving(o), moved: false }; try { cv.setPointerCapture(e.pointerId); } catch (er) { } }
+cv.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || S.space || S.pen || S.tool !== 'node') return;
+  const o = npValid(); if (!o) return;
+  const ds = e.target.dataset || {}, w = evPt(e);
+  if (ds.hd) return; /* tiradores: como siempre */
+  if (ds.n) {
+    const k = ds.n, si = +k.split(':')[0];
+    if (e.shiftKey) { e.stopImmediatePropagation(); e.preventDefault(); if (NP.subs.has(si)) { NP.subs.delete(si); o.subs[si].segs.forEach((_, i) => { if (k !== si + ':' + i) NP.nodes.add(si + ':' + i); }); } else if (NP.nodes.has(k)) NP.nodes.delete(k); else NP.nodes.add(k); S.nsel = null; render(); return; }
+    const inSet = NP.subs.has(si) || NP.nodes.has(k);
+    if (inSet && npMoving(o).length > 1) { e.stopImmediatePropagation(); e.preventDefault(); npStartDrag(e, o, w); return; }
+    npClear(); return; /* un nodo solo: el comportamiento de siempre */
+  }
+  const el = topEl(e.target), hitId = el && el.dataset.id, mine = hitId && (hitId === o.id || (top(hitId) && top(hitId).type === 'group' && findDeep([top(hitId)], o.id)));
+  const q = npHit(o, w);
+  if (q) {
+    e.stopImmediatePropagation(); e.preventDefault(); S.nsel = null;
+    const on = q.subs.every(si => NP.subs.has(si));
+    if (e.shiftKey) { q.subs.forEach(si => on ? NP.subs.delete(si) : NP.subs.add(si)); render(); if (on) return; }
+    else if (!on) { npClear(); q.subs.forEach(si => NP.subs.add(si)); }
+    render(); npStartDrag(e, o, w); return;
+  }
+  if (hitId && !mine) { npClear(); return; } /* otro objeto: se elige ese, como siempre */
+  /* sitio vacío: recuadro para elegir nodos */
+  e.stopImmediatePropagation(); e.preventDefault();
+  const r = cv.getBoundingClientRect(); NP.drag = { k: 'box', id: o.id, sx: e.clientX - r.left, sy: e.clientY - r.top, box: null, add: e.shiftKey, had: npAny() };
+  try { cv.setPointerCapture(e.pointerId); } catch (er) { }
+}, true);
+cv.addEventListener('pointermove', e => {
+  const d = NP.drag; if (!d) return; e.stopImmediatePropagation();
+  const o = top(d.id); if (!o) { NP.drag = null; return; }
+  if (d.k === 'move') {
+    const w = evPt(e); let dx = w.x - d.start.x, dy = w.y - d.start.y;
+    if (!d.moved && Math.hypot(dx, dy) * S.zoom < 2) return; d.moved = true;
+    if (e.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
+    o.subs.forEach((sb, si) => sb.segs.forEach((g, i) => { const g0 = d.orig[si].segs[i]; g.x = g0.x; g.y = g0.y; }));
+    npShift(o, d.list, dx, dy); render(); return;
+  }
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  d.box = { x: Math.min(x, d.sx), y: Math.min(y, d.sy), w: Math.abs(x - d.sx), h: Math.abs(y - d.sy) }; renderOverlay();
+}, true);
+cv.addEventListener('pointerup', e => {
+  const d = NP.drag; if (!d) return; NP.drag = null; e.stopImmediatePropagation();
+  const o = top(d.id); if (!o) return;
+  if (d.k === 'move') { if (d.moved) { S.lastLabel = NP.subs.size ? 'Mover parte' : 'Mover nodos'; commit(); if (typeof syncPanel === 'function') syncPanel(); } render(); return; }
+  if (!d.box || (d.box.w < 4 && d.box.h < 4)) { /* clic en vacío: suelta las partes; si no había nada, deja de elegir el trazado (como antes) */
+    if (d.had && !d.add) { npClear(); render(); } else if (!d.add) setSel([]);
+    return;
+  }
+  if (!d.add) npClear();
+  const b = d.box; o.subs.forEach((sb, si) => sb.segs.forEach((g, i) => { const [x, y] = w2s(g.x, g.y); if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) NP.nodes.add(si + ':' + i); }));
+  /* si el recuadro cubre todos los nodos de una parte, la parte entera queda elegida */
+  npPieces(o).forEach(q => { if (q.subs.every(si => o.subs[si].segs.every((_, i) => NP.nodes.has(si + ':' + i)))) q.subs.forEach(si => { NP.subs.add(si); o.subs[si].segs.forEach((_, i) => NP.nodes.delete(si + ':' + i)); }); });
+  S.nsel = null; render(); buildPanel();
+}, true);
+/* teclado: flechas, borrar, Esc, Cmd+A con partes o nodos elegidos */
+window.addEventListener('keydown', e => {
+  if (S.tool !== 'node' || inField(e) || (S.editing)) return;
+  const o = npValid(); if (!o) return; const k = e.key, mod = e.metaKey || e.ctrlKey;
+  if (mod && !e.shiftKey && k.toLowerCase() === 'a') { e.preventDefault(); e.stopImmediatePropagation(); npClear(); o.subs.forEach((_, si) => NP.subs.add(si)); S.nsel = null; render(); buildPanel(); return; }
+  if (!npAny() || mod) return;
+  if (k === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); npClear(); render(); buildPanel(); return; }
+  if (k.startsWith('Arrow')) {
+    e.preventDefault(); e.stopImmediatePropagation(); const st = e.shiftKey ? 10 : 1, dx = k === 'ArrowLeft' ? -st : k === 'ArrowRight' ? st : 0, dy = k === 'ArrowUp' ? -st : k === 'ArrowDown' ? st : 0;
+    npShift(o, npMoving(o), dx, dy); render(); clearTimeout(NP.nt); NP.nt = setTimeout(() => { S.lastLabel = 'Mover parte'; commit(); }, 400); return;
+  }
+  if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); e.stopImmediatePropagation(); npDelete(o); }
+}, true);
+function npDelete(o) {
+  const byNode = new Map(); NP.nodes.forEach(kk => { const [si, i] = kk.split(':').map(Number); if (!NP.subs.has(si)) { if (!byNode.has(si)) byNode.set(si, new Set()); byNode.get(si).add(i); } });
+  byNode.forEach((set, si) => { const sb = o.subs[si]; sb.segs = sb.segs.filter((_, i) => !set.has(i)); if (sb.segs.length < 2) NP.subs.add(si); });
+  o.subs = o.subs.filter((_, si) => !NP.subs.has(si)); npClear(); S.nsel = null;
+  if (!o.subs.length) { const a = parentOf(o.id); if (a) a.splice(a.indexOf(o), 1); S.sel = []; }
+  S.lastLabel = 'Borrar parte'; buildPanel(); render(); commit();
+}
+/* sacar lo elegido como un objeto aparte (encima del original) */
+function npExtract() {
+  const o = npValid(); if (!o) return toast('Usa la herramienta Nodos y elige una parte');
+  if (!NP.subs.size) { if (NP.nodes.size) { [...NP.nodes].forEach(kk => { const q = npPieceOf(o, +kk.split(':')[0]); if (q) q.subs.forEach(si => NP.subs.add(si)); }); NP.nodes.clear(); } else return toast('Haz clic en una letra o forma para elegirla'); }
+  if (NP.subs.size === o.subs.length) { npClear(); setTool('select'); setSel([o.id]); return toast('Ya es todo el trazado: queda elegido como objeto'); }
+  const take = [...NP.subs].sort((a, b) => a - b), rest = {}; Object.keys(o).forEach(kk => { if (kk !== 'subs') rest[kk] = o[kk]; });
+  const c = clone(rest); c.id = uid(); c.name = (o.name || 'Trazado') + ' · parte'; c.subs = take.map(si => clone(o.subs[si]));
+  o.subs = o.subs.filter((_, si) => !NP.subs.has(si)); npClear();
+  const a = parentOf(o.id); a.splice(a.indexOf(o) + 1, 0, c);
+  S.lastLabel = 'Sacar parte'; setTool('select'); setSel([c.id]); commit(); toast('Parte sacada: ya puedes moverla, girarla, escalarla o cambiarle el color');
+}
+/* cada parte por separado, dentro de un grupo (clic = el grupo; doble clic = una letra) */
+function npSplitAll() {
+  const o = npPath() || (S.sel.length === 1 && top(S.sel[0]) && top(S.sel[0]).type === 'path' ? top(S.sel[0]) : null);
+  if (!o || !o.subs || o.subs.length < 2) return toast('Elige un trazado con varias partes');
+  const parts = explodePath(o); if (parts.length < 2) return toast('Este trazado es una sola forma');
+  const a = parentOf(o.id), i = a.indexOf(o), g = mk('group', { children: parts, name: o.name || 'Partes' }); a.splice(i, 1, g); npClear();
+  S.lastLabel = 'Cada parte por separado'; setTool('select'); setSel([g.id]); commit(); toast(parts.length + ' partes en un grupo · doble clic en una para elegirla sola');
+}
+ACT['np-out'] = npExtract; ACT['np-split'] = npSplitAll;
+ACT['np-all'] = () => { const o = npValid(); if (!o) return; npClear(); o.subs.forEach((_, si) => NP.subs.add(si)); render(); buildPanel(); };
+/* dibujo: las partes elegidas se rellenan con el color de selección; los nodos elegidos se marcan */
+function npOverlay() {
+  const o = npValid(); let h = ''; const d = NP.drag;
+  if (o && npAny()) {
+    const subs = [...NP.subs].map(si => o.subs[si]).filter(Boolean);
+    if (subs.length) h += `<g transform="translate(${S.ox} ${S.oy}) scale(${S.zoom})" pointer-events="none"><path d="${dScreen(subs)}" fill="var(--accent)" fill-opacity=".22" fill-rule="evenodd" stroke="var(--accent)" stroke-width="3" vector-effect="non-scaling-stroke"/></g>`;
+    const mark = (si, i) => { const g = o.subs[si] && o.subs[si].segs[i]; if (!g) return; const [x, y] = w2s(g.x, g.y); h += `<rect x="${x - 5}" y="${y - 5}" width="10" height="10" fill="var(--accent)" stroke="#fff" stroke-width="1.2" pointer-events="none"/>`; };
+    NP.nodes.forEach(kk => { const [si, i] = kk.split(':').map(Number); mark(si, i); });
+    NP.subs.forEach(si => (o.subs[si] ? o.subs[si].segs : []).forEach((_, i) => mark(si, i)));
+  }
+  if (d && d.k === 'box' && d.box) h += `<rect x="${d.box.x}" y="${d.box.y}" width="${d.box.w}" height="${d.box.h}" fill="var(--accent)" fill-opacity=".12" stroke="var(--accent)" stroke-dasharray="4 3" pointer-events="none"/>`;
+  return h;
+}
+{ const _ro = renderOverlay; renderOverlay = function () { const r = _ro.apply(this, arguments); try { const x = npOverlay(); if (x) ovl.insertAdjacentHTML('beforeend', x); } catch (er) { } return r; }; }
+/* aviso una vez al entrar en Nodos con un trazado de varias partes */
+{ let told = false; const _st = setTool; setTool = function (t) { const r = _st.apply(this, arguments); try { if (t === 'node' && !told) { const o = npPath(); if (o && o.subs.length > 1) { told = true; setTimeout(() => toast('Clic en una letra o forma para elegirla entera y moverla · Shift suma · recuadro elige nodos'), 50); } } } catch (er) { } return r; }; }
+window.__np = { NP, pieces: npPieces, hit: npHit, extract: npExtract, split: npSplitAll, moving: npMoving };
 /* ================= Pinceles artísticos: combinan perfil de ancho, grosor, extremos y punteado en un solo clic ================= */
 {
   const B = [
@@ -23498,6 +23655,23 @@ window.__regresion = async function () {
       const rng = JSON.stringify(__expdlg.parseRng('2-1, 99')) === JSON.stringify(regPages().length > 1 ? [1, 2] : [1]);
       if (d) { const cb = d.querySelector('[data-dl=cancel]'); if (cb) cb.click(); else d.remove(); } __expa.off = true;
       chk('Exportar: un cuadro con formatos (PNG, JPEG, WebP, PDF, SVG, PDF imagen) y sus opciones (calidad, imprenta, páginas)', fm === 6 && q && pdf && rng, JSON.stringify({ fm, q, pdf, rng, lbl })); }
+    { /* v238: con Nodos, clic en una letra o forma la elige entera y se mueve sola; recuadro elige nodos; «Sacar como objeto» y «Cada parte por separado» */
+      const pg = S.pages.find(q => !q.master) || S.pages[0], keep = S.objs; setMode('vector');
+      const sq = (x, y, w, h) => ({ closed: true, segs: [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(([a, b]) => ({ x: a, y: b, ix: 0, iy: 0, ox: 0, oy: 0, sm: false })) });
+      const X = pg.x + 40, Y = pg.y + 40, mkP = () => mkPath([sq(X, Y, 60, 60), sq(X + 20, Y + 20, 20, 20), sq(X + 100, Y, 60, 60), sq(X + 200, Y, 60, 60)], { fill: '#000', stroke: 'none', sw: 0 });
+      const o = mkP(); S.objs = [o]; S.sel = [o.id]; setTool('node'); S.sel = [o.id]; buildPanel(); render(); await wait(30);
+      const piezas = __np.pieces(o).length, r = cv.getBoundingClientRect(), at = (x, y) => { const [a, b] = w2s(x, y); return { clientX: r.left + a, clientY: r.top + b, bubbles: true, cancelable: true, button: 0, pointerId: 1 }; };
+      const ev = (t, x, y, ex) => cv.dispatchEvent(new PointerEvent(t, Object.assign(at(x, y), ex || {})));
+      ev('pointerdown', X + 130, Y + 30); ev('pointermove', X + 140, Y + 50); ev('pointerup', X + 140, Y + 50); await wait(20);
+      const s2 = o.subs[2].segs[0], s0 = o.subs[0].segs[0], s3 = o.subs[3].segs[0], movida = Math.abs(s2.x - X - 110) < .01 && Math.abs(s2.y - Y - 20) < .01 && Math.abs(s0.x - X) < .01 && Math.abs(s3.x - X - 200) < .01;
+      ev('pointerdown', X + 5, Y + 5); ev('pointerup', X + 5, Y + 5); await wait(10); const conHueco = __np.NP.subs.has(0) && __np.NP.subs.has(1) && !__np.NP.subs.has(2);
+      ev('pointerdown', X - 10, Y - 30); ev('pointermove', X + 190, Y + 95); ev('pointerup', X + 190, Y + 95); await wait(10); const recuadro = __np.NP.subs.size === 3 && !__np.NP.subs.has(3);
+      __np.NP.subs.clear(); __np.NP.nodes.clear(); ev('pointerdown', X + 230, Y + 30); ev('pointerup', X + 230, Y + 30); ACT['np-out'](); await wait(20);
+      const nuevo = S.objs.length === 2 && S.objs[1].subs.length === 1 && o.subs.length === 3 && S.sel[0] === S.objs[1].id && S.tool === 'select';
+      const o2 = mkP(); S.objs = [o2]; setTool('node'); S.sel = [o2.id]; ACT['np-split'](); const g = S.objs[0], grupo = g.type === 'group' && g.children.length === 3 && g.children[0].subs.length === 2;
+      S.objs = keep; S.sel = []; setTool('select'); commit(); buildPanel(); render();
+      chk('Nodos: clic en una letra la elige entera (con su hueco) y se mueve sola; recuadro elige partes; Sacar como objeto; Cada parte por separado', piezas === 3 && movida && conHueco && recuadro && nuevo && grupo, JSON.stringify({ piezas, movida, s2, conHueco, recuadro, nuevo, grupo }));
+    }
     { /* v237: Organizar como Affinity: botón en la barra de arriba, menú Enviar al fondo · Bajar uno · Subir uno · Traer al frente, apagados si no se puede */
       const pg = S.pages.find(q => !q.master) || S.pages[0], keep = S.objs; setMode('maqueta');
       const A = mkRect(pg.x + 40, pg.y + 40, 80, 80, { fill: '#ff0000' }), B = mkRect(pg.x + 70, pg.y + 70, 80, 80, { fill: '#0000ff' }); S.objs = [A, B]; S.sel = [B.id]; buildPanel(); render(); await wait(30);
