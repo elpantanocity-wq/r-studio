@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v240</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v241</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -22099,29 +22099,60 @@ async function afOpen(buf, fileName, filePath) {
   const textOf = (n, M) => {
     const st = R(n.StSt), blocks = st && (st.Blok || []).map(R).filter(Boolean); if (!blocks || !blocks.length) return null;
     const fr = R(n.TxtH); let B = fr && fr.FrmB; if (!B && n.ShpB) B = n.ShpB; if (!B && n.bbox) B = n.bbox; if (!B) return null;
-    const bx = boxOf(B, M), dm = afDecomp(M), sc = dm.sy * K; /* tamaño por la altura; si Affinity la estiró a lo ancho, va como escala horizontal */ let text = '', runs = [], paras = [];
+    const isArt = !!(fr && fr._t && fr._t[0] === 'ArFr'), fx = R(n.FTxS), bx = boxOf(B, M), dm = afDecomp(M);
+    /* v241: en Affinity el texto de una caja NUNCA se deforma al estirar la caja: su tamaño es el original × FTxS (la escala propia del texto)
+       y lo estirado solo cambia la caja. El texto artístico sí se escala con el objeto. */
+    const sc = isArt ? dm.sy * K : (Array.isArray(fx) && fx[0] > 0 ? Math.hypot(fx[0], fx[3] || 0) : 1) * K; let text = '', runs = [], paras = [];
     for (const bl of blocks) {
       const g = R(bl.Glyp), raw = g && g.Utf8 ? String(g.Utf8).replace(/\u0000+$/, '') : ''; const base = text.length; text += raw;
       const GR = (R(bl.GAtt) && R(bl.GAtt).Runs || []).map(R).filter(Boolean); let a = 0, prev = null;
       for (const r of GR) { const it = R(r.Item) || {}, end = Math.min(raw.length, +r.Indx || raw.length), d = it.Doub || [], f = R(it.DFnt) || {}, ob = (it.Objs || []).map(R), fc = ob[0] ? afFill(ob[0], R) : null;
-        const cur = { a: base + a, b: base + end, s: d[0] > 0 ? d[0] * sc : prev ? prev.s : 12, f: f.Famy || (prev && prev.f) || 'Arial', w: +f.Wegt || (prev && prev.w) || 400, i: f.Ital ? 1 : 0, c: fc && fc !== 'none' && fc.hex ? fc.hex : prev ? prev.c : '#000000', lh: d[10] > 0 ? d[10] : 1 };
+        const cur = { a: base + a, b: base + end, s: d[0] > 0 ? d[0] * sc : prev ? prev.s : 12, f: f.Famy || (prev && prev.f) || 'Arial', w: +f.Wegt || (prev && prev.w) || 400, i: f.Ital ? 1 : 0, c: fc && fc !== 'none' && fc.hex ? fc.hex : prev ? prev.c : '#000000', lh: d[10] > 0 ? d[10] : 1, ld: d[13] > 0 ? d[13] * sc : 0, up: ob.some(o => o && o._t && o._t[0] === 'OtAt' && (o.Setn || []).some(q => q && q.Feat === 0x43415001 && q.Valu === 1)) };
         if (end > a) runs.push(cur); prev = cur; a = end; }
       const PR = (R(bl.PAtt) && R(bl.PAtt).Runs || []).map(R).filter(Boolean); let pa = 0;
-      for (const r of PR) { const it = R(r.Item) || {}, end = Math.min(raw.length, +r.Indx || raw.length), ints = it.Ints || [], dd2 = it.Doub || []; paras.push({ a: base + pa, b: base + end, al: ALIGN[ints[0]] || 'left', lead: dd2[1], sb: dd2[3] || 0, sa: dd2[5] || 0 }); pa = end; }
+      for (const r of PR) { const it = R(r.Item) || {}, end = Math.min(raw.length, +r.Indx || raw.length), ints = it.Ints || [], dd2 = it.Doub || []; paras.push({ a: base + pa, b: base + end, al: ALIGN[ints[0]] || 'left', lead: dd2[1], sb: (+dd2[5] || 0) * sc, sa: (+dd2[6] || 0) * sc }); pa = end; }
     }
     /* \u2029 = fin de párrafo, \u2028 = salto de línea */
-    const clean = text.replace(/[\u2029\u2028\r]/g, '\n').replace(/\n$/, '');
-    const t = mkText(bx.cx, bx.cy, clean, { frame: true }); t.w = Math.max(4, bx.w); t.h = Math.max(4, bx.h); t.rot = bx.rot; t.pad = 0; t.va = 'top'; if (fr && fr._t && fr._t[0] === 'ArFr') { t.h = Math.max(t.h, 4); t.va = 'top'; }
+    let clean0 = text.replace(/[\u2029\u2028\r]/g, '\n').replace(/\n$/, '');
+    /* v241: los espacios al final de un renglón cuelgan fuera de la caja en Affinity; aquí se quitan para que no partan el renglón */
+    const drop = new Uint8Array(clean0.length + 1); clean0.replace(/[ \t\u00a0]+(?=\n|$)/g, (m, at) => { for (let k = at; k < at + m.length; k++) drop[k] = 1; return m; });
+    const nmap = new Int32Array(clean0.length + 1); let nk = 0; for (let k = 0; k <= clean0.length; k++) { nmap[k] = nk; if (k < clean0.length && !drop[k]) nk++; }
+    const clean = clean0.split('').filter((c, k) => !drop[k]).join('');
+    runs.forEach(r => { r.a = nmap[Math.min(r.a, clean0.length)]; r.b = nmap[Math.min(r.b, clean0.length)]; }); paras.forEach(q => { q.a = nmap[Math.min(q.a, clean0.length)]; q.b = nmap[Math.min(q.b, clean0.length)]; });
+    text = clean0.split('').filter((c, k) => !drop[k]).join('');
+    const t = mkText(bx.cx, bx.cy, clean, { frame: true }); t.w = Math.max(4, bx.w * (isArt ? 1 : 1.03)); /* v241: 3 % de holgura: las letras del Mac miden un poco distinto que en Affinity y el renglón no debe partirse donde allá no se parte */ if (!isArt) { const al0 = paras[0] ? paras[0].al : 'left'; t.cx += al0 === 'right' ? -bx.w * .015 : al0 === 'center' ? 0 : bx.w * .015; } t.h = Math.max(4, bx.h); t.rot = bx.rot; t.pad = 0; t.va = 'top'; if (fr && fr._t && fr._t[0] === 'ArFr') { t.h = Math.max(t.h, 4); t.va = 'top'; }
     const big = runs.slice().sort((x, y) => (y.b - y.a) - (x.b - x.a))[0] || { s: 12, f: 'Arial', w: 400, i: 0, c: '#000000', lh: 1 };
-    if (Math.abs(dm.sx / dm.sy - 1) > .01) t.hs = Math.round(dm.sx / dm.sy * 1000) / 10; t.font = big.f; t.fs = Math.round(big.s * 100) / 100; t.fw = big.w; t.it = big.i; t.fill = big.c;
+    if (isArt && Math.abs(dm.sx / dm.sy - 1) > .01) t.hs = Math.round(dm.sx / dm.sy * 1000) / 10; t.font = big.f; t.fs = Math.round(big.s * 100) / 100; t.fw = big.w; t.it = big.i; t.fill = big.c;
     const p0 = paras[0]; t.align = p0 ? p0.al : 'left';
     /* interlineado: Affinity guarda el «automático» como ~1.2 por el factor del texto */
     const art = fr && fr.ArtV > 0 && fr._t && fr._t[0] === 'ArFr' ? fr.ArtV * sc / big.s : 0;
-    const L = art ? art : p0 && p0.lead > 0 && p0.lead < big.s / sc * 4 ? p0.lead * sc / big.s : 1.2 * (big.lh || 1); t.lh = Math.round(Math.max(.6, Math.min(4, L)) * 1000) / 1000;
+    /* v241: en Affinity el interlineado va en cada letra (Doub[13], en unidades del documento): el del tramo principal */
+    const L = art ? art : big.ld > 0 ? big.ld / big.s : p0 && p0.lead > 0 && p0.lead < big.s / sc * 4 ? p0.lead * sc / big.s : 1.2 * (big.lh || 1); t.lh = Math.round(Math.max(.6, Math.min(4, L)) * 1000) / 1000;
+    if (!isArt) {
+      /* v241: interlineado de Affinity por párrafo (el mayor de sus letras ÷ la letra mayor) y el espacio antes / después de cada párrafo */
+      const P = []; { let a0 = 0; clean.split('\n').forEach(seg => { P.push([a0, a0 + seg.length]); a0 += seg.length + 1; }); }
+      const plh = {}, ppa = {}; let first = null;
+      P.forEach(([a0, b0], pi) => {
+        let ld = 0, sz = 0; runs.forEach(r => { if (r.b > a0 && r.a < Math.max(b0, a0 + 1)) { if (r.ld > ld) ld = r.ld; if (r.s > sz) sz = r.s; } });
+        if (ld > 0 && sz > 0) { const v = Math.round(Math.max(.3, Math.min(4, ld / sz)) * 1000) / 1000; if (first == null) first = v; plh[pi] = v; }
+        const q = paras.find(x => x.a <= a0 && x.b > a0) || paras[paras.length - 1], qn = pi + 1 < P.length ? (paras.find(x => x.a <= P[pi + 1][0] && x.b > P[pi + 1][0]) || null) : null;
+        const sp = (q ? q.sa : 0) + (qn ? qn.sb : 0); if (sp > .05) ppa[pi] = Math.round(sp * 100) / 100;
+      });
+      if (first != null) { t.lh = first; Object.keys(plh).forEach(k => { if (Math.abs(plh[k] - first) < .002) delete plh[k]; }); if (Object.keys(plh).length) t.plh = plh; }
+      if (Object.keys(ppa).length) t.ppa = ppa;
+      /* el primer renglón en Affinity se coloca por la altura de la letra, no por el interlineado: así no se corta arriba */
+      if (first != null && first < 1.2) t.l1 = 1.2;
+    }
     const rs = []; runs.forEach(r => { const o = { a: r.a, b: Math.min(r.b, clean.length) }; let dif = false; if (r.c !== big.c) { o.c = r.c; dif = true; } if (r.f !== big.f) { o.f = r.f; dif = true; } if (Math.abs(r.s - big.s) > .01) { o.s = Math.round(r.s * 100) / 100; dif = true; } if (r.w !== big.w) { o.w = r.w; dif = true; } if (r.i !== big.i) { o.i = r.i; dif = true; } if (dif && o.b > o.a) rs.push(o); });
+    /* v241: «Mayúsculas» de Affinity (rasgo CAP = 1): si va en todo el texto, la opción de R Studio; si solo en partes, esas letras en mayúscula */
+    const upR = runs.filter(r => r.up && r.b > r.a), txLen = clean.replace(/\s/g, '').length;
+    if (upR.length) { const all = runs.every(r => r.up || !clean.slice(r.a, r.b).trim()); if (all && txLen) t.caps = true; else { let tt = t.text; upR.forEach(r => { tt = tt.slice(0, r.a) + tt.slice(r.a, r.b).toUpperCase() + tt.slice(r.b); }); if (tt.length === t.text.length) t.text = tt; } }
     if (rs.length) t.rs = rs;
     const pal = {}; let pi = 0; paras.forEach(q => { if (q.al !== t.align) pal[pi] = q.al; pi += (text.slice(q.a, q.b).match(/[\u2029\u2028\n]/g) || []).length || 1; }); if (Object.keys(pal).length) t.pal = pal;
     if (n.Visi === false) t.hidden = true; t.name = clean.split('\n')[0].slice(0, 24) || 'Texto'; if (n.Opac != null && n.Opac < .999) t.op = n.Opac;
+    /* v241: el texto artístico de Affinity no se parte en renglones: va como texto suelto, con su borde izquierdo / centro / derecho y su arriba en su sitio */
+    if (isArt) { t.frame = false; delete t.va; try { measureText(t, true); } catch (e) { } }
+    if (!isArt) t._afg = 1;
     stats.txt++; return t;
   };
   /* ---- cada nodo ---- */
@@ -22179,7 +22210,10 @@ async function afOpen(buf, fileName, filePath) {
   if (typeof docNewTab === 'function') docNewTab(String(X.fileName || 'Affinity').replace(/\.[^.]+$/, ''));
   const regs = pages.filter(p => !p.master), mas = pages.filter(p => p.master); S.pages = [...regs, ...mas]; S.objs = []; relayout();
   const objs = []; placed.forEach(([o, pi]) => { mv(o, pi.p.x - pi.r[0] * K, pi.p.y - pi.r[1] * K); objs.push(o); });
-  S.objs = objs; S.sel = []; S.pg = 0; tcache.clear(); S.lastLabel = 'Abrir Affinity';
+  S.objs = objs; S.sel = []; S.pg = 0; tcache.clear();
+  /* v241: «que se mantenga todo»: si el texto de una caja no cabe con las letras del Mac, la caja crece hacia abajo en vez de esconder renglones */
+  let grown = 0; const growAll = o => { if (o._afg) { delete o._afg; try { for (let k = 0; k < 40; k++) { const L = textLayout(o); if (!L || !L.over) break; const h0 = o.h; o.h = h0 * 1.04 + 1; o.cy += (o.h - h0) / 2; tcache.clear(); if (!k) grown++; } } catch (e) { } } (o.children || []).forEach(growAll); };
+  objs.forEach(growAll); if (grown) console.info('Affinity: cajas de texto agrandadas para que no se esconda nada:', grown); S.lastLabel = 'Abrir Affinity';
   commit(); fitPage(); buildPanel(); render(); S.openNew = false;
   const nP = regs.length; let msg = `Affinity abierto: ${nP} página${nP === 1 ? '' : 's'}${mas.length ? ' + ' + mas.length + ' maestra' + (mas.length === 1 ? '' : 's') : ''}, ${objs.length} objeto${objs.length === 1 ? '' : 's'}`;
   if (stats.imgLow) msg += ` · ${stats.imgLow} foto${stats.imgLow === 1 ? '' : 's'} no se encontró en el Mac: va la vista previa pequeña`;
