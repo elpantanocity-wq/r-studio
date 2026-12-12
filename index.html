@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v239</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v240</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -6434,6 +6434,9 @@ Igualar estilos de texto… ⇒ Match text styles…
 Igualar ⇒ Match
 Cambiar ⇒ Change
 Ignorar ⇒ Ignore
+Leyendo el archivo de Affinity… ⇒ Reading the Affinity file…
+Abrir Affinity ⇒ Open Affinity
+Fondo ⇒ Background
 Editar en la maestra ⇒ Edit on master
 Volver a la página ⇒ Back to the page
 Sacar como objeto ⇒ Make separate object
@@ -9354,6 +9357,8 @@ const I18N = (() => {
     [/^Color añadido a «(.+)»$/, (m, a) => `Colour added to “${a}”`], [/^(\d+) colores añadidos a «(.+)»$/, (m, n, a) => `${n} colours added to “${a}”`], [/^Se creó «(.+)» en Mis paletas$/, (m, a) => `“${a}” was created in My palettes`], [/^«(.+)» está ahora en Mis paletas$/, (m, a) => `“${a}” is now in My palettes`], [/^(\d+) colores importados de (.+)$/, (m, n, a) => `${n} colours imported from ${a}`], [/^(\d+) colores$/, (m, n) => `${n} colours`],
     [/^(\d+) precios? alineados? con la línea elegida \(los espacios entre plato y precio pasaron a tabulador\)$/, (m, n) => `${n} price${n === '1' ? '' : 's'} aligned with the chosen leader (the spaces between dish and price became a tab)`],
     [/^Cambios locales: (.+)$/, (m, a) => 'Local changes: ' + a.split(', ').map(w => ({ 'tipo de letra': 'font', 'tamaño': 'size', 'grosor': 'weight', 'cursiva': 'italic', 'tracking': 'tracking', 'interlineado': 'leading', 'alineación': 'alignment', 'color': 'color', 'sangría': 'indent', 'espacio tras párrafo': 'space after', 'mayúsculas': 'case', 'subrayado': 'underline', 'tachado': 'strikethrough', 'escala H': 'H scale', 'escala V': 'V scale', 'inclinación': 'skew', 'línea base': 'baseline', 'color de línea': 'line color', 'contorno': 'stroke', 'efectos': 'effects', 'alineación vertical': 'vertical alignment', 'primera línea': 'first line', 'guiones': 'hyphenation', 'idioma': 'language', 'puntos guía': 'leaders', 'filetes': 'rules' }[w] || w)).join(', ')],
+    [/^Affinity abierto: (\d+) páginas?(?: \+ (\d+) maestras?)?, (\d+) objetos?(?: · (\d+) fotos? no se encontró en el Mac: va la vista previa pequeña)?$/, (m, p, ma, o, f) => `Affinity opened: ${p} page${p === '1' ? '' : 's'}${ma ? ' + ' + ma + ' master' + (ma === '1' ? '' : 's') : ''}, ${o} object${o === '1' ? '' : 's'}${f ? ` · ${f} photo${f === '1' ? '' : 's'} not found on this Mac: using the small preview` : ''}`],
+    [/^No se pudo abrir el archivo de Affinity: (.+)$/, (m, e) => 'Could not open the Affinity file: ' + e],
     [/^(IDML (?:abierto|exportado)|Aproximado en IDML|No se pudo (?:abrir|exportar) el IDML): (.+)$/, (m, a, b) => ({ 'IDML abierto': 'IDML opened', 'IDML exportado': 'IDML exported', 'Aproximado en IDML': 'Approximated in IDML', 'No se pudo abrir el IDML': 'Could not open the IDML', 'No se pudo exportar el IDML': 'Could not export the IDML' }[a]) + ': ' + [[/vinculadas? no venían? dentro: quedan marcos vacíos para soltarlas?/, 'linked, not included: empty frames are left to drop them in'], [/sin poder leer/, 'could not be read'], [/degradados \(se exportan con su primer color\)/, 'gradients (exported with their first colour)'], [/máscaras de grupo/, 'group masks'], [/texto en trazado \(sale como texto en un marco\)/, 'text on a path (exported as framed text)'], [/objetos de tipo/, 'objects of type'], [/no es un ZIP|no es un IDML/, 'not an IDML file'], [/el IDML no tiene páginas|el documento no tiene páginas/, 'there are no pages'], [/falta designmap\.xml/, 'designmap.xml is missing'], [/páginas?/g, x => x.length > 6 ? 'pages' : 'page'], [/maestras?/g, x => x.length > 7 ? 'masters' : 'master'], [/objetos?/g, x => x.length > 6 ? 'objects' : 'object'], [/textos?/g, x => x.length > 5 ? 'texts' : 'text'], [/imágenes|imagen/g, x => x.length > 6 ? 'images' : 'image']].reduce((t, [r, v]) => t.replace(r, v), b)],
     [/^TIFF abierto: (\d+) × (\d+) px(?: · (\d+) ppp)?( · CMYK convertido a RGB \(colores aproximados\))?(?: · el archivo trae (\d+) imágenes: se abre la mayor)?$/, (m, w, h, d, c, n) => `TIFF opened: ${w} × ${h} px` + (d ? ` · ${d} ppi` : '') + (c ? ' · CMYK converted to RGB (approximate colours)' : '') + (n ? ` · the file holds ${n} images: the largest one is opened` : '')],
     [/^La imagen es demasiado grande \((\d+) × (\d+) px\)$/, 'The image is too large ($1 × $2 px)'], [/^Este TIFF usa ([\d/]+) bits por canal, que no se puede leer$/, 'This TIFF uses $1 bits per channel, which cannot be read'], [/^Este TIFF usa un modo de color poco común \(nº (\d+)\) que no se puede leer$/, 'This TIFF uses an uncommon colour mode (no. $1) that cannot be read'],
@@ -15297,7 +15302,7 @@ let EXP_NAME = null, EXP_T = 0; /* nombre elegido en «Guardar como» para la ex
     const N = NAT(); if (!N || (typeof PLACE_IMG !== 'undefined' && PLACE_IMG)) return _ic2.call(inp);
     N.openDialog(natDir()).then(async list => {
       if (!list || !list.length) return;
-      const fl = list.map(it => new File([it.data], it.name, { type: MIME_O[String(it.name).split('.').pop().toLowerCase()] || '' }));
+      const fl = list.map(it => { const f = new File([it.data], it.name, { type: MIME_O[String(it.name).split('.').pop().toLowerCase()] || '' }); if (it.path) f.rsPath = it.path; return f; });
       S.openNew = true; if (fl.length > 1) return openMany(fl.sort(fileOrder));
       const it = list[0], f0 = fl[0]; let text = ''; if (/\.svg$/i.test(it.name)) { try { text = await f0.text(); } catch (e) { } }
       S.openNew = true; openFile(f0); linkPath(it.name, it.path, text);
@@ -21702,6 +21707,496 @@ async function idmlOpen(buf, fileName) {
 { const fi = document.getElementById('file'); if (fi && fi.accept) fi.accept += ',.idml'; }
 window.__idml = { build: idmlBuild, read: idmlRead, open: idmlOpen, zipOut: idZipOut, zipIn: idZipIn, exp: idmlExport };
 /* ============================================================
+   v240 · Abrir archivos de Affinity (.af de Affinity 3; .afdesign, .afpub, .afphoto de Affinity 1 y 2)
+   El formato es cerrado; se lee así:
+   - el contenedor: cabecera «00 FF 4B 41», tabla de archivos internos (#FAT … #FT4) y cada archivo comprimido con zstd
+     (descompresor propio, abajo) y a veces con un «predictor» de bytes;
+   - doc.dat: un árbol de objetos con campos de 4 letras que dicen su tipo (pliegos, páginas, grupos, curvas, formas, textos, imágenes);
+   - las fotos van vinculadas a su archivo en el Mac (se leen de ahí); si no está, se usa la vista previa pequeña que guarda Affinity.
+   Todo se pasa a un documento nuevo, en puntos (72 por pulgada), con sus páginas y su maestra.
+   ============================================================ */
+/* ---- descompresor zstd (RFC 8878) en JS puro: solo descomprimir, sin diccionarios ---- */
+const afZstd = (() => {
+function zDecompress(src) {
+  const out = []; let total = 0, pos = 0;
+  while (pos + 4 <= src.length) {
+    const magic = src[pos] | src[pos + 1] << 8 | src[pos + 2] << 16 | (src[pos + 3] << 24 >>> 0);
+    if ((magic >>> 0) === 0xFD2FB528) { const r = zFrame(src, pos + 4); out.push(r.data); total += r.data.length; pos = r.end; }
+    else if ((magic >>> 4) === 0x184D2A5) { const n = src[pos + 4] | src[pos + 5] << 8 | src[pos + 6] << 16 | src[pos + 7] << 24; pos += 8 + n; }
+    else break;
+  }
+  if (out.length === 1) return out[0];
+  const r = new Uint8Array(total); let o = 0; out.forEach(a => { r.set(a, o); o += a.length; }); return r;
+}
+function zFrame(s, p) {
+  const fhd = s[p++], fcsF = fhd >> 6, single = (fhd >> 5) & 1, chk = (fhd >> 2) & 1, didF = fhd & 3;
+  let win = 0; if (!single) { const wd = s[p++], e = wd >> 3, m = wd & 7, b = 2 ** (10 + e); win = b + b / 8 * m; }
+  p += [0, 1, 2, 4][didF];
+  let fcs = -1; const fn = [single ? 1 : 0, 2, 4, 8][fcsF];
+  if (fn === 1) fcs = s[p]; else if (fn === 2) fcs = (s[p] | s[p + 1] << 8) + 256; else if (fn === 4) fcs = (s[p] | s[p + 1] << 8 | s[p + 2] << 16 | s[p + 3] << 24) >>> 0; else if (fn === 8) fcs = ((s[p] | s[p + 1] << 8 | s[p + 2] << 16 | s[p + 3] << 24) >>> 0) + ((s[p + 4] | s[p + 5] << 8 | s[p + 6] << 16 | s[p + 7] << 24) >>> 0) * 4294967296;
+  p += fn;
+  let buf = new Uint8Array(fcs >= 0 ? fcs : Math.max(win, 1 << 17)), n = 0;
+  const ensure = k => { if (n + k <= buf.length) return; let L = buf.length * 2; while (L < n + k) L *= 2; const b = new Uint8Array(L); b.set(buf.subarray(0, n)); buf = b; };
+  const st = { rep: [1, 4, 8], huf: null, ll: null, of: null, ml: null };
+  for (;;) {
+    const h = s[p] | s[p + 1] << 8 | s[p + 2] << 16; p += 3; const last = h & 1, type = (h >> 1) & 3, size = h >> 3;
+    if (type === 0) { ensure(size); buf.set(s.subarray(p, p + size), n); n += size; p += size; }
+    else if (type === 1) { ensure(size); buf.fill(s[p], n, n + size); n += size; p += 1; }
+    else if (type === 2) { const r = zBlock(s, p, p + size, st, buf, n, ensure, () => buf); n = r; p += size; buf = st._buf || buf; st._buf = null; }
+    else throw new Error('zstd: bloque reservado');
+    if (last) break;
+  }
+  if (chk) p += 4;
+  return { data: buf.subarray(0, n), end: p };
+}
+/* ---- lector de bits hacia atrás ---- */
+function BR(s, a, b) { /* bitstream que se lee desde el final */
+  let last = s[b - 1], hb = 7; while (hb >= 0 && !((last >> hb) & 1)) hb--; if (hb < 0) throw new Error('zstd: bitstream');
+  this.s = s; this.a = a; this.bit = (b - a) * 8 - (8 - hb); /* bits restantes */
+}
+BR.prototype.read = function (k) { if (k === 0) return 0; let v = 0; for (let i = 0; i < k; i++) { this.bit--; const q = this.bit; v = (v << 1) | (q < 0 ? 0 : (this.s[this.a + (q >> 3)] >> (q & 7)) & 1); } return v >>> 0; };
+/* rápido: varios bits de golpe */
+BR.prototype.readN = function (k) { if (k === 0) return 0; if (k > 24) return this.read(k); this.bit -= k; const q = this.bit; if (q < 0) { this.bit += k; return this.read(k); } const by = this.a + (q >> 3), sh = q & 7; const w = (this.s[by] | (this.s[by + 1] << 8) | (this.s[by + 2] << 16) | (this.s[by + 3] << 24)) >>> 0; let v = w >>> sh; if (sh + k > 32) v |= this.s[by + 4] << (32 - sh); return v & ((1 << k) - 1) >>> 0; };
+/* ---- FSE ---- */
+function fseRead(s, p, maxSym) {
+  /* devuelve {tab, end} */
+  let bitp = p * 8; const rb = k => { let v = 0; for (let i = 0; i < k; i++) { v |= ((s[(bitp >> 3)] >> (bitp & 7)) & 1) << i; bitp++; } return v; };
+  const acc = rb(4) + 5; let rem = (1 << acc) + 1, sym = 0; const prob = [];
+  while (rem > 1 && sym <= maxSym) {
+    const bits = 32 - Math.clz32(rem), lo = (1 << bits) - 1 - rem; /* rem en [1, 2^bits) */
+    let v = rb(bits - 1);
+    if (v < lo) { /* valor pequeño */ } else { v |= rb(1) << (bits - 1); if (v >= (1 << (bits - 1))) v -= lo; }
+    const pr = v - 1; prob[sym++] = pr; rem -= pr < 0 ? 1 : pr;
+    if (pr === 0) { for (;;) { const r = rb(2); for (let i = 0; i < r; i++) prob[sym++] = 0; if (r !== 3) break; } }
+  }
+  if (rem !== 1) throw new Error('zstd: FSE prob');
+  return { tab: fseBuild(prob, acc), end: (bitp + 7) >> 3 };
+}
+function fseBuild(prob, acc) {
+  const size = 1 << acc, sym = new Uint16Array(size), nb = new Uint8Array(size), base = new Uint16Array(size); let hi = size - 1;
+  const next = [];
+  for (let s = 0; s < prob.length; s++) if (prob[s] === -1) { sym[hi--] = s; next[s] = 1; }
+  const step = (size >> 1) + (size >> 3) + 3, mask = size - 1; let pos = 0;
+  for (let s = 0; s < prob.length; s++) { if (prob[s] <= 0) continue; next[s] = prob[s]; for (let i = 0; i < prob[s]; i++) { sym[pos] = s; do pos = (pos + step) & mask; while (pos > hi); } }
+  for (let i = 0; i < size; i++) { const s = sym[i], x = next[s]++; const b = acc - (31 - Math.clz32(x)); nb[i] = b; base[i] = (x << b) - size; }
+  return { acc, sym, nb, base };
+}
+function fseRLE(v) { return { acc: 0, sym: new Uint16Array([v]), nb: new Uint8Array([0]), base: new Uint16Array([0]) }; }
+/* ---- Huffman ---- */
+function hufRead(s, p) {
+  const hb = s[p++]; let w = [];
+  if (hb >= 128) { const n = hb - 127; for (let i = 0; i < n; i++) { const b = s[p + (i >> 1)]; w.push(i & 1 ? b & 15 : b >> 4); } p += (n + 1) >> 1; }
+  else { /* pesos comprimidos con FSE */
+    const end = p + hb, f = fseRead(s, p, 255), br = new BR(s, f.end, end), T = f.tab;
+    let s1 = br.readN(T.acc), s2 = br.readN(T.acc);
+    for (;;) {
+      w.push(T.sym[s1]); s1 = T.base[s1] + br.readN(T.nb[s1]); if (br.bit < 0) { w.push(T.sym[s2]); break; }
+      w.push(T.sym[s2]); s2 = T.base[s2] + br.readN(T.nb[s2]); if (br.bit < 0) { w.push(T.sym[s1]); break; }
+      if (w.length > 255) break;
+    }
+    p = end;
+  }
+  let sum = 0; w.forEach(x => { if (x) sum += 1 << (x - 1); });
+  const maxB = 32 - Math.clz32(sum), lastW = maxB - (31 - Math.clz32((1 << maxB) - sum)) ; /* peso implícito del último símbolo */
+  const leftover = (1 << maxB) - sum; w.push(31 - Math.clz32(leftover) + 1);
+  const size = 1 << maxB, sym = new Uint8Array(size), nb = new Uint8Array(size);
+  /* tabla: símbolos ordenados por peso, códigos crecientes */
+  let pos = 0; const byW = [];
+  for (let wt = 1; wt <= maxB; wt++) for (let sy = 0; sy < w.length; sy++) if (w[sy] === wt) byW.push(sy);
+  for (const sy of byW) { const len = 1 << (w[sy] - 1), bits = maxB + 1 - w[sy]; for (let i = 0; i < len; i++) { sym[pos] = sy; nb[pos] = bits; pos++; } }
+  return { tab: { maxB, sym, nb }, end: p };
+}
+function hufStream(s, a, b, T, out, o, n) {
+  const br = new BR(s, a, b), M = T.maxB; let st = br.readN(M);
+  for (let i = 0; i < n; i++) { out[o + i] = T.sym[st]; const k = T.nb[st]; st = ((st << k) & ((1 << M) - 1)) | br.readN(k); }
+}
+/* ---- bloque comprimido ---- */
+const LL_B = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 28, 32, 40, 48, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536];
+const LL_X = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 3, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+const ML_B = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 37, 39, 41, 43, 47, 51, 59, 67, 83, 99, 131, 259, 515, 1027, 2051, 4099, 8195, 16387, 32771, 65539];
+const ML_X = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 3, 3, 4, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+const LL_D = [4, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 1, 1, 1, 1, 1, -1, -1, -1, -1];
+const ML_D = [1, 4, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1];
+const OF_D = [1, 1, 1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1];
+let ZD = null; function zDef() { if (!ZD) ZD = { ll: fseBuild(LL_D, 6), ml: fseBuild(ML_D, 6), of: fseBuild(OF_D, 5) }; return ZD; }
+function zBlock(s, p, end, st, buf0, n, ensure, getBuf) {
+  /* literales */
+  const h0 = s[p], lt = h0 & 3, sf = (h0 >> 2) & 3; let rs, cs = 0, nStreams = 1;
+  if (lt < 2) { if (sf === 0 || sf === 2) { rs = h0 >> 3; p += 1; } else if (sf === 1) { rs = (h0 >> 4) + (s[p + 1] << 4); p += 2; } else { rs = (h0 >> 4) + (s[p + 1] << 4) + (s[p + 2] << 12); p += 3; } }
+  else {
+    if (sf <= 1) { nStreams = sf === 0 ? 1 : 4; const v = h0 | s[p + 1] << 8 | s[p + 2] << 16; rs = (v >> 4) & 1023; cs = v >> 14; p += 3; }
+    else if (sf === 2) { nStreams = 4; const v = (h0 | s[p + 1] << 8 | s[p + 2] << 16 | s[p + 3] << 24) >>> 0; rs = (v >>> 4) & 16383; cs = v >>> 18; p += 4; }
+    else { nStreams = 4; const v = (h0 | s[p + 1] << 8 | s[p + 2] << 16 | s[p + 3] << 24) >>> 0; rs = (v >>> 4) & 262143; cs = (v >>> 22) + (s[p + 4] << 10); p += 5; }
+  }
+  let lit;
+  if (lt === 0) { lit = s.subarray(p, p + rs); p += rs; }
+  else if (lt === 1) { lit = new Uint8Array(rs).fill(s[p]); p += 1; }
+  else {
+    const e = p + cs; if (lt === 2) { const h = hufRead(s, p); st.huf = h.tab; p = h.end; } if (!st.huf) throw new Error('zstd: huffman');
+    lit = new Uint8Array(rs);
+    if (nStreams === 1) hufStream(s, p, e, st.huf, lit, 0, rs);
+    else { const j1 = s[p] | s[p + 1] << 8, j2 = s[p + 2] | s[p + 3] << 8, j3 = s[p + 4] | s[p + 5] << 8, q = p + 6, seg = Math.floor((rs + 3) / 4);
+      const a = [q, q + j1, q + j1 + j2, q + j1 + j2 + j3, e]; for (let i = 0; i < 4; i++) hufStream(s, a[i], a[i + 1], st.huf, lit, seg * i, i < 3 ? seg : rs - 3 * seg); }
+    p = e;
+  }
+  /* secuencias */
+  let ns = s[p++]; if (ns >= 128) { if (ns < 255) { ns = ((ns - 128) << 8) + s[p++]; } else { ns = s[p] + (s[p + 1] << 8) + 0x7F00; p += 2; } }
+  let li = 0; const D = zDef();
+  const put = (src, a, k) => { ensure(k); const b = getBuf(); b.set(src.subarray(a, a + k), n); n += k; };
+  if (ns === 0) { put(lit, 0, lit.length); st._buf = getBuf(); return n; }
+  const modes = s[p++], mLL = modes >> 6, mOF = (modes >> 4) & 3, mML = (modes >> 2) & 3;
+  const pick = (m, def, key, maxSym) => { if (m === 0) st[key] = def; else if (m === 1) st[key] = fseRLE(s[p++]); else if (m === 2) { const f = fseRead(s, p, maxSym); st[key] = f.tab; p = f.end; } if (!st[key]) throw new Error('zstd: tabla'); return st[key]; };
+  const TLL = pick(mLL, D.ll, 'll', 35), TOF = pick(mOF, D.of, 'of', 31), TML = pick(mML, D.ml, 'ml', 52);
+  const br = new BR(s, p, end);
+  let sLL = br.readN(TLL.acc), sOF = br.readN(TOF.acc), sML = br.readN(TML.acc); const rep = st.rep;
+  for (let i = 0; i < ns; i++) {
+    const ofc = TOF.sym[sOF], llc = TLL.sym[sLL], mlc = TML.sym[sML];
+    let ofv = (1 << ofc) + br.read(ofc) ; if (ofc === 0) ofv = 1;
+    if (ofc === 0) ofv = 1;
+    const ml = ML_B[mlc] + br.readN(ML_X[mlc]); const ll = LL_B[llc] + br.readN(LL_X[llc]);
+    let off;
+    if (ofv > 3) { off = ofv - 3; rep[2] = rep[1]; rep[1] = rep[0]; rep[0] = off; }
+    else { let idx = ofv - 1; if (ll === 0) idx++; if (idx === 0) off = rep[0]; else { off = idx === 3 ? rep[0] - 1 : rep[idx]; if (idx > 1) rep[2] = rep[1]; rep[1] = rep[0]; rep[0] = off; } }
+    if (i < ns - 1) { sLL = TLL.base[sLL] + br.readN(TLL.nb[sLL]); sML = TML.base[sML] + br.readN(TML.nb[sML]); sOF = TOF.base[sOF] + br.readN(TOF.nb[sOF]); }
+    put(lit, li, ll); li += ll;
+    ensure(ml); const b = getBuf(); let from = n - off; if (from < 0) throw new Error('zstd: offset');
+    for (let k = 0; k < ml; k++) b[n++] = b[from++];
+  }
+  if (li < lit.length) put(lit, li, lit.length - li);
+  st._buf = getBuf(); return n;
+}
+return zDecompress;
+})();
+/* ---- contenedor: cabecera, tabla de archivos (#FAT … #FT4) y cada archivo interno (zstd/zlib + «predictor») ---- */
+function afArchive(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), u16 = o => dv.getUint16(o, true), u32 = o => dv.getUint32(o, true), u64 = o => Number(dv.getBigUint64(o, true)), tag = o => String.fromCharCode(u8[o], u8[o + 1], u8[o + 2], u8[o + 3]);
+  if (!(u8[0] === 0 && u8[1] === 0xff && u8[2] === 0x4b && u8[3] === 0x41)) throw new Error('no es un archivo de Affinity');
+  const ver = u16(4); if (tag(12) !== '#Inf') throw new Error('cabecera de Affinity desconocida');
+  const byId = new Map(), names = new Map(); let off = u64(16), guard = 0;
+  while (off && guard++ < 200) {
+    const T = tag(off); if (!/^#F(AT|T2|T3|T4)$/.test(T)) throw new Error('tabla de archivos desconocida (' + T + ')');
+    let p = off + 4; const next = u64(p); p += 8; const date = u64(p); p += 8 + 24; const fc = u32(p); p += 12; const dc = u16(p); p += 3;
+    for (let i = 0; i < fc; i++) {
+      const id = u32(p), fl = u8[p + 4]; p += 5; let e = null;
+      if (fl === 0 || fl === 1) {
+        e = { off: u64(p), size: u64(p + 8), cs: u64(p + 16), comp: u8[p + 28], date }; p += 29; if (T !== '#FAT') p += 4; if (T === '#FT4') p += 4;
+        if (T === '#FAT' || T === '#FT2') e.comp = { 1: 1, 2: 0x41, 3: 0x81, 4: 0xc1 }[e.comp] || 0;
+      }
+      if (fl === 0) { const L = u16(p); p += 2; names.set(id, new TextDecoder().decode(u8.subarray(p, p + L))); p += L; }
+      if (e && (!byId.has(id) || byId.get(id).date <= date)) byId.set(id, e);
+    }
+    for (let i = 0; i < dc; i++) { const L = u16(p); p += 12 + L; }
+    off = next;
+  }
+  const byName = new Map(); names.forEach((n, id) => { if (byId.has(id)) byName.set(n, byId.get(id)); });
+  const get = name => {
+    const e = byName.get(name); if (!e || !e.size || !e.off) return null; if (tag(e.off) !== '#Fil') return null;
+    const raw = u8.subarray(e.off + 4, e.off + 4 + (e.cs || e.size)), alg = e.comp & 3, type = e.comp & 0xc0, flag = (e.comp >> 5) & 1;
+    let d = alg === 2 ? afZstd(raw) : alg === 1 ? null : raw.slice(0, e.size); if (!d) return null; d = Uint8Array.from(d);
+    const sum8 = () => { let s = 0; for (let i = 0; i < d.length; i++) { s = (s + d[i]) & 255; d[i] = s; } };
+    if (!flag && type === 0x40) sum8();
+    else if (!flag && type === 0x80) { const v = new Uint16Array(d.buffer, 0, d.length >> 1); let s = 0; for (let i = 0; i < v.length; i++) { s = (s + v[i]) & 65535; v[i] = s; } }
+    else if (flag && type === 0x80) { sum8(); if (d.length === 65536) { const t = new Uint8Array(65536); for (let i = 0, q = 0; i < 0x4000; i++, q += 2) { t[i * 4 + 1] = d[q]; t[i * 4 + 3] = d[q + 1]; t[i * 4] = d[q + 0x8000]; t[i * 4 + 2] = d[q + 0x8001]; } d = t; } }
+    return d;
+  };
+  const thumb = () => { const p = u64(24); if (!p) return null; for (let i = p; i < Math.min(u8.length, p + 64); i++) if (u8[i] === 0x89 && u8[i + 1] === 0x50 && u8[i + 2] === 0x4e && u8[i + 3] === 0x47) { let e = i; while (e < u8.length - 8 && !(u8[e] === 0x49 && u8[e + 1] === 0x45 && u8[e + 2] === 0x4e && u8[e + 3] === 0x44)) e++; return u8.slice(i, e + 8); } return null; };
+  return { ver, get, names: [...byName.keys()], thumb };
+}
+/* ---- el documento (doc.dat): objetos con campos etiquetados de 4 letras que dicen su propio tipo ---- */
+function afReadDoc(b) {
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), td = new TextDecoder(); let p = 0; const SH = new Map(); let budget = 30000000;
+  const U8 = () => b[p++], U16 = () => { const v = dv.getUint16(p, true); p += 2; return v; }, U32 = () => { const v = dv.getUint32(p, true); p += 4; return v; };
+  const TAG = () => { const s = String.fromCharCode(b[p + 3], b[p + 2], b[p + 1], b[p]); p += 4; return s; };
+  const num = { 1: [1, (o) => dv.getUint8(o)], 2: [2, o => dv.getUint16(o, true)], 3: [4, o => dv.getUint32(o, true)], 4: [8, o => Number(dv.getBigUint64(o, true))], 5: [1, o => dv.getInt8(o)], 6: [2, o => dv.getInt16(o, true)], 7: [4, o => dv.getInt32(o, true)], 8: [8, o => Number(dv.getBigInt64(o, true))], 9: [4, o => dv.getFloat32(o, true)], 10: [8, o => dv.getFloat64(o, true)], 0x34: [4, o => dv.getUint32(o, true)], 0x2f: [4, o => dv.getUint32(o, true)] };
+  const vec = { 0x15: [4, 2, 'i'], 0x16: [4, 3, 'i'], 0x17: [4, 4, 'i'], 0x18: [4, 5, 'i'], 0x19: [4, 6, 'i'], 0x1f: [4, 2, 'f'], 0x20: [4, 3, 'f'], 0x21: [4, 4, 'f'], 0x22: [4, 5, 'f'], 0x23: [4, 6, 'f'], 0x24: [8, 2, 'd'], 0x25: [8, 3, 'd'], 0x26: [8, 4, 'd'], 0x27: [8, 5, 'd'], 0x28: [8, 6, 'd'] };
+  const rd = (sz, k) => { const v = k === 'i' ? dv.getInt32(p, true) : k === 'f' ? dv.getFloat32(p, true) : dv.getFloat64(p, true); p += sz; return v; };
+  const str = () => { const L = U32(); const s = td.decode(b.subarray(p, p + L)); p += L; return s; };
+  function fields(o, withTag) {
+    let n = 0;
+    for (;;) {
+      if (--budget < 0) throw new Error('documento demasiado grande');
+      const pos = p; let t = U8(); const arr = !!(t & 0x80); t &= 0x7f; if (t === 0) return;
+      const key0 = withTag ? TAG() : '#' + (n++); let key = key0; while (key in o) key += '_';
+      o[key] = value(t, arr, key0, pos);
+    }
+  }
+  function value(t, arr, tag, pos) {
+    if (num[t]) { const [sz, f] = num[t]; if (arr) { const n = U32(), a = new Array(n); for (let i = 0; i < n; i++) { a[i] = f(p); p += sz; } return a; } const v = f(p); p += sz; return v; }
+    if (vec[t]) { const [sz, k, ty] = vec[t]; const one = () => { const a = []; for (let i = 0; i < k; i++) a.push(rd(sz, ty)); return a; }; if (arr) { const n = U32(), a = []; for (let i = 0; i < n; i++) a.push(one()); return a; } return one(); }
+    if (t === 0x29) { if (arr) { const n = U32(), a = []; const nb = (n + 7) >> 3; for (let i = 0; i < n; i++) a.push(!!((b[p + (i >> 3)] >> (i & 7)) & 1)); p += nb; return a; } return !!U8(); }
+    if (t === 0x2a) { if (arr) { const n = U32(), v = U16(), a = []; for (let i = 0; i < n; i++) a.push(U16()); return { enum: a, v }; } const e = U16(), v = U16(); return { enum: e, v }; }
+    if (t === 0x2b || t === 0x2e) { if (arr) { U32(); const n = U32(), a = []; for (let i = 0; i < n; i++) a.push(str()); return a; } return str(); }
+    if (t === 0x2c) {
+      const n = arr ? U32() : 1, sz = U16(), a = [];
+      for (let i = 0; i < n; i++) {
+        if (sz === 18) { const x = dv.getFloat64(p, true), y = dv.getFloat64(p + 8, true); a.push([x, y, b[p + 16], b[p + 17]]); }
+        else a.push(null);
+        p += sz;
+      }
+      return arr ? a : a[0];
+    }
+    if (t === 0x2d) { const L = U32(); const r = { bin: L, off: p }; p += L; return r; }
+    if (t === 0x30 || t === 0x31 || t === 0x32) {
+      let n = 1, h = null; if (arr) { n = U32(); if (t === 0x32) h = [TAG(), U16()]; }
+      const a = []; for (let i = 0; i < n; i++) a.push(cls(t, h, tag)); return arr ? a : a[0];
+    }
+    if (t === 0x33) { const tg = TAG(), L = U32(); const s = td.decode(b.subarray(p, p + L)); p += L; return { emb: tg, data: s }; }
+    if (t === 0x75) { U16(); const c = U8(); let f = 0; for (let i = 0; i < c; i++) f += b[p + i] * 2 ** (8 * i); p += c; return { flags: f }; }
+    if (t >= 0x35 && t <= 0x74) {
+      const sz = t - 0x34, n = arr ? U32() : 1, a = [];
+      for (let i = 0; i < n; i++) {
+        if (tag === '_col' && (sz === 16 || sz === 20 || sz === 8)) { const k = sz / 4, c = []; for (let j = 0; j < k; j++) c.push(dv.getFloat32(p + j * 4, true)); a.push(c); }
+        else if (tag === 'Colr' && sz === 4) a.push([b[p], b[p + 1], b[p + 2], b[p + 3]]);
+        else a.push(null);
+        p += sz;
+      }
+      return arr ? a : a[0];
+    }
+    throw new Error('tipo desconocido ' + t.toString(16) + ' en ' + pos);
+  }
+  function cls(t, h, ftag) {
+    if (t === 0x30) { const o = { _t: ['~' + ftag] }; fields(o, false); return o; }
+    if (t === 0x31) {
+      const fl = U8(); if (fl === 0) return null; if (fl === 2) return { _link: U32() }; if (fl !== 1) throw new Error('objeto desconocido en ' + p);
+      const id = U32(), o = { _id: id, _t: [] };
+      for (;;) { const tf = U8(); if (tf === 1) { o._t.push(TAG()); break; } if (tf === 2) break; if (tf !== 0) throw new Error('clase desconocida en ' + p); o._t.push(TAG()); U16(); const base = {}; fields(base, true); }
+      fields(o, true); SH.set(id, o); return o;
+    }
+    const fl = U8(); if (fl === 0) return null; if (fl !== 1) throw new Error('objeto desconocido en ' + p);
+    const hh = h || [TAG(), U16()]; const o = { _t: [hh[0]] }; fields(o, true); return o;
+  }
+  if (!(b[0] === 0 && b[1] === 0xff && b[2] === 0x4b && b[3] === 0x53)) throw new Error('doc.dat desconocido');
+  p = 4; const fv = U16(); const tt = TAG(); U16(); if (fv >= 2) U32();
+  const root = { _t: [tt] }; fields(root, true);
+  return { root, SH, R: o => (o && o._link != null ? SH.get(o._link) || null : o) };
+}
+/* ---- colores ---- */
+function afHex(r, g, b) { return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v * 255))).toString(16).padStart(2, '0')).join(''); }
+function afHsl(h, s, l) { const f = n => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return afHex(f(0), f(8), f(4)); }
+function afColor(c, R) {
+  c = R(c); if (!c || !c._t) return null; const t = c._t[0], v = c._col || [];
+  if (t === 'RGBA') return { hex: afHex(v[0], v[1], v[2]), a: v[3] == null ? 1 : v[3] };
+  if (t === 'CMYK') return { hex: afHex((1 - v[0]) * (1 - v[3]), (1 - v[1]) * (1 - v[3]), (1 - v[2]) * (1 - v[3])), a: v[4] == null ? 1 : v[4] };
+  if (t === 'HSLA') return { hex: afHsl(v[0], v[1], v[2]), a: v[3] == null ? 1 : v[3] };
+  if (t === 'GRAY') return { hex: afHex(v[0], v[0], v[0]), a: v[1] == null ? 1 : v[1] };
+  if (t === 'LABA') { const L = v[0] * 100, A = v[1] * 255 - 128, B = v[2] * 255 - 128; const h = typeof idLab2hex === 'function' ? idLab2hex(L, A, B) : afHex(v[0], v[0], v[0]); return { hex: h, a: v[3] == null ? 1 : v[3] }; }
+  return null;
+}
+/* un relleno de Affinity → color (o degradado {a, b, ang}) */
+function afFill(fd, R) {
+  fd = R(fd); if (!fd) return null; const f = R(fd.FDeF || fd); if (!f || !f._t) return null; const t = f._t[0];
+  if (t === 'FilN') return 'none';
+  if (f.Colr) { const c = afColor(f.Colr, R); return c ? c : null; }
+  /* degradados: se buscan los colores de sus paradas */
+  const stops = []; const walk = (o, d) => { if (!o || typeof o !== 'object' || d > 6) return; if (Array.isArray(o)) { o.forEach(x => walk(R(x), d + 1)); return; } if (o._col && o._t) { const c = afColor(o, R); if (c) stops.push(c); return; } for (const k in o) if (k !== '_t' && k !== '_id') walk(R(o[k]), d + 1); };
+  walk(f, 0); if (stops.length > 1) return { grad: true, a: stops[0].hex, b: stops[stops.length - 1].hex }; if (stops.length) return stops[0];
+  return null;
+}
+/* ---- matrices 2×3: [a, b, tx, c, d, ty] → x' = a·x + b·y + tx */
+const afMul = (A, B) => [A[0] * B[0] + A[1] * B[3], A[0] * B[1] + A[1] * B[4], A[0] * B[2] + A[1] * B[5] + A[2], A[3] * B[0] + A[4] * B[3], A[3] * B[1] + A[4] * B[4], A[3] * B[2] + A[4] * B[5] + A[5]];
+const afAp = (M, x, y) => [M[0] * x + M[1] * y + M[2], M[3] * x + M[4] * y + M[5]];
+const afI = [1, 0, 0, 0, 1, 0];
+function afDecomp(M) { const sx = Math.hypot(M[0], M[3]), sy = Math.hypot(M[1], M[4]), det = M[0] * M[4] - M[1] * M[3]; return { sx, sy, flip: det < 0, rot: Math.atan2(M[3], M[0]) * 180 / Math.PI, skew: Math.abs(M[0] * M[1] + M[3] * M[4]) / (sx * sy || 1) }; }
+/* ---- leer el archivo y armar el documento de R Studio ---- */
+async function afRead(buf, fileName, filePath) {
+  const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf), A = afArchive(u8), dd = A.get('doc.dat'); if (!dd) throw new Error('el archivo no tiene doc.dat');
+  const D = afReadDoc(dd), R = D.R, root = D.root, doc = R(root.DocR); if (!doc) throw new Error('documento vacío');
+  const uv = R(root.UVCn) || {}, UPPI = +uv.UPPI > 0 ? +uv.UPPI : +root.UPPI > 0 ? +root.UPPI : 72, K = 72 / UPPI; /* unidades internas por pulgada (192 en este archivo) → puntos */
+  return { A, D, R, root, doc, K, fileName, filePath };
+}
+async function afOpen(buf, fileName, filePath) {
+  const X = await afRead(buf, fileName, filePath), { A, R, doc, K } = X;
+  const stats = { n: 0, img: 0, imgLow: 0, missing: [], skip: new Set(), txt: 0 };
+  const spreads = (doc.Chld || []).map(R).filter(s => s && s._t[0] === 'Sprd'), masters = (doc.MpCh || []).map(R).filter(s => s && s._t[0] === 'Sprd');
+  if (!spreads.length) throw new Error('el archivo no tiene páginas');
+  /* páginas: cada pliego trae sus rectángulos de página (PgIn); si no, el primero de sus cajas */
+  const pageRects = sp => { const pr = R(sp.SpMd) && (R(sp.SpMd).PagR || []).map(R).filter(Boolean); const rs = (pr || []).map(q => q.rctp).filter(r => r && r[2] > r[0]); if (rs.length) return rs; const bx = R(sp.bbxs); if (bx && bx.rcts && bx.rcts[0]) return [bx.rcts[0]]; return [[0, 0, 2550, 3300]]; };
+  const pages = [], info = [], masterOf = new Map();
+  const mkPages = (sp, master) => pageRects(sp).map((r, i) => { const p = mkPage(Math.max(1, (r[2] - r[0]) * K), Math.max(1, (r[3] - r[1]) * K), ''); p.du = 'in'; p.dpi = 72; if (master) { p.master = true; p.name = (R(sp).Desc || 'A-Maestra'); } pages.push(p); return { p, r, sp }; });
+  masters.forEach(ms => { const l = mkPages(ms, true); masterOf.set(ms._id, l[l.length - 1].p); info.push({ sp: ms, list: l }); });
+  spreads.forEach(sp => info.push({ sp, list: mkPages(sp, false) }));
+  /* imágenes: el archivo vinculado (si existe en el Mac) o la vista previa pequeña que guarda Affinity */
+  const N = window.rsNative, dirOf = p => String(p || '').replace(/[^/]*$/, ''), icloud = (window.__rsHome || '') ;
+  const readLinked = async (img) => {
+    const rdr = typeof window.__afReader === 'function' ? window.__afReader : N && typeof N.readImage === 'function' ? N.readImage : null; /* __afReader: solo para la prueba */
+    if (!rdr) return null;
+    const ds = R(img.IRDS), rel = R(img.RPth) && R(img.RPth).Path, nm = img.IRFN || (ds && ds.Filn ? String(ds.Filn).split('/').pop() : '');
+    const cands = [];
+    if (ds && ds.Filn) cands.push(ds.Filn);
+    if (X.filePath && rel) { const base = dirOf(X.filePath).split('/').filter(Boolean); rel.split('/').forEach(s => { if (s === '..') base.pop(); else if (s && s !== '.') base.push(s); }); cands.push('/' + base.join('/')); }
+    if (X.filePath && nm) { cands.push(dirOf(X.filePath) + nm); cands.push(dirOf(X.filePath) + 'Links/' + nm); cands.push(dirOf(X.filePath) + 'fotos/' + nm); }
+    if (ds && ds.CldP && icloud) cands.push(icloud + '/Library/Mobile Documents/' + ds.CldP);
+    for (const c of cands) { try { const d = await rdr(c); if (d && d.byteLength) return { u: new Uint8Array(d), name: nm || c.split('/').pop() }; } catch (e) { } }
+    return null;
+  };
+  const toHref = async (u, name) => {
+    if (u[0] === 0x49 && u[1] === 0x49 || u[0] === 0x4d && u[1] === 0x4d) { if (typeof tiffDecode !== 'function') return null; const t = await tiffDecode(u); const c = document.createElement('canvas'); c.width = t.width; c.height = t.height; c.getContext('2d').putImageData(new ImageData(t.data, t.width, t.height), 0, 0); return c.toDataURL('image/png'); }
+    const mime = u[0] === 0x89 ? 'image/png' : u[0] === 0xff ? 'image/jpeg' : u[0] === 0x47 ? 'image/gif' : u[0] === 0x52 ? 'image/webp' : null; if (!mime) return null;
+    return await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(new Blob([u], { type: mime })); });
+  };
+  /* la vista previa que Affinity guarda dentro (niveles reducidos 1/16 … 1/128): canales separados en bloques de 256 */
+  const mipHref = bm => {
+    bm = R(bm); if (!bm || !bm.BmpW) return null; const fmt = R(bm.Frmt) ? bm.Frmt.enum : 0, nch = fmt === 4 ? 5 : fmt === 2 || fmt === 3 ? 2 : 4, px = fmt === 1 || fmt === 3 || fmt === 5 ? 2 : fmt === 9 ? 4 : 1;
+    for (let lv = 1; lv <= 9; lv++) {
+      const L = String.fromCharCode(lv), key = c => 'MI' + L + c, tw = bm['MW' + L + '1'], th = bm['MH' + L + '1']; if (!tw || !bm[key(1)]) continue;
+      const W = Math.max(1, Math.round(bm.BmpW / 2 ** lv)), H = Math.max(1, Math.round(bm.BmpH / 2 ** lv)); const P = tw * 256;
+      const chans = []; let ok = true;
+      for (let c = 1; c <= nch; c++) { const list = (bm[key(c)] || []).map(R), types = bm['MT' + L + c] || [], plane = new Uint8Array(P * th * 256);
+        list.forEach((bl, i) => { const ty = types[i], tx = i % tw, ty2 = Math.floor(i / tw); if (ty === 2) { for (let y = 0; y < 256; y++) plane.fill(255, (ty2 * 256 + y) * P + tx * 256, (ty2 * 256 + y) * P + tx * 256 + 256); return; } if (ty !== 4 || !bl || !bl.Data) return; const d = A.get(R(bl.Data).data || bl.Data.data); if (!d || d.length < 65536) return; for (let y = 0; y < 256; y++) plane.set(d.subarray(y * 256, y * 256 + 256), (ty2 * 256 + y) * P + tx * 256); });
+        chans.push(plane); }
+      if (!ok || chans.length < nch) continue;
+      const cv0 = document.createElement('canvas'); cv0.width = W; cv0.height = H; const ctx = cv0.getContext('2d'), im = ctx.createImageData(W, H), o = im.data;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const s = y * P + x * px, q = (y * W + x) * 4; let r, g, bb2, a;
+        if (fmt === 4) { const C = chans[0][s] / 255, M = chans[1][s] / 255, Y = chans[2][s] / 255, Kk = chans[3][s] / 255; r = 255 * (1 - C) * (1 - Kk); g = 255 * (1 - M) * (1 - Kk); bb2 = 255 * (1 - Y) * (1 - Kk); a = chans[4][s]; }
+        else if (nch === 2) { r = g = bb2 = chans[0][s + px - 1]; a = chans[1][s + px - 1]; }
+        else { r = chans[0][s + px - 1]; g = chans[1][s + px - 1]; bb2 = chans[2][s + px - 1]; a = chans[3][s + px - 1]; }
+        o[q] = r; o[q + 1] = g; o[q + 2] = bb2; o[q + 3] = a; }
+      ctx.putImageData(im, 0, 0); return cv0.toDataURL('image/png');
+    }
+    return null;
+  };
+  /* ---- trazos y rellenos de un nodo ---- */
+  const styleOf = (n, o, M) => {
+    const f = (n.BFFl || []).map(R)[0], fc = f ? afFill(f, R) : null;
+    o.fill = !fc || fc === 'none' ? 'none' : fc.grad ? fc.a : fc.hex;
+    const ld = R((n.LILn || [])[0]), ls = ld && R(ld.LDeL), lf = R((n.LIFl || [])[0]), lc = lf ? afFill(lf, R) : null, w = ls && +ls.Wght > 0 ? +ls.Wght : 0;
+    if (w > 0 && lc && lc !== 'none' && !lc.grad && lc.hex) { o.stroke = lc.hex; o.sw = w * afDecomp(M).sx * K; if (lc.a < 1) o.sop = lc.a; } else { o.stroke = 'none'; o.sw = 0; }
+    let op = n.Opac == null ? 1 : +n.Opac; if (fc && fc.a != null && fc.a < 1 && o.stroke === 'none') op *= fc.a; if (op < .999) o.op = Math.max(0, op);
+    if (n.Visi === false) o.hidden = true; if (n.Desc) o.name = String(n.Desc).slice(0, 60);
+    return o;
+  };
+  const curveSubs = (n, M) => {
+    const C = R(n.Crvs), data = C && R(C.Data); if (!data) return [];
+    const keys = Object.keys(data).filter(k => k[0] === '#').sort((a, b) => +a.slice(1) - +b.slice(1)), subs = [];
+    for (let i = 0; i < keys.length; i++) {
+      const v = data[keys[i]]; if (!Array.isArray(v) || !v.length || !Array.isArray(v[0])) continue;
+      const closed = typeof data[keys[i - 1]] === 'boolean' ? data[keys[i - 1]] : true, segs = []; let pin = null;
+      /* cada nodo (0) va seguido de su asa de salida (1) y del asa de entrada (2) del nodo siguiente */
+      for (const q of v) { const [x0, y0] = afAp(M, q[0], q[1]), x = x0 * K, y = y0 * K, k = q[3];
+        if (k === 0) { const g = seg(x, y); if (pin) { g.ix = pin[0] - x; g.iy = pin[1] - y; } segs.push(g); pin = null; }
+        else if (k === 1) { const l = segs[segs.length - 1]; if (l) { l.ox = x - l.x; l.oy = y - l.y; } }
+        else if (k === 2) pin = [x, y]; }
+      if (closed && pin && segs[0]) { segs[0].ix = pin[0] - segs[0].x; segs[0].iy = pin[1] - segs[0].y; }
+      /* un cierre que repite el primer nodo no hace falta */
+      if (closed && segs.length > 2) { const a = segs[0], z = segs[segs.length - 1]; if (Math.abs(a.x - z.x) < 1e-6 && Math.abs(a.y - z.y) < 1e-6) { a.ix = z.ix; a.iy = z.iy; segs.pop(); } }
+      if (segs.length) subs.push({ closed, segs });
+    }
+    return subs;
+  };
+  const shapeSubs = (n, M) => {
+    const sh = R(n.Shpe), B = n.ShpB; if (!B) return [];
+    const t = sh && sh._t[0], [x0, y0, x1, y1] = B, P = (x, y) => { const [a, b] = afAp(M, x, y); return [a * K, b * K]; };
+    if (t === 'ShpE') { const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2, ry = (y1 - y0) / 2, k = .5523; const pts = [[cx + rx, cy], [cx, cy + ry], [cx - rx, cy], [cx, cy - ry]], segs = [];
+      const d = [[0, ry * k, 0, -ry * k], [-rx * k, 0, rx * k, 0], [0, -ry * k, 0, ry * k], [rx * k, 0, -rx * k, 0]];
+      pts.forEach(([x, y], i) => { const [X0, Y0] = P(x, y), [ix, iy] = P(x + d[i][2], y + d[i][3]), [ox, oy] = P(x + d[i][0], y + d[i][1]); segs.push(seg(X0, Y0, ix - X0, iy - Y0, ox - X0, oy - Y0, true)); });
+      /* el orden de las asas: entra por «i», sale por «o» */
+      return [{ closed: true, segs: segs.map((g, i) => g) }]; }
+    return [{ closed: true, segs: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => { const [a, b] = P(x, y); return seg(a, b); }) }];
+  };
+  const boxOf = (B, M) => { const d = afDecomp(M), c = afAp(M, (B[0] + B[2]) / 2, (B[1] + B[3]) / 2); return { cx: c[0] * K, cy: c[1] * K, w: Math.abs(B[2] - B[0]) * d.sx * K, h: Math.abs(B[3] - B[1]) * d.sy * K, rot: Math.round(d.rot * 1000) / 1000, flip: d.flip, skew: d.skew }; };
+  /* ---- textos ---- */
+  const ALIGN = ['left', 'center', 'right', 'justify', 'justify', 'justify', 'justify'];
+  const textOf = (n, M) => {
+    const st = R(n.StSt), blocks = st && (st.Blok || []).map(R).filter(Boolean); if (!blocks || !blocks.length) return null;
+    const fr = R(n.TxtH); let B = fr && fr.FrmB; if (!B && n.ShpB) B = n.ShpB; if (!B && n.bbox) B = n.bbox; if (!B) return null;
+    const bx = boxOf(B, M), dm = afDecomp(M), sc = dm.sy * K; /* tamaño por la altura; si Affinity la estiró a lo ancho, va como escala horizontal */ let text = '', runs = [], paras = [];
+    for (const bl of blocks) {
+      const g = R(bl.Glyp), raw = g && g.Utf8 ? String(g.Utf8).replace(/\u0000+$/, '') : ''; const base = text.length; text += raw;
+      const GR = (R(bl.GAtt) && R(bl.GAtt).Runs || []).map(R).filter(Boolean); let a = 0, prev = null;
+      for (const r of GR) { const it = R(r.Item) || {}, end = Math.min(raw.length, +r.Indx || raw.length), d = it.Doub || [], f = R(it.DFnt) || {}, ob = (it.Objs || []).map(R), fc = ob[0] ? afFill(ob[0], R) : null;
+        const cur = { a: base + a, b: base + end, s: d[0] > 0 ? d[0] * sc : prev ? prev.s : 12, f: f.Famy || (prev && prev.f) || 'Arial', w: +f.Wegt || (prev && prev.w) || 400, i: f.Ital ? 1 : 0, c: fc && fc !== 'none' && fc.hex ? fc.hex : prev ? prev.c : '#000000', lh: d[10] > 0 ? d[10] : 1 };
+        if (end > a) runs.push(cur); prev = cur; a = end; }
+      const PR = (R(bl.PAtt) && R(bl.PAtt).Runs || []).map(R).filter(Boolean); let pa = 0;
+      for (const r of PR) { const it = R(r.Item) || {}, end = Math.min(raw.length, +r.Indx || raw.length), ints = it.Ints || [], dd2 = it.Doub || []; paras.push({ a: base + pa, b: base + end, al: ALIGN[ints[0]] || 'left', lead: dd2[1], sb: dd2[3] || 0, sa: dd2[5] || 0 }); pa = end; }
+    }
+    /* \u2029 = fin de párrafo, \u2028 = salto de línea */
+    const clean = text.replace(/[\u2029\u2028\r]/g, '\n').replace(/\n$/, '');
+    const t = mkText(bx.cx, bx.cy, clean, { frame: true }); t.w = Math.max(4, bx.w); t.h = Math.max(4, bx.h); t.rot = bx.rot; t.pad = 0; t.va = 'top'; if (fr && fr._t && fr._t[0] === 'ArFr') { t.h = Math.max(t.h, 4); t.va = 'top'; }
+    const big = runs.slice().sort((x, y) => (y.b - y.a) - (x.b - x.a))[0] || { s: 12, f: 'Arial', w: 400, i: 0, c: '#000000', lh: 1 };
+    if (Math.abs(dm.sx / dm.sy - 1) > .01) t.hs = Math.round(dm.sx / dm.sy * 1000) / 10; t.font = big.f; t.fs = Math.round(big.s * 100) / 100; t.fw = big.w; t.it = big.i; t.fill = big.c;
+    const p0 = paras[0]; t.align = p0 ? p0.al : 'left';
+    /* interlineado: Affinity guarda el «automático» como ~1.2 por el factor del texto */
+    const art = fr && fr.ArtV > 0 && fr._t && fr._t[0] === 'ArFr' ? fr.ArtV * sc / big.s : 0;
+    const L = art ? art : p0 && p0.lead > 0 && p0.lead < big.s / sc * 4 ? p0.lead * sc / big.s : 1.2 * (big.lh || 1); t.lh = Math.round(Math.max(.6, Math.min(4, L)) * 1000) / 1000;
+    const rs = []; runs.forEach(r => { const o = { a: r.a, b: Math.min(r.b, clean.length) }; let dif = false; if (r.c !== big.c) { o.c = r.c; dif = true; } if (r.f !== big.f) { o.f = r.f; dif = true; } if (Math.abs(r.s - big.s) > .01) { o.s = Math.round(r.s * 100) / 100; dif = true; } if (r.w !== big.w) { o.w = r.w; dif = true; } if (r.i !== big.i) { o.i = r.i; dif = true; } if (dif && o.b > o.a) rs.push(o); });
+    if (rs.length) t.rs = rs;
+    const pal = {}; let pi = 0; paras.forEach(q => { if (q.al !== t.align) pal[pi] = q.al; pi += (text.slice(q.a, q.b).match(/[\u2029\u2028\n]/g) || []).length || 1; }); if (Object.keys(pal).length) t.pal = pal;
+    if (n.Visi === false) t.hidden = true; t.name = clean.split('\n')[0].slice(0, 24) || 'Texto'; if (n.Opac != null && n.Opac < .999) t.op = n.Opac;
+    stats.txt++; return t;
+  };
+  /* ---- cada nodo ---- */
+  const conv = async (n0, PM, depth) => {
+    const n = R(n0); if (!n || !n._t || depth > 60) return null; const T = n._t[0], M = n.Xfrm ? afMul(PM, n.Xfrm) : PM;
+    const kids = async () => { const out = []; for (const c of (n.Chld || [])) { const o = await conv(c, M, depth + 1); if (o) out.push(o); } return out; };
+    if (T === 'MPIN') return { _mpin: n };
+    if (T === 'Grup' || T === 'Scop' || T === 'LogN' || T === 'Node' || T === 'SNEN') { const ch = await kids(); if (!ch.length) return null; const g = mk('group', { name: n.Desc || (T === 'Scop' ? 'Capa' : 'Grupo'), children: ch }); if (n.Visi === false) g.hidden = true; if (n.Opac != null && n.Opac < .999) g.op = n.Opac; return g; }
+    if (T === 'PCrv') { const subs = curveSubs(n, M); if (!subs.length) return null; stats.n++; const p = styleOf(n, mkPath(subs, {}), M); if (!p.name) p.name = 'Trazado'; const ch = await kids(); return ch.length ? mk('group', { name: p.name, children: ch, mask: p }) : p; }
+    if (T === 'ShpN' || T === 'TxtS' && !(R(n.StSt) && (R(n.StSt).Blok || []).length)) {
+      const sh = R(n.Shpe), st = sh && sh._t[0], B = n.ShpB; if (!B) return null; stats.n++; const bx = boxOf(B, M); let o;
+      if (bx.skew < 1e-3 && !bx.flip && (st === 'ShNR' || st === 'ShpE')) { o = st === 'ShpE' ? mkEllipse(bx.cx - bx.w / 2, bx.cy - bx.h / 2, bx.w, bx.h, {}) : mkRect(bx.cx - bx.w / 2, bx.cy - bx.h / 2, bx.w, bx.h, {}); o.rot = bx.rot; if (st === 'ShNR' && sh.ShCR && sh.ShCR.some(v => v > 0) && !n.CnrD) { const r = Math.max(...sh.ShCR); o.rx = 0; if (sh.ShRd) o.rx = r * Math.min(bx.w, bx.h); } }
+      else o = mkPath(shapeSubs(n, M), {});
+      styleOf(n, o, M); if (!o.name) o.name = st === 'ShpE' ? 'Elipse' : 'Rectángulo';
+      const ch = await kids(); if (!ch.length) return o;
+      /* lo que va dentro de una forma queda recortado por ella (como en Affinity) */
+      const below = [], hasStroke = o.stroke !== 'none' && o.sw > 0;
+      if (o.fill !== 'none') { const f = JSON.parse(JSON.stringify(o)); f.id = uid(); f.stroke = 'none'; f.sw = 0; below.push(f); }
+      const g = mk('group', { name: o.name, children: [...below, ...ch], mask: mkPath(shapeSubs(n, M), { fill: '#000000', stroke: 'none' }) });
+      if (!hasStroke) return g;
+      /* en Affinity el borde de la forma se ve encima de la foto que lleva dentro */
+      o.fill = 'none'; return mk('group', { name: o.name, children: [g, o] });
+    }
+    if (T === 'TxtF' || T === 'TxtA' || T === 'TxtS' || T === 'TxtP') {
+      const t = textOf(n, M), bf = (n.BFFl || []).map(R)[0], fc = bf ? afFill(bf, R) : null; let bg = null;
+      /* la caja de texto puede tener su propio relleno (el fondo de la página, muchas veces) */
+      if (fc && fc !== 'none') { const fr = R(n.TxtH), B = n.ShpB || (fr && fr.FrmB); if (B) { const fake = Object.assign({}, n, { ShpB: B, Shpe: n.Shpe || null }); bg = mkPath(shapeSubs(fake, M), {}); styleOf(n, bg, M); bg.name = 'Fondo'; if (fc.grad) bg.fill = fc.a; } }
+      if (t && !t.text.trim() && bg) { stats.n++; return bg; }
+      if (!t) return bg; stats.n++; return bg ? mk('group', { name: t.name, children: [bg, t] }) : t;
+    }
+    if (T === 'ImgN' || T === 'EmbN') {
+      const bm = R(n.Bitm), W = bm && bm.BmpW, H = bm && bm.BmpH; if (!W || !H) return null; stats.n++;
+      const q = [[0, 0], [W, 0], [W, H], [0, H]].map(([x, y]) => afAp(M, x, y)), d = afDecomp(M), c = afAp(M, W / 2, H / 2);
+      const img = mk('image', { href: '', cx: c[0] * K, cy: c[1] * K, w: W * d.sx * K, h: H * d.sy * K, rot: Math.round(d.rot * 1000) / 1000, name: n.IRFN || 'Imagen' }); if (d.flip) img.my = true; if (n.Visi === false) img.hidden = true; if (n.Opac != null && n.Opac < .999) img.op = n.Opac;
+      let href = null; const lk = await readLinked(n); if (lk) { try { href = await toHref(lk.u, lk.name); } catch (e) { } }
+      if (href) stats.img++; else { href = mipHref(bm); if (href) stats.imgLow++; if (n.IRFN) stats.missing.push(n.IRFN); }
+      if (!href) return null; img.href = href; return img;
+    }
+    if (T === 'Rstr' || T === 'MRst' || T === 'SRst') { stats.skip.add(T); return null; }
+    if (n.Chld && n.Chld.length) { const ch = await kids(); if (ch.length) return mk('group', { name: n.Desc || T, children: ch }); }
+    stats.skip.add(T); return null;
+  };
+  /* ---- recorrer los pliegos: cada objeto va a la página donde cae su centro ---- */
+  const placed = [];
+  for (const { sp, list } of info) {
+    for (const c of (sp.Chld || [])) {
+      const o = await conv(c, afI, 0); if (!o) continue;
+      if (o._mpin) { const sl = R(o._mpin.SLnk), ms = sl && (sl.ILOb || []).map(R).find(x => x && x._t && x._t[0] === 'Sprd'), mp = ms && masterOf.get(ms._id); if (mp) list.forEach(pi => { if (!pi.p.master) pi.p.mid = mp.id; }); continue; }
+      const b = bb(o), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      let pi = list.find(q => cx >= q.r[0] * K && cx <= q.r[2] * K && cy >= q.r[1] * K && cy <= q.r[3] * K);
+      if (!pi) pi = list.slice().sort((a, z) => Math.hypot((a.r[0] + a.r[2]) / 2 * K - cx, (a.r[1] + a.r[3]) / 2 * K - cy) - Math.hypot((z.r[0] + z.r[2]) / 2 * K - cx, (z.r[1] + z.r[3]) / 2 * K - cy))[0];
+      if (pi) placed.push([o, pi]);
+    }
+  }
+  if (typeof docNewTab === 'function') docNewTab(String(X.fileName || 'Affinity').replace(/\.[^.]+$/, ''));
+  const regs = pages.filter(p => !p.master), mas = pages.filter(p => p.master); S.pages = [...regs, ...mas]; S.objs = []; relayout();
+  const objs = []; placed.forEach(([o, pi]) => { mv(o, pi.p.x - pi.r[0] * K, pi.p.y - pi.r[1] * K); objs.push(o); });
+  S.objs = objs; S.sel = []; S.pg = 0; tcache.clear(); S.lastLabel = 'Abrir Affinity';
+  commit(); fitPage(); buildPanel(); render(); S.openNew = false;
+  const nP = regs.length; let msg = `Affinity abierto: ${nP} página${nP === 1 ? '' : 's'}${mas.length ? ' + ' + mas.length + ' maestra' + (mas.length === 1 ? '' : 's') : ''}, ${objs.length} objeto${objs.length === 1 ? '' : 's'}`;
+  if (stats.imgLow) msg += ` · ${stats.imgLow} foto${stats.imgLow === 1 ? '' : 's'} no se encontró en el Mac: va la vista previa pequeña`;
+  toast(msg); if (stats.skip.size) console.info('Affinity: sin convertir', [...stats.skip]);
+  return { pages: nP, masters: mas.length, objs: objs.length, img: stats.img, imgLow: stats.imgLow, missing: [...new Set(stats.missing)].slice(0, 20), txt: stats.txt, skip: [...stats.skip] };
+}
+{
+  const _of = openFile;
+  openFile = function (file) {
+    if (!file || !/\.(af|afdesign|afpub|afphoto)$/i.test(file.name || '')) return _of.apply(this, arguments);
+    toast('Leyendo el archivo de Affinity…');
+    file.arrayBuffer().then(b => afOpen(b, file.name, file.rsPath || '')).catch(e => { console.error(e); toast('No se pudo abrir el archivo de Affinity: ' + (e && e.message || e)); S.openNew = false; });
+  };
+}
+{ const fi = document.getElementById('file'); if (fi && fi.accept) fi.accept += ',.af,.afdesign,.afpub,.afphoto'; }
+window.__af = { zstd: afZstd, archive: afArchive, readDoc: afReadDoc, read: afRead, open: afOpen };
+/* ============================================================
    v149 · «Posición y transformación» como Affinity: cada campo con su barra deslizante
    Fila = nombre · barra · valor. Arrastrar la barra, el icono o el nombre cambia el número (en vivo);
    doble clic en el nombre o en la barra vuelve al valor normal; se puede escribir el valor;
@@ -23001,7 +23496,7 @@ window.__loose = { fill: ldrFillSel, loose: ldrLoose, act: ldrLooseAct, unloose:
       for (const it of list) {
         try {
           const ext = (String(it.name).split('.').pop() || '').toLowerCase();
-          const f = new File([it.data], it.name, { type: MIME[ext] || '' });
+          const f = new File([it.data], it.name, { type: MIME[ext] || '' }); if (it.path) f.rsPath = it.path; /* v240: la carpeta del archivo (fotos vinculadas de Affinity) */
           if (typeof PLACE_IMG !== 'undefined') PLACE_IMG = false;
           S.openNew = true; openFile(f);
           if (it.path && window.__guardar && __guardar.linkPath) { let tx = ''; if (ext === 'svg') { try { tx = await f.text(); } catch (e) { } } __guardar.linkPath(it.name, it.path, tx); } /* v203: ⌘S guarda en ese mismo archivo y dice la carpeta */
@@ -24889,6 +25384,19 @@ window.__regresion = async function () {
         const fue = S.pg === S.pages.indexOf(ms0) && S.sel[0] === num.id, vb = document.querySelector('#mschip [data-msgo]'), volver = !!vb && /Volver|Back/.test(vb.textContent); if (vb) vb.click(); await wait(20);
         const vuelto = [S.pg, S.ox, S.oy].join() === v0; msChipClose(); S.objs = S.objs.filter(o => o !== bg); S.pg = 0; S.sel = []; tcache.clear(); render();
         chk('Maestra: el doble clic no cambia de página solo; pregunta, lleva a la maestra con el botón y «Volver a la página» regresa; el fondo de la maestra no cuenta', fondo && quieto && !!chip && fue && volver && vuelto, JSON.stringify({ fondo, quieto, chip: !!chip, fue, volver, vuelto })); }
+      { /* v240: abrir archivos de Affinity: descompresor zstd propio, lector de doc.dat y un .af roto no estropea nada */
+        const z = n => new Uint8Array(n), enc = t => new TextEncoder().encode(t), cat = (...a) => { const o = z(a.reduce((s, x) => s + x.length, 0)); let p = 0; a.forEach(x => { o.set(x, p); p += x.length; }); return o; };
+        const zraw = cat(Uint8Array.from([0x28, 0xb5, 0x2f, 0xfd, 0x20, 10, (5 << 3) | 0, 0, 0]), enc('hola!'), Uint8Array.from([(5 << 3) | 3, 0, 0, 0x78]));
+        let zs = ''; try { zs = new TextDecoder().decode(afZstd(zraw)); } catch (e) { zs = 'ERR ' + e.message; }
+        const tg = t => Uint8Array.from(enc(t)).reverse(), f64 = v => { const b = z(8); new DataView(b.buffer).setFloat64(0, v, true); return b; }, u32 = v => { const b = z(4); new DataView(b.buffer).setUint32(0, v, true); return b; }, f32s = a => { const b = z(a.length * 4); a.forEach((v, i) => new DataView(b.buffer).setFloat32(i * 4, v, true)); return b; };
+        const dd = cat(Uint8Array.from([0, 0xff, 0x4b, 0x53, 1, 0]), tg('Pers'), Uint8Array.from([1, 0]), Uint8Array.from([0x0a]), tg('Wdth'), f64(612.5), Uint8Array.from([0x2b]), tg('Desc'), u32(enc('Menú').length), enc('Menú'),
+          Uint8Array.from([0x31]), tg('BgrC'), Uint8Array.from([1]), u32(7), Uint8Array.from([1]), tg('RGBA'), Uint8Array.from([0x44]), tg('_col'), f32s([1, 0, 0, 1]), Uint8Array.from([0]),
+          Uint8Array.from([0x31]), tg('Colr'), Uint8Array.from([2]), u32(7), Uint8Array.from([0]));
+        let D = null, de = ''; try { D = afReadDoc(dd); } catch (e) { de = e.message; }
+        const lee = !!D && D.root.Wdth === 612.5 && D.root.Desc === 'Menú' && D.R(D.root.Colr) === D.root.BgrC && (afColor(D.root.BgrC, D.R) || {}).hex === '#ff0000';
+        const n0 = S.objs.length, pg0 = S.pages.length, _t = toast; let msg = ''; toast = m => { msg = String(m); };
+        try { openFile(new File([Uint8Array.from([0, 0xff, 0x4b, 0x41, 1, 2, 3])], 'roto.af')); await wait(80); } finally { toast = _t; }
+        chk('Affinity: zstd propio, doc.dat (números, textos, colores, enlaces) y un .af roto solo avisa sin tocar el documento', zs === 'hola!xxxxx' && lee && S.objs.length === n0 && S.pages.length === pg0 && /Affinity/.test(msg), JSON.stringify({ zs, lee, de, msg: msg.slice(0, 80) })); }
       chk('Páginas enfrentadas: un documento normal sigue con las páginas sueltas', fcMode() === 0 && sides() === '-----' && xs() === '0,1120,2240,3360,4480', sides() + ' ' + xs());
       chk('Páginas enfrentadas: al activarlas la primera va sola a la derecha y las demás de dos en dos', fcSet(1, true) === true && fcMode() === 1 && sides() === 'RLRLR', sides());
       chk('Páginas enfrentadas: cada pliego va pegado por el lomo y los pliegos separados', xs() === '0,1120,2120,3240,4240', xs());
