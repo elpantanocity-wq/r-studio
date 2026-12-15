@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v251</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v252</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -1868,7 +1868,7 @@ function adjPanelHtml(o) {
     `<div class="row"><label class="lbl"><input type="checkbox" data-adj="bw" ${a.bw ? 'checked' : ''}> Blanco y negro</label></div><div class="row">${btn('adj-auto', 'Auto')}${btn('adj-reset', 'Reiniciar')}${btn('adj-copy', 'Copiar ajustes')}${btn('adj-paste', 'Pegar ajustes')}</div>` + adjExtraPanel(o) + `<p class="hint">No destructivo: los ajustes viajan con la imagen y salen en SVG y PNG. Doble clic en un deslizador lo pone a 0.</p>`);
 }
 function setAdj(o, k, v) { o.adj = Object.assign({}, ADJ0, o.adj || {}); o.adj[k] = v; if (!adjActive(o.adj)) delete o.adj; }
-function setHsl(o, band, k, v) { o.adj = Object.assign({}, ADJ0, o.adj || {}); const T = (o.adj.hsl || Array.from({ length: 8 }, () => [0, 0, 0])).map(t => t.slice()); if (band === 8) T.forEach(t => t[k] = v); else T[band][k] = v; o.adj.hsl = T; o.adj.hslv = 2; /* v250: 8 = «Todos» los colores a la vez */ if (!adjActive(o.adj)) delete o.adj; }
+function setHsl(o, band, k, v) { o.adj = Object.assign({}, ADJ0, o.adj || {}); const T = (o.adj.hsl || Array.from({ length: 8 }, () => [0, 0, 0])).map(t => t.slice()); if (band === 8) T.forEach(t => t[k] = v); else T[band][k] = v; o.adj.hsl = T; o.adj.hslv = 3; /* v250: 8 = «Todos» los colores a la vez */ if (!adjActive(o.adj)) delete o.adj; }
 
 /* ---------- develop 2: tone curves, HSL, crop ---------- */
 const CURVE0 = () => ({ m: [[0, 0], [1, 1]], r: [[0, 0], [1, 1]], g: [[0, 0], [1, 1]], b: [[0, 0], [1, 1]] });
@@ -1881,6 +1881,7 @@ function curveFn(pts) {
   for (let i = 0; i < n - 1; i++) { if (d[i] === 0) { m[i] = m[i + 1] = 0; continue; } const a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b; if (s > 9) { const t = 3 / Math.sqrt(s); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; } }
   return x => { if (x <= xs[0]) return ys[0]; if (x >= xs[n - 1]) return ys[n - 1]; let i = 0; while (x > xs[i + 1]) i++; const h = xs[i + 1] - xs[i], t = (x - xs[i]) / h, t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h * m[i + 1]; };
 }
+const HSL_H2 = [0, 22, 45, 85, 165, 215, 270, 320]; /* v252 */
 const HSL_N = ['Rojo', 'Naranja', 'Amarillo', 'Verde', 'Aguamarina', 'Azul', 'Violeta', 'Magenta'], HSL_H = [0, 30, 60, 120, 180, 240, 275, 320], HSL_C = ['#e03a3a', '#ee8a2b', '#e6d12e', '#3cb44b', '#2bc3c3', '#3a6fe0', '#8a4ad8', '#d83aa8'];
 const cgActive = a => !!a && !!a.cg && ['sh', 'md', 'hi'].some(k => a.cg[k] && a.cg[k][1] > 0);
 const hslActive = a => !!a && ((!!a.hsl && a.hsl.some(t => t && (t[0] || t[1] || t[2]))) || cgActive(a));
@@ -1898,7 +1899,8 @@ async function bakeHsl(href, T, cg, v2) { /* v251: v2 = Mezclador más fuerte (c
   const img = await loadImg(href), k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight, 1)), w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, w, h);
   const id = x.getImageData(0, 0, w, h), d = id.data;
-  const wt = hh => { const ws = new Float32Array(8); for (let i = 0; i < 8; i++) { let df = Math.abs(hh - HSL_H[i]); df = Math.min(df, 360 - df); const nx = HSL_H[(i + 1) % 8], pv = HSL_H[(i + 7) % 8]; const span = df < 1e-6 ? 1 : 0; let sp = 40; const a1 = (HSL_H[(i + 1) % 8] - HSL_H[i] + 360) % 360, a0 = (HSL_H[i] - HSL_H[(i + 7) % 8] + 360) % 360; const signed = ((hh - HSL_H[i] + 540) % 360) - 180; sp = signed >= 0 ? a1 : a0; ws[i] = Math.max(0, 1 - Math.abs(signed) / sp); } return ws; };
+  const HH = v2 >= 3 ? HSL_H2 : HSL_H; /* v252: centros como Lightroom (el verde de la comida: aguacate, cilantro ≈ 70–110°) */
+  const wt = hh => { const ws = new Float32Array(8); for (let i = 0; i < 8; i++) { let df = Math.abs(hh - HH[i]); df = Math.min(df, 360 - df); const nx = HH[(i + 1) % 8], pv = HH[(i + 7) % 8]; const span = df < 1e-6 ? 1 : 0; let sp = 40; const a1 = (HH[(i + 1) % 8] - HH[i] + 360) % 360, a0 = (HH[i] - HH[(i + 7) % 8] + 360) % 360; const signed = ((hh - HH[i] + 540) % 360) - 180; sp = signed >= 0 ? a1 : a0; ws[i] = Math.max(0, 1 - Math.abs(signed) / sp); } return ws; };
   for (let p = 0; p < d.length; p += 4) {
     const r = d[p] / 255, g = d[p + 1] / 255, b = d[p + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, dl = mx - mn;
     if (dl < 1e-4) continue;
@@ -5951,7 +5953,7 @@ function mqCmd(cmd, arg) {
     else if (!m) return;
     else if (key === 'pre') { if (!el.value) return; m.adj = Object.assign({}, MQ_PRE[el.value]); if (fin) { mqDone(); } return; }
     else if (key.startsWith('adj:')) { const k = key.slice(4); m.adj = m.adj || {}; if (val) m.adj[k] = val; else delete m.adj[k]; }
-    else if (key.startsWith('hsl:')) { const [, bi, ki] = key.split(':').map(Number); m.adj = m.adj || {}; const H = Array.isArray(m.adj.hsl) ? m.adj.hsl : (m.adj.hsl = []); for (let i = 0; i < 8; i++) H[i] = H[i] || [0, 0, 0]; if (bi === 8) H.forEach(t => t[ki] = mqClamp(+val || 0, -100, 100)); else H[bi][ki] = mqClamp(+val || 0, -100, 100); m.adj.hslv = 2; if (!mqHslOn(m)) delete m.adj.hsl; }
+    else if (key.startsWith('hsl:')) { const [, bi, ki] = key.split(':').map(Number); m.adj = m.adj || {}; const H = Array.isArray(m.adj.hsl) ? m.adj.hsl : (m.adj.hsl = []); for (let i = 0; i < 8; i++) H[i] = H[i] || [0, 0, 0]; if (bi === 8) H.forEach(t => t[ki] = mqClamp(+val || 0, -100, 100)); else H[bi][ki] = mqClamp(+val || 0, -100, 100); m.adj.hslv = 3; if (!mqHslOn(m)) delete m.adj.hsl; }
     else if (key.startsWith('c:')) { const c = m.comps[M.ci]; if (c) c[key.slice(2)] = val; }
     else m[key] = val;
     const out = el.closest('label') && el.closest('label').querySelector('output'); if (out) out.textContent = val;
@@ -13075,7 +13077,7 @@ body.cmx-tat-on #stage{cursor:crosshair}`;
   /* herramienta de ajuste sobre la foto */
   const hueOf = ([r, g, b]) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (d < .04) return null; let h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return h * 60; };
   const bandsOf = hh => { /* los dos colores vecinos y cuánto pesa cada uno */
-    for (let i = 0; i < 8; i++) { const a = HSL_H[i], z = HSL_H[(i + 1) % 8], span = (z - a + 360) % 360, d = (hh - a + 360) % 360; if (d < span) { const t = d / span; return [[i, 1 - t], [(i + 1) % 8, t]]; } }
+    for (let i = 0; i < 8; i++) { const a = HSL_H2[i], z = HSL_H2[(i + 1) % 8], span = (z - a + 360) % 360, d = (hh - a + 360) % 360; if (d < span) { const t = d / span; return [[i, 1 - t], [(i + 1) % 8, t]]; } }
     return [[0, 1]];
   };
   window.__cmx = { bandsOf, hueOf };
@@ -25335,7 +25337,7 @@ window.__regresion = async function () {
         const box = document.createElement('div'); box.innerHTML = hslPanelHtml(im); const dots = box.querySelectorAll('.cmx-dot:not(.cmx-all)').length + (box.querySelectorAll('.cmx-all').length === 1 ? 0 : 100), /* v250: 8 colores + «Todos» */ tres = box.querySelectorAll('input[data-hb="3"]').length === 3, trk = /linear-gradient/.test((box.querySelector('input[data-hb]') || {}).getAttribute?.('style') || '');
         S.cmx = 's'; box.innerHTML = hslPanelHtml(im); const ocho = box.querySelectorAll('input[data-hsl="1"][data-hb]').length === 8, conserva = +box.querySelector('input[data-hb="5"]').value === 20;
         setHsl(im, 3, 1, 40); const ok3 = im.adj.hsl[3][1] === 40 && im.adj.hsl[5][2] === 30;
-        const bv = window.__cmx.bandsOf(120), bm = window.__cmx.bandsOf(150), verde = bv[0][0] === 3 && Math.abs(bv[0][1] - 1) < 1e-6, mezcla = bm[0][0] === 3 && bm[1][0] === 4 && Math.abs(bm[0][1] - .5) < 1e-6;
+        const bv = window.__cmx.bandsOf(85), bm = window.__cmx.bandsOf(125), /* v252: centros como Lightroom (verde 85°, aguamarina 165°) */ verde = bv[0][0] === 3 && Math.abs(bv[0][1] - 1) < 1e-6, mezcla = bm[0][0] === 3 && bm[1][0] === 4 && Math.abs(bm[0][1] - .5) < 1e-6;
         S.cmx = m0; S.hslBand = b0; S.objs = S.objs.filter(o => o !== im); S.sel = []; render();
         chk('Mezclador de color: 8 círculos, modos Color/Tono/Saturación/Luminancia con degradados, conserva el HSL de antes y la herramienta de ajuste reparte entre los colores vecinos', dots === 8 && tres && trk && ocho && conserva && ok3 && verde && mezcla, JSON.stringify({ dots, tres, trk, ocho, conserva, ok3, verde, mezcla }));
       }
@@ -25694,6 +25696,12 @@ window.__regresion = async function () {
         undo(); const b1 = findDeep(S.objs, a1.id), deshace = !!b1 && !b1.adj;
         S.objs = S.objs.filter(o => ![ref.id, a1.id, a2.id].includes(o.id)); S.sel = []; commit(); render();
         chk('Mismo tono que esta foto: las demás se acercan al tono de la referencia con curvas lisas, conservan los retoques y ⌘Z lo deshace', cerca && conserva && hist && deshace, JSON.stringify({ R: R.map(Math.round), A1: A1.map(Math.round), A2: A2.map(Math.round), conserva, hist, deshace })); }
+      { /* v252: el Verde mueve el verde de la comida (aguacate ~75°) como en Lightroom; las fotos de antes no cambian */
+        const c = mkCanvas(20, 20), x = c.getContext('2d'); x.fillStyle = 'rgb(140,170,40)'; x.fillRect(0, 0, 20, 20); const href = c.toDataURL('image/png');
+        const px = async u => { const im = await loadImg(u), k = mkCanvas(4, 4), z = k.getContext('2d'); z.drawImage(im, 0, 0, 4, 4); return Array.from(z.getImageData(1, 1, 1, 1).data.slice(0, 3)); };
+        const T = Array.from({ length: 8 }, () => [0, 0, 0]); T[3] = [0, 0, 60]; const b0 = await px(href), viejo = await px(await bakeHsl(href, T, null)), nuevo = await px(await bakeHsl(href, T, null, 3));
+        const L = p => .2126 * p[0] + .7152 * p[1] + .0722 * p[2], dv = L(viejo) - L(b0), dn = L(nuevo) - L(b0);
+        chk('Mezclador de color: el Verde llega al verde de la comida (aguacate) como en Lightroom; lo de antes se ve igual', dn > 25 && dn > dv * 2.5, JSON.stringify({ b0, viejo, nuevo, dv, dn })); }
       { /* v251: el Mezclador ya no apaga la foto mientras hornea (se ve lo último) y es más fuerte en lo nuevo; lo de antes igual */
         const c = mkCanvas(40, 30), x = c.getContext('2d'); x.fillStyle = 'rgb(200,120,60)'; x.fillRect(0, 0, 40, 30); const href = c.toDataURL('image/png');
         const o = mk('image', { href, cx: 50, cy: 50, w: 40, h: 30, rot: 0 }); S.objs.push(o);
@@ -25703,7 +25711,7 @@ window.__regresion = async function () {
         const T = Array.from({ length: 8 }, () => [0, 0, 0]); T[1] = [0, 0, 60]; const viejo = await px(await bakeHsl(href, T, null)), fuerte = await px(await bakeHsl(href, T, null, 2)), base = await px(href);
         const L = p => .2126 * p[0] + .7152 * p[1] + .0722 * p[2], mas = L(fuerte) - L(base) > (L(viejo) - L(base)) * 1.4;
         S.objs = S.objs.filter(q => q.id !== o.id); render();
-        chk('Mezclador de color: al mover la barra la foto no se apaga (se ve lo último hasta que esté lo nuevo) y el efecto es más fuerte en ediciones nuevas', sigue && nueva && mas && o.adj.hslv === 2, JSON.stringify({ sigue, nueva, mas, viejo, fuerte, base, v: o.adj.hslv })); }
+        chk('Mezclador de color: al mover la barra la foto no se apaga (se ve lo último hasta que esté lo nuevo) y el efecto es más fuerte en ediciones nuevas', sigue && nueva && mas && o.adj.hslv >= 2, JSON.stringify({ sigue, nueva, mas, viejo, fuerte, base, v: o.adj.hslv })); }
       { /* v250: Mezclador de color «Todos»: mueve los 8 colores a la vez (en la foto y en una máscara) */
         const o = mk('image', { href: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', cx: 50, cy: 50, w: 10, h: 10, rot: 0 });
         setHsl(o, 8, 1, -100); const todos = !!(o.adj && o.adj.hsl && o.adj.hsl.length === 8 && o.adj.hsl.every(t => t[1] === -100 && t[0] === 0));
