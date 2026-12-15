@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v252</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v253</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -1868,7 +1868,7 @@ function adjPanelHtml(o) {
     `<div class="row"><label class="lbl"><input type="checkbox" data-adj="bw" ${a.bw ? 'checked' : ''}> Blanco y negro</label></div><div class="row">${btn('adj-auto', 'Auto')}${btn('adj-reset', 'Reiniciar')}${btn('adj-copy', 'Copiar ajustes')}${btn('adj-paste', 'Pegar ajustes')}</div>` + adjExtraPanel(o) + `<p class="hint">No destructivo: los ajustes viajan con la imagen y salen en SVG y PNG. Doble clic en un deslizador lo pone a 0.</p>`);
 }
 function setAdj(o, k, v) { o.adj = Object.assign({}, ADJ0, o.adj || {}); o.adj[k] = v; if (!adjActive(o.adj)) delete o.adj; }
-function setHsl(o, band, k, v) { o.adj = Object.assign({}, ADJ0, o.adj || {}); const T = (o.adj.hsl || Array.from({ length: 8 }, () => [0, 0, 0])).map(t => t.slice()); if (band === 8) T.forEach(t => t[k] = v); else T[band][k] = v; o.adj.hsl = T; o.adj.hslv = 3; /* v250: 8 = «Todos» los colores a la vez */ if (!adjActive(o.adj)) delete o.adj; }
+function setHsl(o, band, k, v) { o.adj = Object.assign({}, ADJ0, o.adj || {}); const T = (o.adj.hsl || Array.from({ length: 8 }, () => [0, 0, 0])).map(t => t.slice()); if (band === 8) T.forEach(t => t[k] = v); else T[band][k] = v; o.adj.hsl = T; o.adj.hslv = 4; /* v250: 8 = «Todos» los colores a la vez */ if (!adjActive(o.adj)) delete o.adj; }
 
 /* ---------- develop 2: tone curves, HSL, crop ---------- */
 const CURVE0 = () => ({ m: [[0, 0], [1, 1]], r: [[0, 0], [1, 1]], g: [[0, 0], [1, 1]], b: [[0, 0], [1, 1]] });
@@ -1901,7 +1901,8 @@ async function bakeHsl(href, T, cg, v2) { /* v251: v2 = Mezclador más fuerte (c
   const id = x.getImageData(0, 0, w, h), d = id.data;
   const HH = v2 >= 3 ? HSL_H2 : HSL_H; /* v252: centros como Lightroom (el verde de la comida: aguacate, cilantro ≈ 70–110°) */
   const wt = hh => { const ws = new Float32Array(8); for (let i = 0; i < 8; i++) { let df = Math.abs(hh - HH[i]); df = Math.min(df, 360 - df); const nx = HH[(i + 1) % 8], pv = HH[(i + 7) % 8]; const span = df < 1e-6 ? 1 : 0; let sp = 40; const a1 = (HH[(i + 1) % 8] - HH[i] + 360) % 360, a0 = (HH[i] - HH[(i + 7) % 8] + 360) % 360; const signed = ((hh - HH[i] + 540) % 360) - 180; sp = signed >= 0 ? a1 : a0; ws[i] = Math.max(0, 1 - Math.abs(signed) / sp); } return ws; };
-  for (let p = 0; p < d.length; p += 4) {
+  if (v2 >= 4 && typeof okHslApply === 'function') okHslApply(d, T); /* v253: como Lightroom (OkLCh, franjas suaves) */
+  else for (let p = 0; p < d.length; p += 4) {
     const r = d[p] / 255, g = d[p + 1] / 255, b = d[p + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, dl = mx - mn;
     if (dl < 1e-4) continue;
     let s = dl / (1 - Math.abs(2 * l - 1)), hh = mx === r ? ((g - b) / dl + 6) % 6 : mx === g ? (b - r) / dl + 2 : (r - g) / dl + 4; hh *= 60;
@@ -5953,7 +5954,7 @@ function mqCmd(cmd, arg) {
     else if (!m) return;
     else if (key === 'pre') { if (!el.value) return; m.adj = Object.assign({}, MQ_PRE[el.value]); if (fin) { mqDone(); } return; }
     else if (key.startsWith('adj:')) { const k = key.slice(4); m.adj = m.adj || {}; if (val) m.adj[k] = val; else delete m.adj[k]; }
-    else if (key.startsWith('hsl:')) { const [, bi, ki] = key.split(':').map(Number); m.adj = m.adj || {}; const H = Array.isArray(m.adj.hsl) ? m.adj.hsl : (m.adj.hsl = []); for (let i = 0; i < 8; i++) H[i] = H[i] || [0, 0, 0]; if (bi === 8) H.forEach(t => t[ki] = mqClamp(+val || 0, -100, 100)); else H[bi][ki] = mqClamp(+val || 0, -100, 100); m.adj.hslv = 3; if (!mqHslOn(m)) delete m.adj.hsl; }
+    else if (key.startsWith('hsl:')) { const [, bi, ki] = key.split(':').map(Number); m.adj = m.adj || {}; const H = Array.isArray(m.adj.hsl) ? m.adj.hsl : (m.adj.hsl = []); for (let i = 0; i < 8; i++) H[i] = H[i] || [0, 0, 0]; if (bi === 8) H.forEach(t => t[ki] = mqClamp(+val || 0, -100, 100)); else H[bi][ki] = mqClamp(+val || 0, -100, 100); m.adj.hslv = 4; if (!mqHslOn(m)) delete m.adj.hsl; }
     else if (key.startsWith('c:')) { const c = m.comps[M.ci]; if (c) c[key.slice(2)] = val; }
     else m[key] = val;
     const out = el.closest('label') && el.closest('label').querySelector('output'); if (out) out.textContent = val;
@@ -13087,7 +13088,7 @@ body.cmx-tat-on #stage{cursor:crosshair}`;
     e.preventDefault(); e.stopImmediatePropagation();
     const r = cv.getBoundingClientRect(), w = s2w(e.clientX - r.left, e.clientY - r.top), y0 = e.clientY;
     const px = await imagePixelAt(o, w, 4), hh = px && hueOf(px); if (hh == null) return toast('Ahí no hay color (gris, blanco o negro): prueba en una zona con color');
-    const B = bandsOf(hh), k = S.cmx === 'color' ? 1 : CMX_K[S.cmx], T0 = ((o.adj && o.adj.hsl) || []).map(t => (t || [0, 0, 0]).slice());
+    const B = (window.__ok && window.__ok.bandsOf(px)) || bandsOf(hh), /* v253: franjas como Lightroom */ k = S.cmx === 'color' ? 1 : CMX_K[S.cmx], T0 = ((o.adj && o.adj.hsl) || []).map(t => (t || [0, 0, 0]).slice());
     let nb = S.hslBand; if (S.cmx === 'color') nb = B.slice().sort((a, b) => b[1] - a[1])[0][0];
     D = { o, B, k, T0, y0, moved: false }; if (nb !== S.hslBand) { S.hslBand = nb; cmxRebuild(); } /* solo se rehace si cambia el color elegido */
   }, true);
@@ -13102,6 +13103,69 @@ body.cmx-tat-on #stage{cursor:crosshair}`;
   /* mientras se arrastra, los deslizadores siguen el valor sin rehacer el panel */
   function syncCmx() { const o = selObjs()[0]; if (!o) return; const T = (o.adj && o.adj.hsl) || []; tb.querySelectorAll('input[data-hb]').forEach(el => { const v = +el.dataset.hb === 8 ? cmxAll(T, +el.dataset.hsl) : (T[+el.dataset.hb] || [])[+el.dataset.hsl] || 0; el.value = v; const out = el.closest('label') && el.closest('label').querySelector('output'); if (out) out.textContent = v; }); }
 }
+/* ============================================================
+   v253 · Mezclador de color «como Lightroom» (ediciones nuevas: adj.hslv = 4)
+   Lightroom no publica su fórmula; lo que se sabe de cómo se comporta y lo que aquí se imita:
+   - 8 franjas de color que se SOLAPAN con caída suave (coseno): no hay saltos entre Rojo y Naranja; cada píxel recibe
+     la mezcla de las dos franjas vecinas según lo cerca que esté de cada centro.
+   - Se trabaja en un espacio PERCEPTUAL (OkLCh: luz, croma, tono), como los editores modernos que imitan a Lightroom:
+       · Tono: gira el color hacia la franja vecina (+100 ≈ hasta la mitad del camino al vecino) sin cambiar su luz.
+       · Saturación: escala el croma; −100 = gris de la misma luz (por eso «Todos» en −100 da blanco y negro).
+       · Luminancia: cambia la luz percibida de ese color (−100 lo oscurece mucho, +100 lo aclara mucho) sin lavarlo.
+   - Grises, blancos y negros casi no se tocan (el efecto se apaga cuando el croma es muy bajo): sin ruido de color.
+   - Si el color resultante no cabe en sRGB se baja el croma (no se recorta canal por canal: no salen colores raros).
+   Se calcula una tabla 3D de 33×33×33 colores una vez por ajuste y se aplica a la foto con interpolación: rápido al arrastrar.
+   ============================================================ */
+const OK = (() => {
+  const toLin = c => c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4), toSrgb = c => c <= .0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - .055;
+  const lab = (r, g, b) => { r = toLin(r); g = toLin(g); b = toLin(b);
+    const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+    return [.2104542553 * l + .7936177850 * m - .0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + .4505937099 * s, .0259040371 * l + .7827717662 * m - .8086757660 * s]; };
+  const lin = (L, a, b) => { const l = Math.pow(L + .3963377774 * a + .2158037573 * b, 3), m = Math.pow(L - .1055613458 * a - .0638541728 * b, 3), s = Math.pow(L - .0894841775 * a - 1.2914855480 * b, 3);
+    return [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.7076147010 * s]; };
+  const lch = (r, g, b) => { const [L, a, bb] = lab(r, g, b); return [L, Math.hypot(a, bb), (Math.atan2(bb, a) * 180 / Math.PI + 360) % 360]; };
+  /* centros de las 8 franjas = tono OkLCh de los colores de los círculos (rojo, naranja, amarillo, verde, aguamarina, azul, morado, magenta);
+     el verde se pone en un verde de hoja (no verde puro de pantalla) para que tome aguacate, cilantro y lechuga, como en Lightroom */
+  const H = [[1, 0, 0], [1, .5, 0], [1, .85, 0], [.35, .7, .1], [0, .8, .8], [0, .3, 1], [.55, .1, .9], [1, 0, .8]].map(c => lch(...c)[2]);
+  const gapN = H.map((h, i) => (H[(i + 1) % 8] - h + 360) % 360), gapP = H.map((h, i) => (h - H[(i + 7) % 8] + 360) % 360);
+  const weights = (h, out) => { for (let i = 0; i < 8; i++) { const d = ((h - H[i] + 540) % 360) - 180, sp = d >= 0 ? gapN[i] : gapP[i], ad = Math.abs(d); out[i] = ad < sp ? .5 * (1 + Math.cos(Math.PI * ad / sp)) : 0; } return out; };
+  const inG = v => v[0] >= -1e-4 && v[0] <= 1.0001 && v[1] >= -1e-4 && v[1] <= 1.0001 && v[2] >= -1e-4 && v[2] <= 1.0001;
+  const N = 33, LUTS = new Map();
+  function lut(T) {
+    const key = JSON.stringify(T); if (LUTS.has(key)) return LUTS.get(key);
+    const out = new Float32Array(N * N * N * 3), ws = new Float32Array(8);
+    for (let bi = 0; bi < N; bi++) for (let gi = 0; gi < N; gi++) for (let ri = 0; ri < N; ri++) {
+      const r = ri / (N - 1), g = gi / (N - 1), b = bi / (N - 1), o = ((bi * N + gi) * N + ri) * 3;
+      const [L, C, h] = lch(r, g, b), gate = Math.min(1, Math.max(0, (C - .012) / .05)); /* casi gris: sin efecto */
+      if (gate <= 0) { out[o] = r; out[o + 1] = g; out[o + 2] = b; continue; }
+      weights(h, ws); let dh = 0, ds = 0, dl = 0;
+      for (let i = 0; i < 8; i++) { const w = ws[i], t = T[i]; if (!w || !t) continue; const hv = (t[0] || 0) / 100; dh += w * hv * (hv >= 0 ? gapN[i] : gapP[i]) * .5; ds += w * (t[1] || 0) / 100; dl += w * (t[2] || 0) / 100; }
+      dh *= gate; dl *= gate; ds *= gate;
+      const h2 = (h + dh) * Math.PI / 180, C2 = C * Math.max(0, 1 + ds), L2 = dl >= 0 ? L + (1 - L) * dl * .55 : L * (1 + dl * .6);
+      let lo = 0, hi = C2, v = lin(L2, C2 * Math.cos(h2), C2 * Math.sin(h2));
+      if (!inG(v)) { for (let k = 0; k < 14; k++) { const mid = (lo + hi) / 2, t2 = lin(L2, mid * Math.cos(h2), mid * Math.sin(h2)); if (inG(t2)) { lo = mid; v = t2; } else hi = mid; } if (!inG(v)) v = lin(L2, 0, 0); }
+      out[o] = toSrgb(Math.max(0, Math.min(1, v[0]))); out[o + 1] = toSrgb(Math.max(0, Math.min(1, v[1]))); out[o + 2] = toSrgb(Math.max(0, Math.min(1, v[2])));
+    }
+    if (LUTS.size > 40) LUTS.delete(LUTS.keys().next().value); LUTS.set(key, out); return out;
+  }
+  function apply(d, T) { /* píxeles RGBA (0–255) en su sitio, interpolación trilineal en la tabla */
+    const Lt = lut(T), S = (N - 1) / 255, N2 = N * N;
+    for (let p = 0; p < d.length; p += 4) {
+      if (Math.max(d[p], d[p + 1], d[p + 2]) - Math.min(d[p], d[p + 1], d[p + 2]) <= 3) continue; /* gris puro: intacto */
+      const fr = d[p] * S, fg = d[p + 1] * S, fb = d[p + 2] * S, r0 = Math.min(N - 2, fr | 0), g0 = Math.min(N - 2, fg | 0), b0 = Math.min(N - 2, fb | 0), tr = fr - r0, tg = fg - g0, tb = fb - b0;
+      const i000 = ((b0 * N + g0) * N + r0) * 3, i100 = i000 + 3, i010 = i000 + N * 3, i110 = i010 + 3, i001 = i000 + N2 * 3, i101 = i001 + 3, i011 = i001 + N * 3, i111 = i011 + 3;
+      for (let c = 0; c < 3; c++) {
+        const a = Lt[i000 + c] + (Lt[i100 + c] - Lt[i000 + c]) * tr, bq = Lt[i010 + c] + (Lt[i110 + c] - Lt[i010 + c]) * tr, cq = Lt[i001 + c] + (Lt[i101 + c] - Lt[i001 + c]) * tr, dq = Lt[i011 + c] + (Lt[i111 + c] - Lt[i011 + c]) * tr;
+        const e = a + (bq - a) * tg, f2 = cq + (dq - cq) * tg; d[p + c] = (e + (f2 - e) * tb) * 255 + .5;
+      }
+    }
+  }
+  /* para la herramienta ⌖: qué franjas tiene el color bajo el puntero (las dos de más peso) */
+  function bandsOf(rgb) { const [, C, h] = lch(rgb[0], rgb[1], rgb[2]); if (C < .02) return null; const ws = weights(h, new Float32Array(8)), L = []; ws.forEach((w, i) => { if (w > .001) L.push([i, w]); }); return L.sort((a, b) => b[1] - a[1]).slice(0, 2); }
+  return { lch, H, weights, lut, apply, bandsOf };
+})();
+function okHslApply(d, T) { OK.apply(d, T); }
+window.__ok = OK;
 /* ================= Revelado: quitar manchas (reparar / clonar), no destructivo ================= */
 ADJ0.spots = 0;
 S.spotOpts = { m: 'h', size: 30, f: 50, op: 100 }; S.spotSel = null; S.spotDrag = null;
@@ -25696,6 +25760,16 @@ window.__regresion = async function () {
         undo(); const b1 = findDeep(S.objs, a1.id), deshace = !!b1 && !b1.adj;
         S.objs = S.objs.filter(o => ![ref.id, a1.id, a2.id].includes(o.id)); S.sel = []; commit(); render();
         chk('Mismo tono que esta foto: las demás se acercan al tono de la referencia con curvas lisas, conservan los retoques y ⌘Z lo deshace', cerca && conserva && hist && deshace, JSON.stringify({ R: R.map(Math.round), A1: A1.map(Math.round), A2: A2.map(Math.round), conserva, hist, deshace })); }
+      { /* v253: Mezclador como Lightroom (OkLCh): Todos −100 = gris de la misma luz; Luminancia oscurece/aclara sin cambiar el tono; grises intactos */
+        const c = mkCanvas(30, 10), x = c.getContext('2d'); [['rgb(220,120,40)', 0], ['rgb(140,170,40)', 10], ['rgb(128,128,128)', 20]].forEach(([f, X]) => { x.fillStyle = f; x.fillRect(X, 0, 10, 10); }); const href = c.toDataURL('image/png');
+        const px = async (u, X) => { const im = await loadImg(u), k = mkCanvas(30, 10), z = k.getContext('2d'); z.drawImage(im, 0, 0); return Array.from(z.getImageData(X, 5, 1, 1).data.slice(0, 3)); };
+        const Z = () => Array.from({ length: 8 }, () => [0, 0, 0]);
+        const Ta = Z().map(t => [0, -100, 0]), ua = await bakeHsl(href, Ta, null, 4), na = await px(ua, 5), va = await px(ua, 15), ga = await px(ua, 25);
+        const gris = p => Math.max(...p) - Math.min(...p) <= 3, L = p => __ok.lch(p[0] / 255, p[1] / 255, p[2] / 255);
+        const Tb = Z(); Tb[1] = [0, 0, -100]; const nb = await px(await bakeHsl(href, Tb, null, 4), 5), n0 = await px(href, 5);
+        const oscurece = L(nb)[0] < L(n0)[0] - .1 && Math.abs(L(nb)[2] - L(n0)[2]) < 8, misma = Math.abs(L(na)[0] - L(n0)[0]) < .03;
+        const Tc = Z(); Tc[3] = [0, 0, 80]; const vc = await px(await bakeHsl(href, Tc, null, 4), 15), v0 = await px(href, 15), verde = L(vc)[0] > L(v0)[0] + .08;
+        chk('Mezclador como Lightroom: Todos −100 = gris de la misma luz, Luminancia oscurece sin cambiar el tono, el Verde toma el aguacate y los grises no cambian', gris(na) && gris(va) && misma && oscurece && verde && JSON.stringify(ga) === '[128,128,128]', JSON.stringify({ na, va, ga, nb, n0, vc, v0 })); }
       { /* v252: el Verde mueve el verde de la comida (aguacate ~75°) como en Lightroom; las fotos de antes no cambian */
         const c = mkCanvas(20, 20), x = c.getContext('2d'); x.fillStyle = 'rgb(140,170,40)'; x.fillRect(0, 0, 20, 20); const href = c.toDataURL('image/png');
         const px = async u => { const im = await loadImg(u), k = mkCanvas(4, 4), z = k.getContext('2d'); z.drawImage(im, 0, 0, 4, 4); return Array.from(z.getImageData(1, 1, 1, 1).data.slice(0, 3)); };
