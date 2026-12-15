@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v257</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v258</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -5807,6 +5807,12 @@ function mqObjKick(s, c, key) {
   if (!(window.__ail && __ail.ok('isnet'))) return; MQ_AILAST = key; if (MQ_AIT.has(key)) return;
   MQ_AIT.set(key, setTimeout(async () => { if (MQ_AILAST !== key) { MQ_AIT.delete(key); return; } const ok = await mqObjAI(s, c); MQ_AIT.delete(key); if (ok) { MQR.clear(); render(); } }, 350));
 }
+/* v258: Sujeto/Fondo hechos con la IA: al reabrir o si salieron de la caché se vuelven a calcular con la IA (antes caían al corte por grafo y el borde cambiaba) */
+const MQ_SUBJ_TRY = new Set();
+function mqSubjKick(s, key) {
+  if (!(window.__ail && __ail.ok('isnet')) || MQ_SUBJ_TRY.has(key)) return; MQ_SUBJ_TRY.add(key);
+  setTimeout(async () => { try { const a = await __ail.subject(s.cv, s.W, s.H); a.ai = 1; MQC.set(key, a); MQR.clear(); render(); } catch (e) { console.error(e); } finally { setTimeout(() => MQ_SUBJ_TRY.delete(key), 5000); } }, 200);
+}
 async function mqObjAI(s, c) { /* con la IA instalada: precalcula el objeto del recuadro con ISNet + GrabCut y lo deja en la caché */
   if (!(window.__ail && __ail.ok('isnet'))) return false;
   const key = s.key + '|obj|' + [c.x1, c.y1, c.x2, c.y2].map(v => v.toFixed(3)).join(','), r0 = MQC.get(key); if (r0 && r0.ai) return true;
@@ -5861,7 +5867,8 @@ function mqCompAlpha(c, s) {
   } else if (c.t === 'subj' || c.t === 'sky' || c.t === 'obj') {
     const key = s.key + '|' + c.t + '|' + (c.t === 'obj' ? [c.x1, c.y1, c.x2, c.y2].map(v => v.toFixed(3)).join(',') : ''); let r = MQC.get(key);
     if ((!r || !r.ai) && c.t === 'obj') mqObjKick(s, c, key);
-    if (!r) { r = c.t === 'subj' ? (mqGrab(s, null) || mqSegment(s, null, true)) : c.t === 'sky' ? mqSky(s) : (mqObj(s, c) || mqGrab(s, c) || mqSegment(s, c, false)); if (MQC.size > 12) MQC.delete(MQC.keys().next().value); MQC.set(key, r); }
+    if ((!r || !r.ai) && c.t === 'subj') mqSubjKick(s, key);
+    if (!r) { r = c.t === 'subj' ? (mqGrab(s, null) || mqSegment(s, null, true)) : c.t === 'sky' ? mqSky(s) : (mqObj(s, c) || mqGrab(s, c) || mqSegment(s, c, false)); if (MQC.size > 30) MQC.delete(MQC.keys().next().value); MQC.set(key, r); }
     return r;
   }
   return a;
@@ -5890,6 +5897,10 @@ function mqOvUrl(e, col) {
   for (let i = 0, p = 0; i < e.a.length; i++, p += 4) { id.data[p] = rgb[0]; id.data[p + 1] = rgb[1]; id.data[p + 2] = rgb[2]; id.data[p + 3] = Math.round(mqClamp(e.a[i], 0, 1) * 150); }
   x.putImageData(id, 0, 0); return e.ov[col] = c.toDataURL('image/png');
 }
+/* v258: la máscara ya calculada se usa sin volver a cargar la foto original (la clave sale del href). Antes, con más de 3 fotos con máscara
+   en pantalla, la caché de originales (3) se vaciaba sola en bucle: las máscaras desaparecían y volvían (el fondo parpadeaba) y el programa iba lento */
+const mqSrcKey = h => h.length + '|' + h.slice(-48);
+function mqEntryKey(o, m, sk) { const core = { c: m.comps, i: m.inv, a: m.amt, f: m.fe, e: m.ed, s: m.sb || 0 }; return o.id + '|' + m.id + '|' + sk + '|' + JSON.stringify(core); }
 function mqEntry(o, m, s) {
   const core = { c: m.comps, i: m.inv, a: m.amt, f: m.fe, e: m.ed, s: m.sb || 0 }, pre = o.id + '|' + m.id + '|', key = pre + s.key + '|' + JSON.stringify(core);
   let e = MQR.get(key); if (e) return e;
@@ -5927,11 +5938,12 @@ function mqHslHref(o, m) {
 }
 function mqSvg(o, defs, tr) {
   const ms = o.masks; if (!ms || !ms.length || S.ba === o.id) return '';
-  const s = MQSRC.get(o.href); if (!s) { mqKick(o); return ''; }
-  const g = mqGeom(o), x = o.cx - o.w / 2, y = o.cy - o.h / 2; let out = '';
+  const s = MQSRC.get(o.href), sk = mqSrcKey(o.href);
+  const g = mqGeom(o), x = o.cx - o.w / 2, y = o.cy - o.h / 2; let out = '', need = false;
   for (const m of ms) {
     if (m.vis === 0 || !mqHasAdj(m)) continue;
-    const e = mqEntry(o, m, s), mid = `mkm_${o.id}_${m.id}`, cid = `mkc_${o.id}_${m.id}`, A = mqMerge(o.adj, m.adj);
+    const e = MQR.get(mqEntryKey(o, m, sk)) || (s ? mqEntry(o, m, s) : null); if (!e) { need = true; continue; }
+    const mid = `mkm_${o.id}_${m.id}`, cid = `mkc_${o.id}_${m.id}`, A = mqMerge(o.adj, m.adj);
     /* v200 · lo que hornea el motor de píxeles (dehaze, nitidez, ruido) YA va en la foto de abajo: dentro de la máscara solo se suma lo de la máscara.
        Antes se aplicaba dos veces y, al mover esos ajustes generales, el fondo enmascarado cambiaba distinto que el resto. */
     if (typeof RT !== 'undefined' && RT.active && RT.active(o.adj)) ['dehaze', 'sharp', 'nr', 'nrc'].forEach(k => { A[k] = (m.adj && +m.adj[k]) || 0; });
@@ -5940,6 +5952,7 @@ function mqSvg(o, defs, tr) {
     const fid = adjFilter(Object.assign({}, o, { id: o.id + '_' + m.id, adj: A }), defs);
     out += `<g${tr} pointer-events="none"${o.op < 1 ? ` opacity="${o.op}"` : ''}><g mask="url(#${mid})"><g clip-path="url(#${cid})"><g filter="url(#${fid})"><image href="${mqHslHref(o, m)}" x="${f(g.x0)}" y="${f(g.y0)}" width="${f(g.W)}" height="${f(g.H)}" preserveAspectRatio="none"${g.it}/></g></g></g></g>`;
   }
+  if (need) mqKick(o);
   return out;
 }
 
@@ -25847,6 +25860,13 @@ window.__regresion = async function () {
         undo(); const b1 = findDeep(S.objs, a1.id), deshace = !!b1 && !b1.adj;
         S.objs = S.objs.filter(o => ![ref.id, a1.id, a2.id].includes(o.id)); S.sel = []; commit(); render();
         chk('Mismo tono que esta foto: las demás se acercan al tono de la referencia con curvas lisas, conservan los retoques y ⌘Z lo deshace', cerca && conserva && hist && deshace, JSON.stringify({ R: R.map(Math.round), A1: A1.map(Math.round), A2: A2.map(Math.round), conserva, hist, deshace })); }
+      { /* v258: con muchas fotos con máscara a la vez (más que la caché de originales) las máscaras no desaparecen ni se recalculan en bucle */
+        const L = []; for (let i = 0; i < 6; i++) { const c = mkCanvas(60, 40), x = c.getContext('2d'); x.fillStyle = `rgb(${40 + i * 30},90,60)`; x.fillRect(0, 0, 60, 40); x.fillStyle = '#fff'; x.fillRect(5 + i, 5, 20, 20);
+          const o = mk('image', { href: c.toDataURL('image/png'), cx: 30 + i * 70, cy: 30, w: 60, h: 40, rot: 0 }); o.masks = [{ id: 'mq' + i, nm: 'F', vis: 1, inv: 0, amt: 100, fe: 0, ed: 0, comps: [{ id: 'c' + i, t: 'rad', op: 'a', inv: 1, cx: .5, cy: .5, rx: .3, ry: .3, rot: 0, fe: 30 }], adj: { exp: -1 } }]; S.objs.push(o); L.push(o); }
+        render(); for (let t = 0; t < 40; t++) { await wait(100); render(); if (L.every(o => document.querySelector(`mask[id="mkm_${o.id}_${o.masks[0].id}"]`))) break; }
+        let n = 0; const mo = new MutationObserver(m => { n += m.length; }); mo.observe(document.querySelector('#content'), { childList: true, subtree: true, attributes: true }); for (let t = 0; t < 10; t++) { render(); await wait(80); } mo.disconnect();
+        const todas = L.every(o => document.querySelector(`mask[id="mkm_${o.id}_${o.masks[0].id}"]`)); S.objs = S.objs.filter(q => !L.includes(q)); render();
+        chk('Muchas fotos con máscara: todas se ven y no se recalculan en bucle (sin parpadeo del fondo)', todas && n < 30, JSON.stringify({ todas, cambios: n })); }
       { /* v257: mientras carga la nueva resolución, la foto de debajo lleva el MISMO modo de fusión / opacidad (antes el fondo blanco de una foto en Multiplicar parpadeaba) */
         const c = mkCanvas(200, 150), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 200, 150); for (let i = 0; i < 3000; i++) { x.fillStyle = `rgb(${Math.random() * 255 | 0},90,40)`; x.fillRect(Math.random() * 200, Math.random() * 150, 3, 3); }
         const h1 = c.toDataURL('image/jpeg', .95); x.fillStyle = '#f00'; x.fillRect(0, 0, 10, 10); const h2 = c.toDataURL('image/jpeg', .95);
