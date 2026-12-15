@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v250</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v251</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -1868,7 +1868,7 @@ function adjPanelHtml(o) {
     `<div class="row"><label class="lbl"><input type="checkbox" data-adj="bw" ${a.bw ? 'checked' : ''}> Blanco y negro</label></div><div class="row">${btn('adj-auto', 'Auto')}${btn('adj-reset', 'Reiniciar')}${btn('adj-copy', 'Copiar ajustes')}${btn('adj-paste', 'Pegar ajustes')}</div>` + adjExtraPanel(o) + `<p class="hint">No destructivo: los ajustes viajan con la imagen y salen en SVG y PNG. Doble clic en un deslizador lo pone a 0.</p>`);
 }
 function setAdj(o, k, v) { o.adj = Object.assign({}, ADJ0, o.adj || {}); o.adj[k] = v; if (!adjActive(o.adj)) delete o.adj; }
-function setHsl(o, band, k, v) { o.adj = Object.assign({}, ADJ0, o.adj || {}); const T = (o.adj.hsl || Array.from({ length: 8 }, () => [0, 0, 0])).map(t => t.slice()); if (band === 8) T.forEach(t => t[k] = v); else T[band][k] = v; o.adj.hsl = T; /* v250: 8 = «Todos» los colores a la vez */ if (!adjActive(o.adj)) delete o.adj; }
+function setHsl(o, band, k, v) { o.adj = Object.assign({}, ADJ0, o.adj || {}); const T = (o.adj.hsl || Array.from({ length: 8 }, () => [0, 0, 0])).map(t => t.slice()); if (band === 8) T.forEach(t => t[k] = v); else T[band][k] = v; o.adj.hsl = T; o.adj.hslv = 2; /* v250: 8 = «Todos» los colores a la vez */ if (!adjActive(o.adj)) delete o.adj; }
 
 /* ---------- develop 2: tone curves, HSL, crop ---------- */
 const CURVE0 = () => ({ m: [[0, 0], [1, 1]], r: [[0, 0], [1, 1]], g: [[0, 0], [1, 1]], b: [[0, 0], [1, 1]] });
@@ -1886,15 +1886,15 @@ const cgActive = a => !!a && !!a.cg && ['sh', 'md', 'hi'].some(k => a.cg[k] && a
 const hslActive = a => !!a && ((!!a.hsl && a.hsl.some(t => t && (t[0] || t[1] || t[2]))) || cgActive(a));
 const adjActive2 = a => !!a && (Object.keys(ADJ0).some(k => a[k]) || hslActive(a) || (a.curves && Object.values(a.curves).some(p => !curveIdent(p))));
 const hslCache = new Map(), hslPending = new Set();
-function hslKey(o) { return o.href.length + ':' + o.href.slice(-40) + JSON.stringify(o.adj.hsl) + JSON.stringify(o.adj.cg || 0); }
+function hslKey(o) { return o.href.length + ':' + o.href.slice(-40) + JSON.stringify(o.adj.hsl) + JSON.stringify(o.adj.cg || 0) + (o.adj.hslv ? '|v' + o.adj.hslv : ''); }
 function hslHref(o) {
   if (!hslActive(o.adj)) return o.href; const k = hslKey(o);
   if (hslCache.has(k)) return hslCache.get(k);
-  if (!hslPending.has(k)) { const pr = bakeHsl(o.href, o.adj.hsl || [], o.adj.cg).then(u => { hslCache.set(k, u); hslPending.delete(k); render(); }).catch(() => { hslPending.delete(k); }); hslPending.add(k); hslPending[k] = pr; }
+  if (!hslPending.has(k)) { const pr = bakeHsl(o.href, o.adj.hsl || [], o.adj.cg, o.adj.hslv).then(u => { hslCache.set(k, u); hslPending.delete(k); render(); }).catch(() => { hslPending.delete(k); }); hslPending.add(k); hslPending[k] = pr; }
   return o.href;
 }
 async function adjReady() { await Promise.all([...hslPending].map(k => hslPending[k])); }
-async function bakeHsl(href, T, cg) {
+async function bakeHsl(href, T, cg, v2) { /* v251: v2 = Mezclador más fuerte (como Lightroom); fotos de antes sin v2 se ven igual */
   const img = await loadImg(href), k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight, 1)), w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, w, h);
   const id = x.getImageData(0, 0, w, h), d = id.data;
@@ -1904,8 +1904,9 @@ async function bakeHsl(href, T, cg) {
     if (dl < 1e-4) continue;
     let s = dl / (1 - Math.abs(2 * l - 1)), hh = mx === r ? ((g - b) / dl + 6) % 6 : mx === g ? (b - r) / dl + 2 : (r - g) / dl + 4; hh *= 60;
     const ws = wt(hh); let dh = 0, ds = 0, dL = 0;
-    for (let i = 0; i < 8; i++) { const t = T[i]; if (!t || !ws[i]) continue; dh += ws[i] * (t[0] || 0) * .3; ds += ws[i] * (t[1] || 0) / 100; dL += ws[i] * (t[2] || 0) / 100 * .5; }
-    hh = (hh + dh + 360) % 360; s = Math.max(0, Math.min(1, s * (1 + ds))); const l2 = Math.max(0, Math.min(1, dL >= 0 ? l + (1 - l) * dL : l * (1 + dL)));
+    for (let i = 0; i < 8; i++) { const t = T[i]; if (!t || !ws[i]) continue; dh += ws[i] * (t[0] || 0) * (v2 ? .5 : .3); ds += ws[i] * (t[1] || 0) / 100; dL += ws[i] * (t[2] || 0) / 100 * (v2 ? .85 : .5); }
+    if (v2) { const cf = Math.min(1, dl * 3); dh *= cf; dL *= cf; } /* casi gris: apenas se toca (sin ruido de color) */
+    hh = (hh + dh + 360) % 360; if (v2 && ds > 0) { const s1 = Math.min(1, s * (1 + ds)); s = Math.min(1, s1 + (1 - s1) * ds * .4 * Math.min(1, dl * 4)); } else s = Math.max(0, Math.min(1, s * (1 + ds))); const l2 = Math.max(0, Math.min(1, dL >= 0 ? l + (1 - l) * dL : l * (1 + dL)));
     const C = (1 - Math.abs(2 * l2 - 1)) * s, X = C * (1 - Math.abs((hh / 60) % 2 - 1)), mm = l2 - C / 2; let rr, gg, bb;
     if (hh < 60) [rr, gg, bb] = [C, X, 0]; else if (hh < 120) [rr, gg, bb] = [X, C, 0]; else if (hh < 180) [rr, gg, bb] = [0, C, X]; else if (hh < 240) [rr, gg, bb] = [0, X, C]; else if (hh < 300) [rr, gg, bb] = [X, 0, C]; else [rr, gg, bb] = [C, 0, X];
     d[p] = (rr + mm) * 255; d[p + 1] = (gg + mm) * 255; d[p + 2] = (bb + mm) * 255;
@@ -5830,11 +5831,11 @@ function mqMerge(g, d) {
 /* v198 · Mezclador de color en cada máscara (como el «Color Mixer» de Lightroom, pero solo dentro de la máscara):
    m.adj.hsl = 8 colores × [tono, saturación, luminancia]; se suma al mezclador general de la foto. */
 const mqHslOn = m => !!(m && m.adj && Array.isArray(m.adj.hsl) && m.adj.hsl.some(t => t && t.some(v => v)));
-const mqHasAdj = m => !!m.adj && (mqHslOn(m) || Object.keys(m.adj).some(k => k !== 'hsl' && m.adj[k]));
+const mqHasAdj = m => !!m.adj && (mqHslOn(m) || Object.keys(m.adj).some(k => k !== 'hsl' && k !== 'hslv' && m.adj[k]));
 function mqHslHref(o, m) {
   if (!mqHslOn(m)) return hslHref(o); const G = (o.adj && o.adj.hsl) || [], L = m.adj.hsl;
   const T = HSL_N.map((_, i) => [0, 1, 2].map(k => mqClamp(((G[i] || [])[k] || 0) + ((L[i] || [])[k] || 0), -100, 100)));
-  return hslHref({ href: o.href, adj: Object.assign({}, o.adj || {}, { hsl: T }) });
+  return hslHref({ href: o.href, adj: Object.assign({}, o.adj || {}, { hsl: T, hslv: (m.adj && m.adj.hslv) || (o.adj && o.adj.hslv) }) });
 }
 function mqSvg(o, defs, tr) {
   const ms = o.masks; if (!ms || !ms.length || S.ba === o.id) return '';
@@ -5950,7 +5951,7 @@ function mqCmd(cmd, arg) {
     else if (!m) return;
     else if (key === 'pre') { if (!el.value) return; m.adj = Object.assign({}, MQ_PRE[el.value]); if (fin) { mqDone(); } return; }
     else if (key.startsWith('adj:')) { const k = key.slice(4); m.adj = m.adj || {}; if (val) m.adj[k] = val; else delete m.adj[k]; }
-    else if (key.startsWith('hsl:')) { const [, bi, ki] = key.split(':').map(Number); m.adj = m.adj || {}; const H = Array.isArray(m.adj.hsl) ? m.adj.hsl : (m.adj.hsl = []); for (let i = 0; i < 8; i++) H[i] = H[i] || [0, 0, 0]; if (bi === 8) H.forEach(t => t[ki] = mqClamp(+val || 0, -100, 100)); else H[bi][ki] = mqClamp(+val || 0, -100, 100); if (!mqHslOn(m)) delete m.adj.hsl; }
+    else if (key.startsWith('hsl:')) { const [, bi, ki] = key.split(':').map(Number); m.adj = m.adj || {}; const H = Array.isArray(m.adj.hsl) ? m.adj.hsl : (m.adj.hsl = []); for (let i = 0; i < 8; i++) H[i] = H[i] || [0, 0, 0]; if (bi === 8) H.forEach(t => t[ki] = mqClamp(+val || 0, -100, 100)); else H[bi][ki] = mqClamp(+val || 0, -100, 100); m.adj.hslv = 2; if (!mqHslOn(m)) delete m.adj.hsl; }
     else if (key.startsWith('c:')) { const c = m.comps[M.ci]; if (c) c[key.slice(2)] = val; }
     else m[key] = val;
     const out = el.closest('label') && el.closest('label').querySelector('output'); if (out) out.textContent = val;
@@ -13129,16 +13130,22 @@ async function bakeSpots(href, spots, maxDim) {
   const id = x.getImageData(0, 0, w, h); applySpotsData(id.data, w, h, spots); x.putImageData(id, 0, 0); return c.toDataURL('image/png');
 }
 /* ---- integra el resultado en el pipeline (mismo mecanismo que HSL: se hornea y se sirve como href) ---- */
+/* v251: al mover un deslizador de color la foto ya no se apaga: mientras se hornea lo nuevo se sigue viendo lo último;
+   solo se hornea el valor más reciente de cada foto (los intermedios se saltan) y la imagen nueva se decodifica antes de mostrarla. */
+const HSL_LAST = new Map(), HSL_RUN = new Map(), HSL_WANT = new Map();
+async function hslWarm(u) { try { const su = typeof screenHref === 'function' ? screenHref(u) : u, im = new Image(); im.src = su; await im.decode(); } catch (e) { } }
 hslHref = function (o) {
   const a = o.adj, sp = a && a.spots && a.spots.length ? a.spots : null, hs = hslActive(a);
   if (!hs && !sp) return o.href;
-  const k = (hs ? hslKey(o) : 'S:' + o.href.length + ':' + o.href.slice(-40)) + (sp ? '|sp' + JSON.stringify(sp) : '');
-  if (hslCache.has(k)) return hslCache.get(k);
+  const k = (hs ? hslKey(o) : 'S:' + o.href.length + ':' + o.href.slice(-40)) + (sp ? '|sp' + JSON.stringify(sp) : ''), base = (o.id || '') + '|' + o.href.length + ':' + o.href.slice(-40);
+  if (hslCache.has(k)) { const u = hslCache.get(k); HSL_LAST.set(base, u); return u; }
   if (!hslPending.has(k)) {
-    const pr = (async () => { let u = o.href; if (sp) u = await bakeSpots(u, sp); if (hs) u = await bakeHsl(u, a.hsl || [], a.cg); return u; })().then(u => { hslCache.set(k, u); hslPending.delete(k); render(); }).catch(() => { hslPending.delete(k); });
-    hslPending.add(k); hslPending[k] = pr;
+    HSL_WANT.set(base, k); const href = o.href, T = a.hsl || [], cg = a.cg, v2 = a.hslv;
+    const job = async () => { if (HSL_WANT.get(base) !== k) return null; let u = href; if (sp) u = await bakeSpots(u, sp); if (hs) u = await bakeHsl(u, T, cg, v2); return u; };
+    const pr = (HSL_RUN.get(base) || Promise.resolve()).catch(() => { }).then(job).then(async u => { if (u) { hslCache.set(k, u); HSL_LAST.set(base, u); await hslWarm(u); } hslPending.delete(k); if (u) render(); }).catch(() => { hslPending.delete(k); });
+    HSL_RUN.set(base, pr); hslPending.add(k); hslPending[k] = pr;
   }
-  return o.href;
+  return HSL_LAST.get(base) || o.href;
 };
 /* ---- elección automática de la zona de origen ---- */
 const spotSmall = new Map();
@@ -16615,7 +16622,7 @@ ACT['trace-bar'] = async () => { let o = traceTarget(); if (o === 'vec') o = awa
   const RTC = new Map(), RTLAST = new Map(), RTIDLE = {}; RT.exportMode = false;
   RT.trim = () => { const nP = [...RTC.keys()].filter(k => k.endsWith('|P')), nF = [...RTC.keys()].filter(k => k.endsWith('|F')), cap = Math.max(10, allImages().filter(o => o.adj).length + 3); nP.slice(0, Math.max(0, nP.length - 30)).forEach(k => RTC.delete(k)); nF.slice(0, Math.max(0, nF.length - cap)).forEach(k => RTC.delete(k)); };
   const baseKey = (o, hs, sp) => (hs ? hslKey(o) : 'S:' + o.href.length + ':' + o.href.slice(-40)) + (sp ? '|sp' + JSON.stringify(sp) : '') + '|rt' + RT.key(o.adj);
-  async function chain(o, a, dim, jpegRt) { let u = o.href; const sp = a.spots && a.spots.length ? a.spots : null; if (sp) u = await bakeSpots(u, sp, dim); u = await RT.bake(u, a, dim, jpegRt); if (hslActive(a)) u = await bakeHsl(u, a.hsl || [], a.cg); return u; }
+  async function chain(o, a, dim, jpegRt) { let u = o.href; const sp = a.spots && a.spots.length ? a.spots : null; if (sp) u = await bakeSpots(u, sp, dim); u = await RT.bake(u, a, dim, jpegRt); if (hslActive(a)) u = await bakeHsl(u, a.hsl || [], a.cg, a.hslv); return u; }
   const oldHref = hslHref, SL = {};
   /* cola por foto: como mucho una vista previa y una versión final pendientes; la más reciente sustituye a la anterior (arrastrar un slider no apila trabajo) */
   function request(o, snap, key, dim, jpeg, isFinal) {
@@ -25687,6 +25694,16 @@ window.__regresion = async function () {
         undo(); const b1 = findDeep(S.objs, a1.id), deshace = !!b1 && !b1.adj;
         S.objs = S.objs.filter(o => ![ref.id, a1.id, a2.id].includes(o.id)); S.sel = []; commit(); render();
         chk('Mismo tono que esta foto: las demás se acercan al tono de la referencia con curvas lisas, conservan los retoques y ⌘Z lo deshace', cerca && conserva && hist && deshace, JSON.stringify({ R: R.map(Math.round), A1: A1.map(Math.round), A2: A2.map(Math.round), conserva, hist, deshace })); }
+      { /* v251: el Mezclador ya no apaga la foto mientras hornea (se ve lo último) y es más fuerte en lo nuevo; lo de antes igual */
+        const c = mkCanvas(40, 30), x = c.getContext('2d'); x.fillStyle = 'rgb(200,120,60)'; x.fillRect(0, 0, 40, 30); const href = c.toDataURL('image/png');
+        const o = mk('image', { href, cx: 50, cy: 50, w: 40, h: 30, rot: 0 }); S.objs.push(o);
+        setHsl(o, 1, 2, 40); const u1 = hslHref(o); for (let t = 0; t < 80 && hslPending.size; t++) await wait(50); const a1 = hslHref(o);
+        setHsl(o, 1, 2, 80); const mientras = hslHref(o), sigue = mientras === a1 && a1 !== href; for (let t = 0; t < 80 && hslPending.size; t++) await wait(50); const a2 = hslHref(o), nueva = a2 !== a1;
+        const px = async u => { const im = await loadImg(u), k = mkCanvas(4, 4), z = k.getContext('2d'); z.drawImage(im, 0, 0, 4, 4); return Array.from(z.getImageData(1, 1, 1, 1).data.slice(0, 3)); };
+        const T = Array.from({ length: 8 }, () => [0, 0, 0]); T[1] = [0, 0, 60]; const viejo = await px(await bakeHsl(href, T, null)), fuerte = await px(await bakeHsl(href, T, null, 2)), base = await px(href);
+        const L = p => .2126 * p[0] + .7152 * p[1] + .0722 * p[2], mas = L(fuerte) - L(base) > (L(viejo) - L(base)) * 1.4;
+        S.objs = S.objs.filter(q => q.id !== o.id); render();
+        chk('Mezclador de color: al mover la barra la foto no se apaga (se ve lo último hasta que esté lo nuevo) y el efecto es más fuerte en ediciones nuevas', sigue && nueva && mas && o.adj.hslv === 2, JSON.stringify({ sigue, nueva, mas, viejo, fuerte, base, v: o.adj.hslv })); }
       { /* v250: Mezclador de color «Todos»: mueve los 8 colores a la vez (en la foto y en una máscara) */
         const o = mk('image', { href: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', cx: 50, cy: 50, w: 10, h: 10, rot: 0 });
         setHsl(o, 8, 1, -100); const todos = !!(o.adj && o.adj.hsl && o.adj.hsl.length === 8 && o.adj.hsl.every(t => t[1] === -100 && t[0] === 0));
