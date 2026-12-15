@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v253</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v254</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -1202,6 +1202,16 @@ function rcNodes(s) { const t = RC.tmp || (RC.tmp = document.createElementNS(NS,
 /* v156: lo que ya no está se quita antes de comparar; si no, al cambiar un elemento del medio se movían uno a uno todos los que venían detrás (en cada fotograma de un arrastre) */
 function rcSync(parent, nodes) { const keep = new Set(nodes); let cur = parent.firstChild; const skip = () => { while (cur && !keep.has(cur)) { const nx = cur.nextSibling; parent.removeChild(cur); cur = nx; } }; skip(); for (const n of nodes) { if (n === cur) { cur = cur.nextSibling; skip(); continue; } parent.insertBefore(n, cur); } while (cur) { const nx = cur.nextSibling; parent.removeChild(cur); cur = nx; } }
 function rcReset() { RC.on = false; }
+/* v254: si una foto cambia (filtro, Mezclador…) y su <image> sigue usando la misma imagen, se reutiliza el elemento que ya estaba pintado:
+   un <image> nuevo sale vacío un fotograma aunque la imagen ya esté cargada → era el «flash» a negro al editar */
+function rcKeepImgs(oldN, newN) {
+  const imgs = ns => { const L = []; ns.forEach(n => { if (n.nodeType !== 1) return; if (n.localName === 'image') L.push(n); n.querySelectorAll && n.querySelectorAll('image').forEach(e => L.push(e)); }); return L; };
+  const pool = new Map(); imgs(oldN).forEach(e => { const h = e.getAttribute('href'); if (h && h.length < 4000 || h && !pool.has(h)) { if (!pool.has(h)) pool.set(h, []); pool.get(h).push(e); } });
+  if (!pool.size) return;
+  imgs(newN).forEach(e => { const h = e.getAttribute('href'), L = h && pool.get(h); if (!L || !L.length) return; const o = L.shift(); if (o === e) return;
+    [...o.attributes].forEach(a => { if (!e.hasAttribute(a.name)) o.removeAttribute(a.name); }); [...e.attributes].forEach(a => { if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value); });
+    const k = newN.indexOf(e); if (k >= 0) newN[k] = o; if (e.parentNode) e.parentNode.replaceChild(o, e); });
+}
 function rcPatch(defs, pg, parts, objs, sh, lb) {
   if (!RC.on || !RC.c || RC.c.parentNode !== world) {
     world.innerHTML = '<defs></defs><g id="rc-sh"></g><g id="rc-pages"></g><g id="rc-lb"></g><g id="content"></g>'; [RC.d, RC.s, RC.p, RC.l, RC.c] = world.children; RC.defs = new Map(); RC.objs = new Map(); RC.pg = null; RC.sh = null; RC.lb = null; RC.on = true;
@@ -1212,7 +1222,7 @@ function rcPatch(defs, pg, parts, objs, sh, lb) {
   RC.defs = dm; rcSync(RC.d, dn);
   if (pg !== RC.pg) { RC.p.innerHTML = pg; RC.pg = pg; }
   const om = new Map(), on = [];
-  parts.forEach((s, i) => { if (!s) return; const id = objs[i].id, c = RC.objs.get(id), n = c && c.s === s ? c.n : rcNodes(s); om.set(id, { s, n }); on.push(...n); });
+  parts.forEach((s, i) => { if (!s) return; const id = objs[i].id, c = RC.objs.get(id), n = c && c.s === s ? c.n : rcNodes(s); if (c && c.s !== s) rcKeepImgs(c.n, n); om.set(id, { s, n }); on.push(...n); });
   RC.objs = om; rcSync(RC.c, on);
 }
 /* tras cada cambio guardado se reconstruye todo una vez: así cualquier retoque directo del DOM (pinceles en vivo) nunca queda pegado */
@@ -1826,12 +1836,29 @@ const ADJ0 = { clar: 0, dehaze: 0, vig: 0, grain: 0, temp: 0, tint: 0, exp: 0, c
 const ADJ_SL = [['Temperatura', 'temp', -100, 100, 1], ['Tinte', 'tint', -100, 100, 1], ['Exposición', 'exp', -3, 3, .05], ['Contraste', 'con', -100, 100, 1], ['Altas luces', 'hi', -100, 100, 1], ['Sombras', 'sh', -100, 100, 1], ['Blancos', 'wh', -100, 100, 1], ['Negros', 'bl', -100, 100, 1], ['Intensidad', 'vib', -100, 100, 1], ['Saturación', 'sat', -100, 100, 1], ['Tono', 'hue', -180, 180, 1], ['Claridad', 'clar', -100, 100, 1], ['Quitar neblina', 'dehaze', -100, 100, 1], ['Viñeta', 'vig', -100, 100, 1], ['Grano', 'grain', 0, 100, 1], ['Nitidez', 'sharp', 0, 100, 1]];
 const ADJ_PRE = { 'Vívido': { con: 18, vib: 35, sat: 12, sharp: 20 }, 'Cálido': { temp: 30, tint: 6, exp: .1, sat: 6 }, 'Frío': { temp: -30, tint: -4, con: 8 }, 'Cine': { con: 22, sh: 18, hi: -25, sat: -12, temp: 10, bl: 10 }, 'B/N': { bw: 1, con: 20, hi: -10 }, 'Desvaído': { con: -22, bl: 30, sat: -18, exp: .1 } };
 const adjActive = a => adjActive2(a);
+const BLK = new Map();
+/* v254: Negros como Lightroom. −: lo más oscuro de la foto (BK) baja a negro con caída suave (nunca menos que antes). +: abre las sombras pero el negro puro sigue negro (no queda gris/opaca) */
+function blNew(q, bl, BK) {
+  if (bl > 0) return bl * 1.1 * q * Math.pow(1 - q, 4);
+  const lim = BK + .32, w = q <= BK ? 1 : q >= lim ? 0 : (t => 1 - t * t * (3 - 2 * t))((q - BK) / (lim - BK));
+  return Math.min(bl * (BK + .05) * w, bl * .25 * Math.pow(1 - q, 3));
+}
+function blkLevel(o) { /* v254: nivel de negro de la foto (luminancia del 0,5 % más oscuro), medido una vez en segundo plano */
+  const k = o.href.length + ':' + o.href.slice(-40); if (BLK.has(k)) return BLK.get(k) == null ? .04 : BLK.get(k); BLK.set(k, null);
+  (async () => { try { const im = await loadImg(o.href), z = Math.min(1, 220 / Math.max(im.naturalWidth, im.naturalHeight, 1)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * z)); c.height = Math.max(1, Math.round(im.naturalHeight * z));
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, c.width, c.height); const d = x.getImageData(0, 0, c.width, c.height).data, L = [];
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 8) L.push((.2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]) / 255); L.sort((a, b) => a - b);
+    BLK.set(k, L.length ? L[Math.floor(L.length * .005)] : .04); if (typeof render === 'function') render(); } catch (e) { BLK.set(k, .04); } })();
+  return .04;
+}
 function adjFilter(o, defs) {
   const a = o.adj, id = 'adj_' + o.id, N = 33;
   const ex = Math.pow(2, a.exp || 0), c = (a.con || 0) / 100, hi = (a.hi || 0) / 100, sh = (a.sh || 0) / 100, wh = (a.wh || 0) / 100, bl = (a.bl || 0) / 100, tp = (a.temp || 0) / 100, tn = (a.tint || 0) / 100;
   const mult = [1 + .3 * tp + .1 * tn, 1 - .25 * tn, 1 - .3 * tp + .1 * tn];
+  /* v254: Negros como Lightroom: se mide el tono más oscuro de ESTA foto (BK) y −100 lo lleva a negro de verdad, con caída suave hasta los medios */
+  const BV = !!a.blv && !!bl, BK = BV && bl < 0 ? Math.min(.45, blkLevel(o)) : 0, blAd = q => blNew(q, bl, BK);
   const tone = (x, m) => { let v = Math.min(1.5, x * m * ex); const cl = Math.max(0, Math.min(1, v));
-    v += sh * .45 * (1 - cl) * (1 - cl) * cl * 2 + hi * .45 * cl * cl * (1 - cl) * 2 + wh * .25 * cl * cl * cl + bl * .25 * (1 - cl) * (1 - cl) * (1 - cl) * (cl > 0 ? 1 : 0) * 0 + bl * .25 * Math.pow(1 - cl, 3);
+    v += sh * .45 * (1 - cl) * (1 - cl) * cl * 2 + hi * .45 * cl * cl * (1 - cl) * 2 + wh * .25 * cl * cl * cl + (BV ? blAd(cl) : bl * .25 * Math.pow(1 - cl, 3));
     v = (v - .5) * (1 + c) + .5; return Math.max(0, Math.min(1, v)); };
   const cv_ = a.curves || {}, cM = (curveIdent(cv_.m) || a.r_cm) ? null : curveFn(cv_.m), cCh = ['r', 'g', 'b'].map(k => curveIdent(cv_[k]) ? null : curveFn(cv_[k]));
   const tbl = (m, ci) => Array.from({ length: N }, (_, i) => { let v = tone(i / (N - 1), m); if (cCh[ci]) v = cCh[ci](v); if (cM) v = cM(v); return f(Math.max(0, Math.min(1, v)) * 1000) / 1000; }).join(' ');
@@ -1867,7 +1894,7 @@ function adjPanelHtml(o) {
     ADJ_SL.map(([l, k, mn, mx, st]) => `<label class="sl"><span>${l}</span><input type="range" data-adj="${k}" min="${mn}" max="${mx}" step="${st}" value="${a[k] || 0}"><output>${a[k] || 0}</output></label>`).join('') +
     `<div class="row"><label class="lbl"><input type="checkbox" data-adj="bw" ${a.bw ? 'checked' : ''}> Blanco y negro</label></div><div class="row">${btn('adj-auto', 'Auto')}${btn('adj-reset', 'Reiniciar')}${btn('adj-copy', 'Copiar ajustes')}${btn('adj-paste', 'Pegar ajustes')}</div>` + adjExtraPanel(o) + `<p class="hint">No destructivo: los ajustes viajan con la imagen y salen en SVG y PNG. Doble clic en un deslizador lo pone a 0.</p>`);
 }
-function setAdj(o, k, v) { o.adj = Object.assign({}, ADJ0, o.adj || {}); o.adj[k] = v; if (!adjActive(o.adj)) delete o.adj; }
+function setAdj(o, k, v) { o.adj = Object.assign({}, ADJ0, o.adj || {}); o.adj[k] = v; if (k === 'bl') o.adj.blv = 2; /* v254: Negros adaptativos como Lightroom */ if (!adjActive(o.adj)) delete o.adj; }
 function setHsl(o, band, k, v) { o.adj = Object.assign({}, ADJ0, o.adj || {}); const T = (o.adj.hsl || Array.from({ length: 8 }, () => [0, 0, 0])).map(t => t.slice()); if (band === 8) T.forEach(t => t[k] = v); else T[band][k] = v; o.adj.hsl = T; o.adj.hslv = 4; /* v250: 8 = «Todos» los colores a la vez */ if (!adjActive(o.adj)) delete o.adj; }
 
 /* ---------- develop 2: tone curves, HSL, crop ---------- */
@@ -1957,14 +1984,18 @@ function screenHref(h, need) {
   BLOBS.set(h, u); if (!p) pxMake(h, u); return u;
 }
 /* crop: returns svg for image honoring o.crop and straighten */
+const IMG_SWAP = new Map();
 function imageSvg(o, tr, extra, SA) {
   const c = o.crop || {}, l = (c.l || 0) / 100, r = (c.r || 0) / 100, t = (c.t || 0) / 100, b = (c.b || 0) / 100, ang = c.ang || 0, href = screenHref(hslHref(o), Math.max(o.w / Math.max(.05, 1 - l - r), o.h / Math.max(.05, 1 - t - b)) * (S.zoom || 1) * (window.devicePixelRatio || 1));
   const x = o.cx - o.w / 2, y = o.cy - o.h / 2;
-  if (!l && !r && !t && !b && !ang) return `<image href="${href}" x="${f(x)}" y="${f(y)}" width="${f(o.w)}" height="${f(o.h)}" preserveAspectRatio="none"${tr}${extra}${SA}/>`;
+  /* v254: cuando cambia la imagen (Mezclador, manchas, motor de píxeles) la última ya cargada queda DEBAJO hasta que la nueva esté decodificada: ya no parpadea a negro */
+  let under = ''; if (SCREENURL && o.id) { let z = IMG_SWAP.get(o.id); if (!z) { z = { shown: href, loading: null }; IMG_SWAP.set(o.id, z); }
+    if (z.shown !== href) { under = z.shown; if (z.loading !== href) { z.loading = href; const im = new Image(); im.src = href; (im.decode ? im.decode() : Promise.resolve()).catch(() => { }).then(() => { if (z.loading === href) { z.shown = href; z.loading = null; setTimeout(() => { if (typeof render === 'function') render(); }, 80); } }); } } }
+  if (!l && !r && !t && !b && !ang) return (under ? `<image href="${under}" x="${f(x)}" y="${f(y)}" width="${f(o.w)}" height="${f(o.h)}" preserveAspectRatio="none"${tr} pointer-events="none"/>` : '') + `<image href="${href}" x="${f(x)}" y="${f(y)}" width="${f(o.w)}" height="${f(o.h)}" preserveAspectRatio="none"${tr}${extra}${SA}/>`;
   const fw = Math.max(.05, 1 - l - r), fh = Math.max(.05, 1 - t - b), W = o.w / fw, H = o.h / fh, x0 = x - l * W, y0 = y - t * H, cid = 'cr_' + o.id;
   const a = Math.abs(ang) * Math.PI / 180, k = ang ? Math.cos(a) + Math.sin(a) * Math.max(o.w / o.h, o.h / o.w) : 1;
   const it = ang ? ` transform="rotate(${ang} ${f(o.cx)} ${f(o.cy)}) translate(${f(o.cx)} ${f(o.cy)}) scale(${f(k * 1000) / 1000}) translate(${f(-o.cx)} ${f(-o.cy)})"` : '';
-  return `<g${tr}${extra}${SA}><clipPath id="${cid}"><rect x="${f(x)}" y="${f(y)}" width="${f(o.w)}" height="${f(o.h)}"/></clipPath><g clip-path="url(#${cid})"><image href="${href}" x="${f(x0)}" y="${f(y0)}" width="${f(W)}" height="${f(H)}" preserveAspectRatio="none"${it}/></g></g>`;
+  return `<g${tr}${extra}${SA}><clipPath id="${cid}"><rect x="${f(x)}" y="${f(y)}" width="${f(o.w)}" height="${f(o.h)}"/></clipPath><g clip-path="url(#${cid})">${under ? `<image href="${under}" x="${f(x0)}" y="${f(y0)}" width="${f(W)}" height="${f(H)}" preserveAspectRatio="none"${it}/>` : ''}<image href="${href}" x="${f(x0)}" y="${f(y0)}" width="${f(W)}" height="${f(H)}" preserveAspectRatio="none"${it}/></g></g>`;
 }
 function setCrop(o, key, v) {
   const c = Object.assign({ l: 0, r: 0, t: 0, b: 0, ang: 0 }, o.crop || {}), fw0 = Math.max(.05, 1 - c.l / 100 - c.r / 100), fh0 = Math.max(.05, 1 - c.t / 100 - c.b / 100), FW = o.w / fw0, FH = o.h / fh0, cx0 = o.cx - o.w / 2 - c.l / 100 * FW, cy0 = o.cy - o.h / 2 - c.t / 100 * FH;
@@ -13736,7 +13767,7 @@ const FIX_SAT_NAT = .5; /* viveza media natural de la comida (0–1) */
 function fixLut(a) { /* misma cuenta que adjFilter: tono (temp/tinte, exposición, luces/sombras, contraste) → curva por canal → maestra */
   a = a || {}; const ex = Math.pow(2, a.exp || 0), c = (a.con || 0) / 100, hi = (a.hi || 0) / 100, sh = (a.sh || 0) / 100, wh = (a.wh || 0) / 100, bl = (a.bl || 0) / 100, tp = (a.temp || 0) / 100, tn = (a.tint || 0) / 100;
   const mult = [1 + .3 * tp + .1 * tn, 1 - .25 * tn, 1 - .3 * tp + .1 * tn];
-  const tone = (x, m) => { let v = Math.min(1.5, x * m * ex); const q = Math.max(0, Math.min(1, v)); v += sh * .45 * (1 - q) * (1 - q) * q * 2 + hi * .45 * q * q * (1 - q) * 2 + wh * .25 * q * q * q + bl * .25 * Math.pow(1 - q, 3); v = (v - .5) * (1 + c) + .5; return Math.max(0, Math.min(1, v)); };
+  const tone = (x, m) => { let v = Math.min(1.5, x * m * ex); const q = Math.max(0, Math.min(1, v)); v += sh * .45 * (1 - q) * (1 - q) * q * 2 + hi * .45 * q * q * (1 - q) * 2 + wh * .25 * q * q * q + (a.blv && bl && typeof blNew === 'function' ? blNew(q, bl, Math.min(.45, a.__bk || .04)) : bl * .25 * Math.pow(1 - q, 3)); v = (v - .5) * (1 + c) + .5; return Math.max(0, Math.min(1, v)); };
   const cv = a.curves || {}, cM = (curveIdent(cv.m) || a.r_cm) ? null : curveFn(cv.m), cC = ['r', 'g', 'b'].map(k => curveIdent(cv[k]) ? null : curveFn(cv[k]));
   return [0, 1, 2].map(ci => { const t = new Float32Array(256); for (let i = 0; i < 256; i++) { let v = tone(i / 255, mult[ci]); if (cC[ci]) v = cC[ci](v); if (cM) v = cM(v); t[i] = Math.max(0, Math.min(1, v)); } return t; });
 }
@@ -25760,6 +25791,16 @@ window.__regresion = async function () {
         undo(); const b1 = findDeep(S.objs, a1.id), deshace = !!b1 && !b1.adj;
         S.objs = S.objs.filter(o => ![ref.id, a1.id, a2.id].includes(o.id)); S.sel = []; commit(); render();
         chk('Mismo tono que esta foto: las demás se acercan al tono de la referencia con curvas lisas, conservan los retoques y ⌘Z lo deshace', cerca && conserva && hist && deshace, JSON.stringify({ R: R.map(Math.round), A1: A1.map(Math.round), A2: A2.map(Math.round), conserva, hist, deshace })); }
+      { /* v254: Negros como Lightroom: en una foto grisácea (lo más oscuro ≈ 30 %) −100 lleva ese tono a negro de verdad; las fotos de antes no cambian */
+        const c = mkCanvas(40, 20), x = c.getContext('2d'); for (let i = 0; i < 40; i++) { const v = 80 + i * 4; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(i, 0, 1, 20); }
+        const o = mk('image', { href: c.toDataURL('image/png'), cx: 50, cy: 50, w: 40, h: 20, rot: 0 }); S.objs.push(o);
+        const tab = q => { const defs = []; adjFilter(o, defs); const m = defs[0].match(/feFuncG type="table" tableValues="([^"]+)"/); const T = m[1].split(' ').map(Number), N = T.length - 1, i = Math.round(q * N); return T[i]; };
+        setAdj(o, 'bl', -100); blkLevel(o); for (let t = 0; t < 60 && BLK.get(o.href.length + ':' + o.href.slice(-40)) == null; t++) await wait(50);
+        const bk = blkLevel(o), negro = tab(.32) <= .02, medio = tab(.75) > .62, flag = o.adj.blv === 2;
+        const viejo = Object.assign({}, o, { adj: Object.assign({}, o.adj, { blv: 0 }) }), dv = []; adjFilter(viejo, dv); const tv = +dv[0].match(/feFuncG type="table" tableValues="([^"]+)"/)[1].split(' ')[Math.round(.32 * 32)];
+        S.objs = S.objs.filter(q => q.id !== o.id);
+        setAdj(o, 'bl', 100); const t0 = (() => { const defs = []; adjFilter(o, defs); return +defs[0].match(/feFuncG type="table" tableValues="([^"]+)"/)[1].split(' ')[0]; })(); setAdj(o, 'bl', -100);
+        chk('Negros como Lightroom: en una foto grisácea −100 lleva su tono más oscuro a negro (antes quedaba opaca); +100 deja el negro puro negro; las fotos de antes no cambian', negro && medio && flag && tv > .15 && bk > .25 && t0 < .02, JSON.stringify({ bk, a32: tab(.32), a75: tab(.75), tv, flag, t0 })); }
       { /* v253: Mezclador como Lightroom (OkLCh): Todos −100 = gris de la misma luz; Luminancia oscurece/aclara sin cambiar el tono; grises intactos */
         const c = mkCanvas(30, 10), x = c.getContext('2d'); [['rgb(220,120,40)', 0], ['rgb(140,170,40)', 10], ['rgb(128,128,128)', 20]].forEach(([f, X]) => { x.fillStyle = f; x.fillRect(X, 0, 10, 10); }); const href = c.toDataURL('image/png');
         const px = async (u, X) => { const im = await loadImg(u), k = mkCanvas(30, 10), z = k.getContext('2d'); z.drawImage(im, 0, 0); return Array.from(z.getImageData(X, 5, 1, 1).data.slice(0, 3)); };
