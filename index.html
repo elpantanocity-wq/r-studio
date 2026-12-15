@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v244</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v245</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -13514,11 +13514,12 @@ function tfmPhotos() {
   window.__tfm = { photos: () => tfmPhotos().map(o => o.id) };
 }
 /* ============================================================
-   v243 · Develop: «Mismo tono que esta foto»  (v244: rehecho, suave, como Lightroom «Igualar exposición/color»)
+   v243 · Develop: «Mismo tono que esta foto»  (v244: rehecho; v245: mide el resultado y corrige hasta igualar)
    Eliges una foto de referencia (como se ve ya revelada) y las demás toman su tono SIN romperse:
-   - Luz y contraste: una curva RGB lisa (media y desviación de la luminancia, con límites y hombro suave en las luces).
-   - Dominante de color (balance de blancos): ganancias suaves por canal R/G/B, limitadas a ±20 %.
-   - Saturación: el deslizador Saturación, limitado a ±35.
+   - Luz y contraste: curva maestra que lleva negros, sombras, medios, luces y blancos a los de la referencia (pendiente .4–2.6).
+   - Dominante de color (balance de blancos): curva por canal en los medios, negro y blanco fijos (±60 % como máximo).
+   - Saturación: el deslizador Saturación (±45).
+   - Se comprueba con una simulación exacta del revelado y se corrige en 4 pasadas.
    v243 igualaba el histograma canal por canal: en platos y fondos distintos daba colores raros, manchas y bandas.
    - A todas las fotos, o solo a las elegidas (⌘ + clic en la tira). Se guarda como ajustes normales; ⌘Z lo deshace.
    - Las fotos destino conservan recorte, retoques de manchas y desenfoque de lente; el resto de sus ajustes se reemplaza.
@@ -13542,36 +13543,63 @@ async function tonoPixels(o, revelada) {
   }
   return d || c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
 }
-function tonoStats(d) { /* luminancia (media y desviación, sin el 1 % de los extremos), media por canal, saturación media */
-  const Ls = [], sum = [0, 0, 0]; let sat = 0, n = 0;
+/* v245: la v244 solo «acercaba» un poco (límites muy cortos) y calculaba a ciegas; ahora simula EXACTAMENTE el revelado
+   (curva por canal → curva maestra → saturación, el mismo orden que adjFilter) y corrige en varias pasadas hasta que
+   la foto mide como la referencia: percentiles de luz (negros, sombras, medios, luces, blancos), color de los medios y saturación. */
+const TONO_P = [.02, .1, .25, .5, .75, .9, .98];
+function tonoStats(d) {
+  const Ls = [], cs = [0, 0, 0]; let cl = 0, sat = 0, n = 0;
   for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 8) continue; const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, L = .2126 * r + .7152 * g + .0722 * b, mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-    Ls.push(L); sum[0] += r; sum[1] += g; sum[2] += b; sat += mx > .02 ? (mx - mn) / mx : 0; n++; }
-  if (!n) return null; Ls.sort((a, b) => a - b); const lo = Math.floor(n * .01), hi = Math.max(lo + 1, Math.ceil(n * .99)), T = Ls.slice(lo, hi);
-  const mL = T.reduce((a, v) => a + v, 0) / T.length, sL = Math.sqrt(T.reduce((a, v) => a + (v - mL) * (v - mL), 0) / T.length) || .001;
-  return { mL, sL, m: sum.map(v => v / n), sat: sat / n };
+    Ls.push(L); n++; sat += mx > .02 ? (mx - mn) / mx : 0; if (L > .1 && L < .9) { cs[0] += r; cs[1] += g; cs[2] += b; cl += L; } }
+  if (!n) return null; Ls.sort((a, b) => a - b);
+  const p = TONO_P.map(q => Ls[Math.min(n - 1, Math.floor(q * n))]), mL = Ls.reduce((a, v) => a + v, 0) / n;
+  const cr = cl > 0 ? cs.map(v => v / cl) : [1, 1, 1];
+  return { p, mL, cr, sat: sat / n, m: cr.map(v => v * mL) };
 }
-function tonoAdj(R, T, fuerza) { /* ajustes suaves que llevan la foto T hacia la referencia R */
-  const f = fuerza == null ? .85 : fuerza, cl = (v, a, b) => Math.max(a, Math.min(b, v));
-  const k = 1 + (cl(R.sL / T.sL, .75, 1.35) - 1) * f, sh = cl(R.mL - T.mL, -.22, .22) * f;
-  const cast = c => cl((R.m[c] / Math.max(.02, R.mL)) / (T.m[c] / Math.max(.02, T.mL)), .8, 1.2), g = [0, 1, 2].map(c => 1 + (cast(c) - 1) * f);
-  const gl = .2126 * g[0] + .7152 * g[1] + .0722 * g[2]; for (let c = 0; c < 3; c++) g[c] /= gl; /* el color no cambia la luz */
-  /* negro y blanco quedan fijos: luz y color con una gamma por canal (mueve los medios), contraste con una S suave alrededor del medio */
-  const curve = c => {
-    const Lt = cl(T.mL + sh, .05, .9), D = cl(T.m[c] * (Lt / Math.max(.02, T.mL)) * g[c], .03, .95), gm = cl(Math.log(D) / Math.log(cl(T.m[c], .03, .97)), .5, 2), a = cl(k - 1, -.35, .35);
-    const pts = []; for (let i = 0; i <= 10; i++) { const x = i / 10; let y = Math.pow(x, gm); y = y + a * (y - .5) * 4 * y * (1 - y); pts.push([x, +cl(y, 0, 1).toFixed(4)]); }
-    for (let i = 1; i < pts.length; i++) if (pts[i][1] < pts[i - 1][1] + .004 && i < pts.length - 1) pts[i][1] = +Math.min(1, pts[i - 1][1] + .004).toFixed(4);
-    return pts;
-  };
-  const curves = { m: [[0, 0], [1, 1]], r: curve(0), g: curve(1), b: curve(2) };
-  const sat = Math.round(cl((R.sat / Math.max(.03, T.sat) - 1) * 100 * f, -35, 35));
-  return { curves, sat };
+function tonoSim(d, a) { /* píxeles tal como los dejaría adjFilter con curvas + saturación */
+  const cv = (a && a.curves) || {}, fn = k => (cv[k] && !curveIdent(cv[k])) ? curveFn(cv[k]) : null, cm = fn('m'), cc = ['r', 'g', 'b'].map(fn);
+  const lut = [0, 1, 2].map(c => { const t = new Float32Array(256); for (let i = 0; i < 256; i++) { let v = i / 255; if (cc[c]) v = cc[c](v); if (cm) v = cm(v); t[i] = Math.max(0, Math.min(1, v)); } return t; });
+  const s = Math.max(0, 1 + ((a && a.sat) || 0) / 100), o = new Uint8ClampedArray(d.length);
+  for (let i = 0; i < d.length; i += 4) { const R = lut[0][d[i]], G = lut[1][d[i + 1]], B = lut[2][d[i + 2]];
+    let r = R, g = G, b = B; if (s !== 1) { r = (.213 + .787 * s) * R + (.715 - .715 * s) * G + (.072 - .072 * s) * B; g = (.213 - .213 * s) * R + (.715 + .285 * s) * G + (.072 - .072 * s) * B; b = (.213 - .213 * s) * R + (.715 - .715 * s) * G + (.072 + .928 * s) * B; }
+    o[i] = r * 255 + .5; o[i + 1] = g * 255 + .5; o[i + 2] = b * 255 + .5; o[i + 3] = d[i + 3]; }
+  return o;
 }
-async function tonoIgualar(ref, targets, fuerza) {
+function tonoBuild(G, T) { /* G = cómo debe medir (referencia corregida), T = cómo mide la foto sin ajustes */
+  const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+  /* curva maestra: lleva los percentiles de luz de T a los de G; pendientes entre .4 y 2.6 para que nunca se rompa */
+  let pts = [[0, 0]]; T.p.forEach((x, i) => { x = cl(x, .01, .99); if (x - pts[pts.length - 1][0] >= .035 && 1 - x >= .035) pts.push([x, cl(G.p[i], .005, .995)]); }); pts.push([1, 1]);
+  for (let i = 1; i < pts.length; i++) { const dx = pts[i][0] - pts[i - 1][0]; pts[i][1] = cl(pts[i][1], pts[i - 1][1] + .4 * dx, pts[i - 1][1] + 2.6 * dx); }
+  for (let i = pts.length - 2; i > 0; i--) { const dx = pts[i + 1][0] - pts[i][0]; pts[i][1] = cl(pts[i][1], pts[i + 1][1] - 2.6 * dx, pts[i + 1][1] - .4 * dx); }
+  pts = pts.map(([x, y]) => [+x.toFixed(4), +y.toFixed(4)]);
+  /* color: ganancia por canal en los medios (balance de blancos), sin cambiar la luz; negro y blanco fijos */
+  const g = [0, 1, 2].map(c => cl(G.cr[c] / Math.max(.05, T.cr[c]), .6, 1.6)), gl = .2126 * g[0] + .7152 * g[1] + .0722 * g[2];
+  const ch = c => { const x0 = cl(T.cr[c] * T.mL, .06, .9), y0 = cl(x0 * g[c] / gl, .03, .96), gm = cl(Math.log(y0) / Math.log(x0), .45, 2.2), P = [];
+    for (let i = 0; i <= 8; i++) { const x = i / 8; P.push([x, +Math.pow(x, gm).toFixed(4)]); } return P; };
+  const curves = { m: pts, r: ch(0), g: ch(1), b: ch(2) };
+  return { curves, sat: Math.round(cl(G.satK || 0, -45, 45)) };
+}
+function tonoAdj(R, T, fuerza, raw) {
+  const f = fuerza == null ? 1 : fuerza, mix = (t, r) => t + (r - t) * f;
+  const W = { p: R.p.map((v, i) => mix(T.p[i], v)), cr: R.cr.map((v, c) => mix(T.cr[c], v)), sat: mix(T.sat, R.sat) }; /* meta */
+  const G = { p: W.p.slice(), cr: W.cr.slice(), satK: (W.sat / Math.max(.03, T.sat) - 1) * 100 };
+  let a = tonoBuild(G, T);
+  if (raw) for (let it = 0; it < 4; it++) { /* comprobar en la simulación y corregir lo que falta */
+    const S2 = tonoStats(tonoSim(raw, a)); if (!S2) break;
+    G.p = G.p.map((v, i) => v + (W.p[i] - S2.p[i]));
+    G.cr = G.cr.map((v, c) => v * W.cr[c] / Math.max(.05, S2.cr[c]));
+    G.satK = (1 + G.satK / 100) * (W.sat / Math.max(.03, S2.sat)) * 100 - 100;
+    a = tonoBuild(G, T);
+  }
+  return a;
+}
+async function tonoIgualar(ref, targets, fuerza, soloFotos) {
   const R = tonoStats(await tonoPixels(ref, true)); if (!R) return 0; let n = 0;
   for (const o of targets) {
     try {
-      const T = tonoStats(await tonoPixels(o, false)); if (!T) continue;
-      const old = o.adj || {}, t = tonoAdj(R, T, fuerza), a = { curves: t.curves }; if (t.sat) a.sat = t.sat;
+      const raw = await tonoPixels(o, false), T = tonoStats(raw); if (!T) continue;
+      if (soloFotos) { let tr = 0; for (let i = 3; i < raw.length; i += 4) if (raw[i] < 250) tr++; if (tr > raw.length / 4 * .03 || /\.svg|^data:image\/svg/i.test((o.name || '') + ' ' + o.href.slice(0, 20))) continue; } /* «a todas»: logos y gráficos con transparencia no se tocan */
+      const old = o.adj || {}, t = tonoAdj(R, T, fuerza, raw), a = { curves: t.curves }; if (t.sat) a.sat = t.sat;
       ['spots', 'lzb'].forEach(k => { if (old[k]) a[k] = old[k]; });
       o.adj = a; n++;
       if (targets.length > 8 && n % 8 === 0) toast('Igualando el tono… ' + n + ' de ' + targets.length);
@@ -13586,7 +13614,7 @@ async function tonoIgualar(ref, targets, fuerza) {
     const L = todas ? allImages().filter(x => !x.ras && !x.pmask && x !== ref) : selObjs().filter(x => x !== ref && x.type === 'image' && !x.ras);
     if (!L.length) return toast(todas ? 'No hay otras fotos' : 'Elige varias fotos: la primera es la del tono (⌘ + clic en la tira)');
     toast('Igualando el tono de ' + L.length + ' foto(s)…');
-    const n = await tonoIgualar(ref, L);
+    const n = await tonoIgualar(ref, L, 1, todas);
     S.lastLabel = 'Mismo tono que esta foto'; commit(); render(); try { buildPanel(); } catch (e) { }
     toast('Listo: ' + n + ' foto(s) con el tono de «' + (ref.name || 'la foto elegida') + '». ⌘Z para deshacer');
   };
@@ -13596,7 +13624,7 @@ async function tonoIgualar(ref, targets, fuerza) {
   /* botón también en la barra de la tira de fotos */
   const _f = filmstrip;
   filmstrip = function () { const r = _f.apply(this, arguments); const bar = $('#film-bar'); if (bar && !bar.hidden && !bar.querySelector('[data-a="tono-all"]')) { const b = document.createElement('button'); b.className = 'btn'; b.dataset.a = 'tono-all'; b.title = 'Todas las fotos toman el color, la luz y el contraste de la foto elegida'; b.textContent = 'Mismo tono en todas'; const hint = bar.querySelector('span:last-child'); bar.insertBefore(b, hint); } return r; };
-  window.__tono = { stats: tonoStats, adj: tonoAdj, igualar: tonoIgualar, pixels: tonoPixels };
+  window.__tono = { stats: tonoStats, adj: tonoAdj, igualar: tonoIgualar, pixels: tonoPixels, sim: tonoSim };
 }
 /* ============ Registro de recursos y vínculos entre documentos (Fase 1) ============
    Cada documento tiene un uid persistente (ver pestanas-de-documentos.js). El REGISTRO guarda, por uid, la última versión publicada del documento
@@ -25552,9 +25580,9 @@ window.__regresion = async function () {
         a2.adj = { spots: [{ x: .5, y: .5, r: .05 }], exp: 1 };
         S.objs.push(ref, a1, a2); S.sel = [ref.id, a1.id, a2.id]; commit(); const i0 = H.i;
         await ACT['tono-sel'](); await wait(30);
-        const st = async (o, raw) => { const d = await __tono.pixels(o, false), lin = p => x => { for (let i = 1; i < p.length; i++) if (x <= p[i][0]) { const A = p[i - 1], B = p[i]; return A[1] + (B[1] - A[1]) * (x - A[0]) / (B[0] - A[0] || 1); } return 1; }; const f = !raw && o.adj && o.adj.curves ? ['r', 'g', 'b'].map(k => lin(o.adj.curves[k])) : [x => x, x => x, x => x]; const s = [0, 0, 0]; let n = 0; for (let i = 0; i < d.length; i += 4) { for (let c = 0; c < 3; c++) s[c] += f[c](d[i + c] / 255) * 255; n++; } return s.map(v => v / n); };
+        const st = async (o, raw) => { let d = await __tono.pixels(o, false); if (!raw && o.adj) d = __tono.sim(d, o.adj); const s = [0, 0, 0]; let n = 0; for (let k = 0; k < d.length; k += 4) { for (let c = 0; c < 3; c++) s[c] += d[k + c]; n++; } return s.map(v => v / n); };
         const R = await st(ref), A1 = await st(a1), A2 = await st(a2), dist = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]);
-        const A1r = await st(a1, true), A2r = await st(a2, true), cerca = dist(A1, R) < .75 * dist(A1r, R) && dist(A2, R) < .75 * dist(A2r, R) && a1.adj.curves.r.every((p, i, L) => !i || p[1] >= L[i - 1][1]), conserva = !!(a2.adj && a2.adj.spots && !a2.adj.exp), hist = /Mismo tono/.test(H.l[H.i]);
+        const A1r = await st(a1, true), A2r = await st(a2, true), cerca = dist(A1, R) < .35 * dist(A1r, R) && dist(A2, R) < .35 * dist(A2r, R) && a1.adj.curves.m.every((p, i, L) => !i || p[1] > L[i - 1][1]) && a1.adj.curves.r.every((p, i, L) => !i || p[1] >= L[i - 1][1]), conserva = !!(a2.adj && a2.adj.spots && !a2.adj.exp), hist = /Mismo tono/.test(H.l[H.i]);
         undo(); const b1 = findDeep(S.objs, a1.id), deshace = !!b1 && !b1.adj;
         S.objs = S.objs.filter(o => ![ref.id, a1.id, a2.id].includes(o.id)); S.sel = []; commit(); render();
         chk('Mismo tono que esta foto: las demás se acercan al tono de la referencia con curvas lisas, conservan los retoques y ⌘Z lo deshace', cerca && conserva && hist && deshace, JSON.stringify({ R: R.map(Math.round), A1: A1.map(Math.round), A2: A2.map(Math.round), conserva, hist, deshace })); }
