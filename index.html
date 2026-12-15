@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v247</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v249</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -5234,6 +5234,7 @@ const V12 = {}; var V13cg, V13snaps, V13sync, V13rot, V13pf;
     const a = o.adj || {};
     body.innerHTML = `<div class="lr-h"><b>Editar</b><span><button class="btn" data-a="adj-auto">Auto</button><button class="btn ${a.bw ? 'on' : ''}" data-a="lr-bw">B&amp;N</button></span></div>` +
       `<div class="lr-hist"><canvas id="hist" width="260" height="64"></canvas></div>` +
+      (typeof fixRapidoHtml === 'function' ? fixRapidoHtml() : '') +
       sec('Balance de blancos', wbBlock(o) + slRows(['temp', 'tint'], o)) + slGroup('Luz', LIGHT, o) + sec('Presencia', slRows(['tex', 'clar', 'dehaze', 'vib', 'sat'], o)) + curvePanelHtml(o) + hslPanelHtml(o) + V13cg(o) + sec('Detalle', slRows(['sharp', 'shrad', 'shdet', 'shmask', 'nr', 'nrd', 'nrc'], o)) + (typeof spotPanel === 'function' ? spotPanel(o) : '') + sec('Efectos', slRows(['vig', 'grain', 'hue'], o)) + sec('Correcciones de lente', slRows(['dist'], o)) + sec('Calibración', slRows(['crh', 'crs', 'cgh', 'cgs', 'cbh', 'cbs'], o)) + localPanel(o) + (typeof rtPanel === 'function' ? rtPanel(o) : '');
     drawHist(o);
   }
@@ -6554,7 +6555,17 @@ Mismo tono que esta foto ⇒ Same tone as this photo
 Mismo tono en todas ⇒ Same tone on all
 Mismo tono que esta foto (a todas) ⇒ Same tone as this photo (all)
 A las seleccionadas ⇒ To the selected
-Elige la foto que te gusta: las demás quedan con sus mismas tonalidades (no copia los deslizadores; ajusta luz, contraste, color y saturación de cada foto con cuidado de no quemarla). ⇒ Pick the photo you like: the others get its same tones (it does not copy the sliders; it gently adjusts each photo's light, contrast, colour and saturation without blowing it out).
+Fuerza ⇒ Strength
+Arreglo rápido ⇒ Quick fix
+Colores normales ⇒ Normal colours
+Quitar lo oscuro ⇒ Remove darkness
+a todas ⇒ to all
+Quita la saturación de más y los tintes: la foto vuelve a colores normales ⇒ Removes excess saturation and colour casts: the photo goes back to normal colours
+Colores normales en todas las fotos ⇒ Normal colours on all photos
+Aclara las sombras sin lavar los negros ni quemar los blancos ⇒ Brightens the shadows without washing out blacks or blowing out whites
+Quitar lo oscuro en todas las fotos ⇒ Remove darkness on all photos
+Sin deformar la foto: solo mueve Saturación, Temperatura/Tinte, Sombras y Exposición. ⌘Z lo deshace. ⇒ Without distorting the photo: it only moves Saturation, Temperature/Tint, Shadows and Exposure. ⌘Z undoes it.
+Elige la foto que te gusta: las demás quedan con sus mismas tonalidades (no copia los deslizadores; iguala el color y brillo de los blancos, la viveza de la comida y la luz; sube «Fuerza» si quieres que se parezcan más). ⇒ Pick the photo you like: the others get its same tones (it does not copy the sliders; it matches the colour and brightness of the whites, the vividness of the food and the light; raise «Strength» to make them closer).
 Las demás fotos toman el color, la luz y el contraste de la foto elegida ⇒ The other photos take the colour, light and contrast of the chosen photo
 Todas las fotos toman el color, la luz y el contraste de la foto elegida ⇒ All photos take the colour, light and contrast of the chosen photo
 Solo a las fotos elegidas; la primera es la del tono ⇒ Only the chosen photos; the first one sets the tone
@@ -13514,11 +13525,12 @@ function tfmPhotos() {
   window.__tfm = { photos: () => tfmPhotos().map(o => o.id) };
 }
 /* ============================================================
-   v243 · Develop: «Mismo tono que esta foto»  (v244: rehecho; v245: igualaba de más; v246: copiaba azul de fondos; v247: iguala los blancos)
+   v243 · Develop: «Mismo tono que esta foto»  (v244: rehecho; v245: igualaba de más; v246: copiaba azul de fondos; v247: iguala los blancos; v248: converge de verdad + Fuerza)
    Eliges una foto de referencia (como se ve ya revelada) y las demás toman su tono SIN romperse:
-   - Color: el tono de los blancos (platos, crema, queso) igual al de la referencia, con curvas R/G/B suaves (±5 %).
-   - Brillo de los medios (±12 %) y un poco de contraste (±20 %); negro y blanco fijos.
-   - Saturación: un toque (±15).
+   - Blancos (platos, crema, queso): mismo color y brillo que los de la referencia (curvas R/G/B, ±25 % como máximo).
+   - Comida de color: la misma viveza (saturación −15…+40: nunca la apaga de más). Medios: la mitad de la diferencia de brillo (±12 %).
+   - Se mide siempre en los mismos píxeles de cada foto y se corrige en 5 pasadas con una simulación exacta del revelado.
+   - «Fuerza» 25–150 % (se recuerda) para que se parezcan más o menos.
    - A todas las fotos, o solo a las elegidas (⌘ + clic en la tira). Se guarda como ajustes normales; ⌘Z lo deshace.
    - Las fotos destino conservan recorte, retoques de manchas y desenfoque de lente; el resto de sus ajustes se reemplaza.
    ============================================================ */
@@ -13541,20 +13553,25 @@ async function tonoPixels(o, revelada) {
   }
   return d || c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
 }
-/* v247: la v246 medía la dominante en zonas «casi neutras» de toda la foto: en comida eso incluye mesas y fondos oscuros
-   azulados o madera, y teñía de azul los platos. Ahora el color se toma de los BLANCOS (platos, crema, queso, arroz claro:
-   lo más claro y poco saturado), que en una foto bien hecha son blancos de verdad: las demás fotos quedan con el mismo
-   blanco (cálido, neutro o frío) que la referencia. Brillo y contraste moderados, saturación ±15. */
-function tonoStats(d) {
-  const px = []; let n = 0;
-  for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 8) continue; const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, L = .2126 * r + .7152 * g + .0722 * b, mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-    px.push([L, mx > .02 ? (mx - mn) / mx : 0, r, g, b]); n++; }
-  if (!n) return null; const Ls = px.map(p => p[0]).sort((a, b) => a - b), q = k => Ls[Math.min(n - 1, Math.floor(k * n))];
-  const p5 = q(.05), med = q(.5), p95 = q(.95), p85 = q(.85);
-  const W = [0, 0, 0]; let wn = 0, sat = 0, ns = 0;
-  for (const [L, st, r, g, b] of px) { if (L > .08 && L < .95) { sat += st; ns++; } if (L >= p85 && L > .45 && L < .985 && st < .28) { W[0] += r - L; W[1] += g - L; W[2] += b - L; wn++; } }
-  const wc = wn >= Math.max(15, n * .004) ? W.map(v => v / wn) : null;
-  return { med, p5, p95, wc, sat: ns ? sat / ns : 0, mL: Ls.reduce((a, v) => a + v, 0) / n };
+/* v247: la v246 teñía de azul con fondos oscuros; v247 tomaba el color de los BLANCOS pero con límites tan cortos que casi no
+   cambiaba nada («no hay modo de que tengan el mismo tono»).
+   v248: se mide siempre sobre los MISMOS píxeles de cada foto (máscara fija: sus blancos y su comida de color), así las pasadas
+   convergen de verdad: los blancos de cada foto llegan al color y brillo de los de la referencia, la comida a su misma viveza,
+   y los medios se acercan a medias. Fondos, madera y negros no se usan para medir. «Fuerza» (25–150 %) lo regula para todas. */
+function tonoMask(d) {
+  const n = d.length >> 2, L = new Float32Array(n), st = new Float32Array(n), ok = new Uint8Array(n);
+  for (let k = 0, i = 0; k < n; k++, i += 4) { if (d[i + 3] < 8) continue; ok[k] = 1; const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b); L[k] = .2126 * r + .7152 * g + .0722 * b; st[k] = mx > .02 ? (mx - mn) / mx : 0; }
+  const Ls = Array.from(L).filter((v, k) => ok[k]).sort((a, b) => a - b), p85 = Ls[Math.floor(Ls.length * .85)] || 1, w = [], c = [];
+  for (let k = 0; k < n; k++) { if (!ok[k]) continue; if (L[k] >= p85 && L[k] > .45 && L[k] < .985 && st[k] < .28) w.push(k); if (st[k] > .25 && L[k] > .12 && L[k] < .88) c.push(k); }
+  return { w, c, n: Ls.length, ok };
+}
+function tonoStats(d, mk) {
+  mk = mk || tonoMask(d); if (!mk.n) return null;
+  const Ls = []; for (let k = 0, i = 0; i < d.length; k++, i += 4) if (mk.ok[k]) Ls.push(.2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]);
+  Ls.sort((a, b) => a - b); const med = Ls[Ls.length >> 1] / 255;
+  let W = null; if (mk.w.length >= Math.max(15, mk.n * .004)) { W = [0, 0, 0]; for (const k of mk.w) { W[0] += d[k * 4]; W[1] += d[k * 4 + 1]; W[2] += d[k * 4 + 2]; } W = W.map(v => v / mk.w.length / 255); }
+  let sat = 0; for (const k of mk.c) { const r = d[k * 4], g = d[k * 4 + 1], b = d[k * 4 + 2], mx = Math.max(r, g, b); sat += mx ? (mx - Math.min(r, g, b)) / mx : 0; }
+  return { med, W, wL: W ? .2126 * W[0] + .7152 * W[1] + .0722 * W[2] : 0, sat: mk.c.length ? sat / mk.c.length : 0, mk };
 }
 function tonoSim(d, a) { /* píxeles tal como los dejaría adjFilter con curvas + saturación */
   const cv = (a && a.curves) || {}, fn = k => (cv[k] && !curveIdent(cv[k])) ? curveFn(cv[k]) : null, cm = fn('m'), cc = ['r', 'g', 'b'].map(fn);
@@ -13566,19 +13583,30 @@ function tonoSim(d, a) { /* píxeles tal como los dejaría adjFilter con curvas 
   return o;
 }
 function tonoBuild(G, T) {
-  const cl = (v, a, b) => Math.max(a, Math.min(b, v)), gm = cl(Math.log(cl(G.med, .03, .97)) / Math.log(cl(T.med, .03, .97)), .7, 1.4), ka = cl(G.con || 0, -.2, .2), m = [];
-  for (let i = 0; i <= 8; i++) { const x = i / 8; let y = Math.pow(x, gm); y = y + ka * (y - .5) * 4 * y * (1 - y); m.push([x, +cl(y, 0, 1).toFixed(4)]); }
-  const ch = c => { const off = (G.wc && T.wc) ? cl(G.wc[c] - T.wc[c], -.05, .05) : 0, g2 = Math.log(.85 + off) / Math.log(.85), P = [];
-    for (let i = 0; i <= 8; i++) { const x = i / 8; P.push([x, +Math.pow(x, g2).toFixed(4)]); } return P; };
-  return { curves: { m, r: ch(0), g: ch(1), b: ch(2) }, sat: Math.round(cl(G.satK || 0, -15, 15)) };
+  const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+  /* curva maestra: medios y blancos a su sitio (negro y blanco puro fijos), pendientes .35–2.8 */
+  let m = [[0, 0]]; const add = (x, y) => { x = cl(x, .04, .97); if (x - m[m.length - 1][0] >= .08) m.push([x, cl(y, .02, .99)]); };
+  add(T.med, G.med); if (T.W && G.wL) add(T.wL, G.wL); if (1 - m[m.length - 1][0] < .02) m.pop(); m.push([1, 1]);
+  for (let i = 1; i < m.length; i++) { const dx = m[i][0] - m[i - 1][0]; m[i][1] = cl(m[i][1], m[i - 1][1] + .35 * dx, m[i - 1][1] + 2.8 * dx); }
+  for (let i = m.length - 2; i > 0; i--) { const dx = m[i + 1][0] - m[i][0]; m[i][1] = cl(m[i][1], m[i + 1][1] - 2.8 * dx, m[i + 1][1] - .35 * dx); }
+  m = m.map(([x, y]) => [+x.toFixed(4), +y.toFixed(4)]);
+  /* color: cada canal se escala en los blancos (balance de blancos), sin cambiar su luz */
+  const k = G.cr || [1, 1, 1], kl = .2126 * k[0] + .7152 * k[1] + .0722 * k[2];
+  const ch = c => { if (!T.W) return [[0, 0], [1, 1]]; const x = cl(T.W[c], .3, .97), kk = cl(cl(k[c] / kl, .8, 1.25), .25 / x, .995 / x), P = [];
+    /* ganancia igual en sombras, medios y blancos (como el balance de blancos de la cámara); por encima de los blancos se junta con 1 */
+    for (let i = 0; i <= 8; i++) { const t = i / 8; if (t < x - .03) P.push([t, +(t * kk).toFixed(4)]); } P.push([+x.toFixed(4), +(x * kk).toFixed(4)]); P.push([1, 1]); return P; };
+  return { curves: { m, r: ch(0), g: ch(1), b: ch(2) }, sat: Math.round(cl(G.satK || 0, -15, 40)) };
 }
 function tonoAdj(R, T, fuerza, raw) {
-  const f = fuerza == null ? 1 : fuerza, cl = (v, a, b) => Math.max(a, Math.min(b, v));
-  const W = { med: T.med + cl(R.med - T.med, -.12, .12) * .7 * f };
-  const G = { med: W.med, con: (cl((R.p95 - R.p5) / Math.max(.05, T.p95 - T.p5), .8, 1.25) - 1) * .5 * f,
-    wc: R.wc && T.wc ? R.wc.map((v, c) => T.wc[c] + (v - T.wc[c]) * f) : null, satK: cl(R.sat / Math.max(.03, T.sat) - 1, -.15, .15) * 100 * f };
+  const f = fuerza == null ? 1 : fuerza, cl = (v, a, b) => Math.max(a, Math.min(b, v)), rat = (W, wL) => W.map(v => v / Math.max(.05, wL));
+  const hasW = !!(R.W && T.W), goal = { wL: hasW ? T.wL + (R.wL - T.wL) * f : 0, rc: hasW ? rat(T.W, T.wL).map((v, c) => v + (rat(R.W, R.wL)[c] - v) * f) : null,
+    sat: T.sat * Math.pow(cl(R.sat / Math.max(.03, T.sat), .88, 1.4), f), med: T.med + cl(R.med - T.med, -.12, .12) * .5 * f };
+  const G = { wL: goal.wL, med: goal.med, cr: hasW ? goal.rc.map((v, c) => v / rat(T.W, T.wL)[c]) : null, satK: (goal.sat / Math.max(.03, T.sat) - 1) * 100 };
   let a = tonoBuild(G, T);
-  if (raw) for (let it = 0; it < 3; it++) { const S2 = tonoStats(tonoSim(raw, a)); if (!S2) break; G.med += W.med - S2.med; a = tonoBuild(G, T); } /* el brillo se comprueba; color y saturación van directos */
+  if (raw) for (let it = 0; it < 6; it++) { const S2 = tonoStats(tonoSim(raw, a), T.mk); if (!S2) break; /* misma máscara: converge */
+    if (hasW && S2.W) { G.wL += goal.wL - S2.wL; const sr = rat(S2.W, S2.wL); G.cr = G.cr.map((v, c) => v * goal.rc[c] / Math.max(.05, sr[c])); }
+    if (S2.sat > .01) G.satK = (1 + G.satK / 100) * (goal.sat / S2.sat) * 100 - 100;
+    G.med += goal.med - S2.med; a = tonoBuild(G, T); }
   return a;
 }
 async function tonoIgualar(ref, targets, fuerza, soloFotos) {
@@ -13596,23 +13624,102 @@ async function tonoIgualar(ref, targets, fuerza, soloFotos) {
   return n;
 }
 {
+  const tonoF = () => { const v = +localStorage.getItem('tonoFuerza'); return v >= 25 && v <= 150 ? v : 100; };
+  document.addEventListener('input', e => { const t = e.target; if (t && t.id === 'tono-f') { localStorage.setItem('tonoFuerza', t.value); const o = t.nextElementSibling; if (o) o.textContent = t.value + ' %'; } });
   const cur = () => { const o = selObjs()[0]; return o && o.type === 'image' && !o.ras ? o : null; };
   const run = async (todas) => {
     const ref = cur(); if (!ref) return toast('Elige primero la foto que tiene el tono que quieres');
     const L = todas ? allImages().filter(x => !x.ras && !x.pmask && x !== ref) : selObjs().filter(x => x !== ref && x.type === 'image' && !x.ras);
     if (!L.length) return toast(todas ? 'No hay otras fotos' : 'Elige varias fotos: la primera es la del tono (⌘ + clic en la tira)');
     toast('Igualando el tono de ' + L.length + ' foto(s)…');
-    const n = await tonoIgualar(ref, L, 1, todas);
+    const n = await tonoIgualar(ref, L, tonoF() / 100, todas);
     S.lastLabel = 'Mismo tono que esta foto'; commit(); render(); try { buildPanel(); } catch (e) { }
     toast('Listo: ' + n + ' foto(s) con el tono de «' + (ref.name || 'la foto elegida') + '». ⌘Z para deshacer');
   };
   Object.assign(ACT, { 'tono-all': () => run(true), 'tono-sel': () => run(false) });
   const _v = V13sync;
-  V13sync = () => _v() + sec('Mismo tono que esta foto', `<div class="row"><button class="btn" data-a="tono-all" title="Las demás fotos toman el color, la luz y el contraste de la foto elegida">A todas las fotos</button><button class="btn" data-a="tono-sel" title="Solo a las fotos elegidas; la primera es la del tono">A las seleccionadas</button></div><p class="hint">Elige la foto que te gusta: las demás quedan con sus mismas tonalidades (no copia los deslizadores; ajusta luz, contraste, color y saturación de cada foto con cuidado de no quemarla).</p>`);
+  V13sync = () => _v() + sec('Mismo tono que esta foto', `<div class="row"><button class="btn" data-a="tono-all" title="Las demás fotos toman el color, la luz y el contraste de la foto elegida">A todas las fotos</button><button class="btn" data-a="tono-sel" title="Solo a las fotos elegidas; la primera es la del tono">A las seleccionadas</button></div><label class="sl"><span>Fuerza</span><input type="range" id="tono-f" min="25" max="150" step="5" value="${tonoF()}"><output>${tonoF()} %</output></label><p class="hint">Elige la foto que te gusta: las demás quedan con sus mismas tonalidades (no copia los deslizadores; iguala el color y brillo de los blancos, la viveza de la comida y la luz; sube «Fuerza» si quieres que se parezcan más).</p>`);
   /* botón también en la barra de la tira de fotos */
   const _f = filmstrip;
   filmstrip = function () { const r = _f.apply(this, arguments); const bar = $('#film-bar'); if (bar && !bar.hidden && !bar.querySelector('[data-a="tono-all"]')) { const b = document.createElement('button'); b.className = 'btn'; b.dataset.a = 'tono-all'; b.title = 'Todas las fotos toman el color, la luz y el contraste de la foto elegida'; b.textContent = 'Mismo tono en todas'; const hint = bar.querySelector('span:last-child'); bar.insertBefore(b, hint); } return r; };
   window.__tono = { stats: tonoStats, adj: tonoAdj, igualar: tonoIgualar, pixels: tonoPixels, sim: tonoSim };
+}
+/* ============================================================
+   v249 · Develop → Editar → «Arreglo rápido»: dos botones que arreglan sin deformar.
+   - «Colores normales»: quita lo que exagera el color (Saturación/Intensidad subidas, saturación HSL subida, curvas R/G/B
+     que tiñen), neutraliza el tinte de los blancos (platos, crema) con Temperatura/Tinte y, si la comida sigue chillona,
+     baja la Saturación hasta un nivel natural. No toca luz, recorte ni retoques.
+   - «Quitar lo oscuro»: sube Sombras (y si hace falta un poco de Exposición) hasta que la foto tenga una luz normal;
+     el negro puro sigue negro (no se lava) y los blancos no se queman (se comprueba con una simulación exacta).
+   Cada uno: a la foto elegida (o a las elegidas en la tira con ⌘ + clic) o a todas; ⌘Z lo deshace.
+   ============================================================ */
+const FIX_SAT_NAT = .5; /* viveza media natural de la comida (0–1) */
+function fixLut(a) { /* misma cuenta que adjFilter: tono (temp/tinte, exposición, luces/sombras, contraste) → curva por canal → maestra */
+  a = a || {}; const ex = Math.pow(2, a.exp || 0), c = (a.con || 0) / 100, hi = (a.hi || 0) / 100, sh = (a.sh || 0) / 100, wh = (a.wh || 0) / 100, bl = (a.bl || 0) / 100, tp = (a.temp || 0) / 100, tn = (a.tint || 0) / 100;
+  const mult = [1 + .3 * tp + .1 * tn, 1 - .25 * tn, 1 - .3 * tp + .1 * tn];
+  const tone = (x, m) => { let v = Math.min(1.5, x * m * ex); const q = Math.max(0, Math.min(1, v)); v += sh * .45 * (1 - q) * (1 - q) * q * 2 + hi * .45 * q * q * (1 - q) * 2 + wh * .25 * q * q * q + bl * .25 * Math.pow(1 - q, 3); v = (v - .5) * (1 + c) + .5; return Math.max(0, Math.min(1, v)); };
+  const cv = a.curves || {}, cM = (curveIdent(cv.m) || a.r_cm) ? null : curveFn(cv.m), cC = ['r', 'g', 'b'].map(k => curveIdent(cv[k]) ? null : curveFn(cv[k]));
+  return [0, 1, 2].map(ci => { const t = new Float32Array(256); for (let i = 0; i < 256; i++) { let v = tone(i / 255, mult[ci]); if (cC[ci]) v = cC[ci](v); if (cM) v = cM(v); t[i] = Math.max(0, Math.min(1, v)); } return t; });
+}
+function fixSim(d, a) {
+  const L = fixLut(a), s = Math.max(0, 1 + (((a && a.sat) || 0) + ((a && a.vib) || 0) * .6) / 100) * (a && a.bw ? 0 : 1), o = new Uint8ClampedArray(d.length);
+  for (let i = 0; i < d.length; i += 4) { const R = L[0][d[i]], G = L[1][d[i + 1]], B = L[2][d[i + 2]]; let r = R, g = G, b = B;
+    if (s !== 1) { r = (.213 + .787 * s) * R + (.715 - .715 * s) * G + (.072 - .072 * s) * B; g = (.213 - .213 * s) * R + (.715 + .285 * s) * G + (.072 - .072 * s) * B; b = (.213 - .213 * s) * R + (.715 - .715 * s) * G + (.072 + .928 * s) * B; }
+    o[i] = r * 255 + .5; o[i + 1] = g * 255 + .5; o[i + 2] = b * 255 + .5; o[i + 3] = d[i + 3]; }
+  return o;
+}
+async function fixBase(o) { /* la foto con lo horneado (manchas, HSL) pero sin los deslizadores */
+  let src = o.adj ? hslHref(o) : o.href; for (let t = 0; t < 60 && o.adj && hslPending.size; t++) { await tonoWait(100); src = hslHref(o); }
+  const c = await tonoSmall(src); return c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data;
+}
+function fixLum(d) { const Ls = []; let clip = 0; for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 8) continue; const L = (.2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]) / 255; Ls.push(L); if (Math.max(d[i], d[i + 1], d[i + 2]) >= 252) clip++; }
+  Ls.sort((a, b) => a - b); const n = Ls.length || 1, q = k => Ls[Math.min(n - 1, Math.floor(k * n))] || 0; return { p25: q(.25), med: q(.5), p98: q(.98), blk: q(.01), clip: clip / n }; }
+async function fixColores(o) {
+  const a = Object.assign({}, o.adj || {});
+  ['sat', 'vib'].forEach(k => { if ((a[k] || 0) > 0) delete a[k]; });
+  if (a.curves) { const cv = Object.assign({}, a.curves); ['r', 'g', 'b'].forEach(k => delete cv[k]); a.curves = cv; }
+  if (Array.isArray(a.hsl) && a.hsl.some(t => t && t[1] > 0)) a.hsl = a.hsl.map(t => t ? [t[0], Math.min(0, t[1] || 0), t[2]] : t);
+  const prev = o.adj; o.adj = a; let d; try { d = await fixBase(o); } finally { o.adj = prev; }
+  const mk = tonoMask(d), meas = x => tonoStats(fixSim(d, x), mk), cast = St => St && St.W ? Math.abs(St.W[0] - St.W[1]) + Math.abs(St.W[2] - St.W[1]) + .5 * Math.abs(St.W[0] - St.W[2]) : 0;
+  /* blancos neutros: se busca Temperatura/Tinte (pasos que se achican) */
+  if (mk.w.length >= Math.max(15, mk.n * .004)) {
+    let best = cast(meas(a)); for (const st of [16, 8, 4, 2, 1]) { let mejoro = true; while (mejoro) { mejoro = false;
+      for (const [k, dv] of [['temp', st], ['temp', -st], ['tint', st], ['tint', -st]]) { const b = Object.assign({}, a); b[k] = Math.max(-60, Math.min(60, (b[k] || 0) + dv)); const v = cast(meas(b)); if (v < best - 1e-4) { best = v; a[k] = b[k]; mejoro = true; } } } }
+    ['temp', 'tint'].forEach(k => { if (!a[k]) delete a[k]; });
+  }
+  /* comida chillona → saturación natural */
+  let S1 = meas(a); if (S1 && S1.sat > FIX_SAT_NAT && mk.c.length) { let lo = -60, hi = a.sat || 0; for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2, s2 = meas(Object.assign({}, a, { sat: mid })).sat; if (s2 > FIX_SAT_NAT) hi = mid; else lo = mid; } a.sat = Math.round(hi); if (!a.sat) delete a.sat; }
+  o.adj = a; return true;
+}
+async function fixOscuro(o) {
+  const a = Object.assign({}, o.adj || {}), d = await fixBase(o), L0 = fixLum(fixSim(d, a));
+  const meta = { med: .42, p25: .22 }, ok = x => { const L = fixLum(fixSim(d, x)); return { L, sirve: L.clip <= L0.clip + .006 && L.p98 <= Math.max(L0.p98, .965) + .005 }; };
+  if (L0.med >= meta.med && L0.p25 >= meta.p25) return false;
+  /* 1) sombras (no toca el negro puro ni los blancos) */
+  for (let sh = (a.sh || 0) + 5; sh <= 100; sh += 5) { const b = Object.assign({}, a, { sh }), r = ok(b); if (!r.sirve) break; a.sh = sh; if (r.L.med >= meta.med && r.L.p25 >= meta.p25) break; }
+  /* 2) si sigue oscura, un poco de exposición (máx. +0,7) mientras no queme */
+  let L = fixLum(fixSim(d, a)); const e0 = a.exp || 0;
+  for (let e = e0 + .05; e <= e0 + .7 + 1e-6 && (L.med < meta.med || L.p25 < meta.p25); e += .05) { const b = Object.assign({}, a, { exp: +e.toFixed(2) }), r = ok(b); if (!r.sirve) break; a.exp = b.exp; L = r.L; }
+  /* 3) lo que quede quemable se recupera con Altas luces */
+  if (a.exp > e0 && L.p98 > .96) a.hi = Math.max(-60, (a.hi || 0) - 25);
+  const cambio = (a.sh || 0) !== ((o.adj || {}).sh || 0) || (a.exp || 0) !== e0; if (cambio) o.adj = a; return cambio;
+}
+{
+  const fotos = todas => todas ? allImages().filter(x => !x.ras && !x.pmask && x.href) : selObjs().filter(x => x.type === 'image' && !x.ras);
+  const esFoto = async o => { if (/\.svg|^data:image\/svg/i.test((o.name || '') + ' ' + o.href.slice(0, 20))) return false; const d = await tonoPixels(o, false); let tr = 0; for (let i = 3; i < d.length; i += 4) if (d[i] < 250) tr++; return tr <= d.length / 4 * .03; };
+  const run = async (fn, todas, nombre) => {
+    const L = fotos(todas); if (!L.length) return toast(todas ? 'No hay fotos' : 'Elige primero una foto');
+    toast(nombre + ': ' + L.length + ' foto(s)…'); let n = 0, i = 0;
+    for (const o of L) { i++; try { if (todas && !(await esFoto(o))) continue; if (await fn(o)) n++; } catch (e) { console.warn(nombre, o.id, e); } if (L.length > 8 && i % 8 === 0) toast(nombre + '… ' + i + ' de ' + L.length); }
+    S.lastLabel = nombre; commit(); render(); try { buildPanel(); } catch (e) { }
+    toast(n ? 'Listo: ' + nombre.toLowerCase() + ' en ' + n + ' foto(s). ⌘Z para deshacer' : 'No hacía falta: ya estaban bien');
+  };
+  Object.assign(ACT, {
+    'fix-col': () => run(fixColores, false, 'Colores normales'), 'fix-col-all': () => run(fixColores, true, 'Colores normales'),
+    'fix-dark': () => run(fixOscuro, false, 'Quitar lo oscuro'), 'fix-dark-all': () => run(fixOscuro, true, 'Quitar lo oscuro')
+  });
+  window.fixRapidoHtml = () => sec('Arreglo rápido', `<div class="row"><button class="btn" data-a="fix-col" title="Quita la saturación de más y los tintes: la foto vuelve a colores normales">Colores normales</button><button class="btn" data-a="fix-col-all" title="Colores normales en todas las fotos">a todas</button></div><div class="row"><button class="btn" data-a="fix-dark" title="Aclara las sombras sin lavar los negros ni quemar los blancos">Quitar lo oscuro</button><button class="btn" data-a="fix-dark-all" title="Quitar lo oscuro en todas las fotos">a todas</button></div><p class="hint">Sin deformar la foto: solo mueve Saturación, Temperatura/Tinte, Sombras y Exposición. ⌘Z lo deshace.</p>`);
+  window.__fix = { colores: fixColores, oscuro: fixOscuro, sim: fixSim, lum: fixLum, base: fixBase };
 }
 /* ============ Registro de recursos y vínculos entre documentos (Fase 1) ============
    Cada documento tiene un uid persistente (ver pestanas-de-documentos.js). El REGISTRO guarda, por uid, la última versión publicada del documento
@@ -25574,6 +25681,20 @@ window.__regresion = async function () {
         undo(); const b1 = findDeep(S.objs, a1.id), deshace = !!b1 && !b1.adj;
         S.objs = S.objs.filter(o => ![ref.id, a1.id, a2.id].includes(o.id)); S.sel = []; commit(); render();
         chk('Mismo tono que esta foto: las demás se acercan al tono de la referencia con curvas lisas, conservan los retoques y ⌘Z lo deshace', cerca && conserva && hist && deshace, JSON.stringify({ R: R.map(Math.round), A1: A1.map(Math.round), A2: A2.map(Math.round), conserva, hist, deshace })); }
+      { /* v249: «Arreglo rápido»: Colores normales y Quitar lo oscuro, sin deformar; ⌘Z lo deshace */
+        const pic = (f) => { const c = mkCanvas(64, 48), x = c.getContext('2d'); for (let y = 0; y < 48; y++) for (let k = 0; k < 64; k += 8) { x.fillStyle = f(y, k); x.fillRect(k, y, 8, 1); } return c.toDataURL('image/png'); };
+        const mkI = (href, nm) => mk('image', { href, name: nm, cx: 200, cy: 200, w: 64, h: 48, rot: 0 });
+        const chill = mkI(pic((y, k) => k < 24 ? `rgb(${200 + y},${190 + y},${150 + y})` : `rgb(${120 + y * 2},${30 + y},${20})`), 'chill'), osc = mkI(pic((y, k) => k < 8 ? 'rgb(0,0,0)' : k < 16 ? 'rgb(235,235,235)' : `rgb(${20 + y},${16 + y},${12 + y})`), 'osc');
+        chill.adj = { sat: 60, vib: 30, curves: { r: [[0, 0], [.5, .62], [1, 1]] }, spots: [{ x: .5, y: .5, r: .05 }] };
+        S.objs.push(chill, osc); S.sel = [chill.id]; commit();
+        await ACT['fix-col'](); await wait(30);
+        const ca = chill.adj || {}, colOk = !(ca.sat > 0) && !ca.vib && !(ca.curves && ca.curves.r) && !!ca.spots, hist1 = /Colores normales/.test(H.l[H.i]);
+        const dO = await __fix.base(osc), L0 = __fix.lum(__fix.sim(dO, osc.adj || {}));
+        S.sel = [osc.id]; await ACT['fix-dark'](); await wait(30);
+        const L1 = __fix.lum(__fix.sim(dO, osc.adj || {})), oscOk = (osc.adj && osc.adj.sh > 0) && L1.med > L0.med + .05 && L1.blk < .02 && L1.clip <= L0.clip + .01;
+        undo(); const deshace = !findDeep(S.objs, osc.id).adj;
+        S.objs = S.objs.filter(o => o.id !== chill.id && o.id !== osc.id); S.sel = []; commit(); render();
+        chk('Arreglo rápido: «Colores normales» quita saturación y tintes (conserva retoques) y «Quitar lo oscuro» aclara sin lavar el negro ni quemar; ⌘Z lo deshace', colOk && hist1 && oscOk && deshace, JSON.stringify({ ca, colOk, hist1, L0, L1, oscAdj: osc.adj, deshace })); }
       chk('Páginas enfrentadas: un documento normal sigue con las páginas sueltas', fcMode() === 0 && sides() === '-----' && xs() === '0,1120,2240,3360,4480', sides() + ' ' + xs());
       chk('Páginas enfrentadas: al activarlas la primera va sola a la derecha y las demás de dos en dos', fcSet(1, true) === true && fcMode() === 1 && sides() === 'RLRLR', sides());
       chk('Páginas enfrentadas: cada pliego va pegado por el lomo y los pliegos separados', xs() === '0,1120,2120,3240,4240', xs());
