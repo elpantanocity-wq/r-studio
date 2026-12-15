@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v255</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v256</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -1213,7 +1213,9 @@ function rcKeepImgs(oldN, newN) {
     const k = newN.indexOf(e); if (k >= 0) newN[k] = o; if (e.parentNode) e.parentNode.replaceChild(o, e); });
 }
 function rcPatch(defs, pg, parts, objs, sh, lb) {
+  let keepOld = null; /* v256: al reconstruir todo (tras cada cambio guardado) las fotos ya pintadas se reutilizan: sin flash blanco y más rápido */
   if (!RC.on || !RC.c || RC.c.parentNode !== world) {
+    if (RC.objs && RC.objs.size && RC.c && RC.c.parentNode === world) keepOld = RC.objs;
     world.innerHTML = '<defs></defs><g id="rc-sh"></g><g id="rc-pages"></g><g id="rc-lb"></g><g id="content"></g>'; [RC.d, RC.s, RC.p, RC.l, RC.c] = world.children; RC.defs = new Map(); RC.objs = new Map(); RC.pg = null; RC.sh = null; RC.lb = null; RC.on = true;
   }
   if ((sh || '') !== RC.sh) { RC.s.innerHTML = sh || ''; RC.sh = sh || ''; } if ((lb || '') !== RC.lb) { RC.l.innerHTML = lb || ''; RC.lb = lb || ''; }
@@ -1222,7 +1224,7 @@ function rcPatch(defs, pg, parts, objs, sh, lb) {
   RC.defs = dm; rcSync(RC.d, dn);
   if (pg !== RC.pg) { RC.p.innerHTML = pg; RC.pg = pg; }
   const om = new Map(), on = [];
-  parts.forEach((s, i) => { if (!s) return; const id = objs[i].id, c = RC.objs.get(id), n = c && c.s === s ? c.n : rcNodes(s); if (c && c.s !== s) rcKeepImgs(c.n, n); om.set(id, { s, n }); on.push(...n); });
+  parts.forEach((s, i) => { if (!s) return; const id = objs[i].id, c = RC.objs.get(id), n = c && c.s === s ? c.n : rcNodes(s); if (s.indexOf('<image') >= 0) { if (c && c.s !== s) rcKeepImgs(c.n, n); else if (!c && keepOld && keepOld.get(id)) rcKeepImgs(keepOld.get(id).n, n); } om.set(id, { s, n }); on.push(...n); });
   RC.objs = om; rcSync(RC.c, on);
 }
 /* tras cada cambio guardado se reconstruye todo una vez: así cualquier retoque directo del DOM (pinceles en vivo) nunca queda pegado */
@@ -25843,6 +25845,11 @@ window.__regresion = async function () {
         undo(); const b1 = findDeep(S.objs, a1.id), deshace = !!b1 && !b1.adj;
         S.objs = S.objs.filter(o => ![ref.id, a1.id, a2.id].includes(o.id)); S.sel = []; commit(); render();
         chk('Mismo tono que esta foto: las demás se acercan al tono de la referencia con curvas lisas, conservan los retoques y ⌘Z lo deshace', cerca && conserva && hist && deshace, JSON.stringify({ R: R.map(Math.round), A1: A1.map(Math.round), A2: A2.map(Math.round), conserva, hist, deshace })); }
+      { /* v256: después de guardar un cambio (se reconstruye todo el lienzo) las fotos ya pintadas se reutilizan: no parpadean en blanco en Layout/Vector */
+        const c = mkCanvas(20, 20), x = c.getContext('2d'); x.fillStyle = '#c84'; x.fillRect(0, 0, 20, 20); const o = mk('image', { href: c.toDataURL('image/png'), cx: 40, cy: 40, w: 20, h: 20, rot: 0 }); S.objs.push(o); render(); await wait(60);
+        const el = () => document.querySelector(`#content [data-id="${o.id}"] image, #content image[data-id="${o.id}"]`) || [...document.querySelectorAll('#content image')].find(e => e.getAttribute('href') === o.href);
+        const a = el(); commit(); render(); await wait(120); const b = el(); o.cx = 60; commit(); render(); await wait(120); const d = el(); S.objs = S.objs.filter(q => q.id !== o.id); render();
+        chk('Las fotos no parpadean al guardar un cambio: se reutiliza la foto ya pintada (y se mueve bien)', !!a && a === b && b === d && (d.getAttribute('x') === '50' || /translate|matrix/.test(d.getAttribute('transform') || '')), JSON.stringify({ a: !!a, mismo: a === b, x: d && d.getAttribute('x'), tr: d && d.getAttribute('transform') })); }
       { /* v255: Seleccionar objeto preciso: un plato redondo dentro del recuadro sale entero, con borde pegado y sin tomar la mesa */
         const c = mkCanvas(400, 300), x = c.getContext('2d'); x.fillStyle = 'rgb(90,60,40)'; x.fillRect(0, 0, 400, 300); for (let i = 0; i < 400; i += 7) { x.fillStyle = `rgb(${80 + (i % 30)},${55 + (i % 20)},${35 + (i % 15)})`; x.fillRect(i, 0, 3, 300); }
         x.fillStyle = 'rgb(235,235,230)'; x.beginPath(); x.arc(200, 150, 90, 0, 7); x.fill(); x.fillStyle = 'rgb(200,120,40)'; x.beginPath(); x.arc(195, 145, 45, 0, 7); x.fill();
