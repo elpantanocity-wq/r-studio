@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v249</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v250</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -1868,7 +1868,7 @@ function adjPanelHtml(o) {
     `<div class="row"><label class="lbl"><input type="checkbox" data-adj="bw" ${a.bw ? 'checked' : ''}> Blanco y negro</label></div><div class="row">${btn('adj-auto', 'Auto')}${btn('adj-reset', 'Reiniciar')}${btn('adj-copy', 'Copiar ajustes')}${btn('adj-paste', 'Pegar ajustes')}</div>` + adjExtraPanel(o) + `<p class="hint">No destructivo: los ajustes viajan con la imagen y salen en SVG y PNG. Doble clic en un deslizador lo pone a 0.</p>`);
 }
 function setAdj(o, k, v) { o.adj = Object.assign({}, ADJ0, o.adj || {}); o.adj[k] = v; if (!adjActive(o.adj)) delete o.adj; }
-function setHsl(o, band, k, v) { o.adj = Object.assign({}, ADJ0, o.adj || {}); const T = (o.adj.hsl || Array.from({ length: 8 }, () => [0, 0, 0])).map(t => t.slice()); T[band][k] = v; o.adj.hsl = T; if (!adjActive(o.adj)) delete o.adj; }
+function setHsl(o, band, k, v) { o.adj = Object.assign({}, ADJ0, o.adj || {}); const T = (o.adj.hsl || Array.from({ length: 8 }, () => [0, 0, 0])).map(t => t.slice()); if (band === 8) T.forEach(t => t[k] = v); else T[band][k] = v; o.adj.hsl = T; /* v250: 8 = «Todos» los colores a la vez */ if (!adjActive(o.adj)) delete o.adj; }
 
 /* ---------- develop 2: tone curves, HSL, crop ---------- */
 const CURVE0 = () => ({ m: [[0, 0], [1, 1]], r: [[0, 0], [1, 1]], g: [[0, 0], [1, 1]], b: [[0, 0], [1, 1]] });
@@ -5897,9 +5897,9 @@ function mqPanel(body) {
       mqSlider('Suavizado', m.fe || 0, 0, 100, 1, 'fe') + mqSlider('Borde', m.ed || 0, 0, 100, 1, 'ed') + mqSlider('Desplazar borde', m.sb || 0, -100, 100, 1, 'sb') + mqSlider('Cantidad', m.amt == null ? 100 : m.amt, 0, 100, 1, 'amt'));
     h += sec('Preajuste', `<div class="row"><select data-mqv="pre" aria-label="Preajuste de máscara"><option value="">Personalizado</option>${Object.keys(MQ_PRE).map(n => `<option>${n}</option>`).join('')}</select><button class="btn" data-mq="adjreset">Reiniciar</button></div>`);
     h += MQ_G.map(([t, ks]) => sec(t, ks.map(k => { const r = ADJ_SL.find(x => x[1] === k); return mqSlider(r[0], (m.adj && m.adj[k]) || 0, r[2], r[3], r[4], 'adj:' + k); }).join(''))).join('');
-    { const b = M.hb || 0, H = (m.adj && m.adj.hsl) || [], t = H[b] || [0, 0, 0], used = i => (H[i] || []).some(v => v);
+    { const b = M.hb || 0, H = (m.adj && m.adj.hsl) || [], t = b === 8 ? [0, 1, 2].map(k => cmxAll(H, k)) : (H[b] || [0, 0, 0]), used = i => (H[i] || []).some(v => v);
       const sl = (lab, k) => `<label class="sl lr cmx-sl"><span>${lab}</span><output>${t[k] || 0}</output><input type="range" data-mqv="hsl:${b}:${k}" min="-100" max="100" step="1" value="${t[k] || 0}" style="--trk:${cmxTrack(b, k)}" aria-label="${lab}"></label>`;
-      h += sec('Mezclador de color', `<div class="cmx"><p class="hint" style="margin:0 0 4px">Cambia un color solo dentro de esta máscara. Elige el color:</p><div class="cmx-dots">${HSL_N.map((n, i) => `<button type="button" class="cmx-dot ${b === i ? 'on' : ''}" data-mq="hb:${i}" title="${n}${used(i) ? ' · cambiado' : ''}" aria-label="${n}" style="--c:${HSL_C[i]}${used(i) ? ';outline:2px solid #2ec27e;outline-offset:1px' : ''}"></button>`).join('')}</div>${sl('Tono', 0)}${sl('Saturación', 1)}${sl('Luminancia', 2)}</div>`); }
+      h += sec('Mezclador de color', `<div class="cmx"><p class="hint" style="margin:0 0 4px">Cambia un color solo dentro de esta máscara. Elige el color:</p><div class="cmx-dots">${HSL_N.map((n, i) => `<button type="button" class="cmx-dot ${b === i ? 'on' : ''}" data-mq="hb:${i}" title="${n}${used(i) ? ' · cambiado' : ''}" aria-label="${n}" style="--c:${HSL_C[i]}${used(i) ? ';outline:2px solid #2ec27e;outline-offset:1px' : ''}"></button>`).join('')}<button type="button" class="cmx-dot cmx-all ${b === 8 ? 'on' : ''}" data-mq="hb:8" title="Todos los colores a la vez (Saturación en −100 = blanco y negro)" aria-label="Todos"></button></div>${sl('Tono', 0)}${sl('Saturación', 1)}${sl('Luminancia', 2)}</div>`); }
   }
   body.innerHTML = h;
 }
@@ -5931,7 +5931,7 @@ function mqCmd(cmd, arg) {
   if (cmd === 'ci') { const c = m.comps[+arg]; if (c) { c.inv = c.inv ? 0 : 1; mqDone(); } return; }
   if (cmd === 'dc') { if (m.comps.length <= 1) { o.masks = o.masks.filter(k => k.id !== m.id); if (!o.masks.length) delete o.masks; M.sel = null; } else { m.comps.splice(+arg, 1); M.ci = 0; } mqDone(); return; }
   if (cmd === 'adjreset') { m.adj = {}; mqDone(); return; }
-  if (cmd === 'hb') { M.hb = Math.max(0, Math.min(7, +arg || 0)); buildPanel(); return; }
+  if (cmd === 'hb') { M.hb = Math.max(0, Math.min(8, +arg || 0)); buildPanel(); return; } /* v250: 8 = Todos */
   if (cmd === 'arm') { const c = m.comps[M.ci]; M.arm = { t: arg, op: c ? c.op : 'a', newMask: false, mid: m.id, cid: c && c.id }; if (S.tool !== 'mq') setTool('mq'); buildPanel(); return; }
   if (cmd === 'pick') { const c = m.comps[M.ci]; if (!c) return; M.arm = { t: 'pick', add: arg === 'add', mid: m.id, cid: c.id }; if (S.tool !== 'mq') setTool('mq'); buildPanel(); toast(MQ_HELP.pick); return; }
 }
@@ -5950,7 +5950,7 @@ function mqCmd(cmd, arg) {
     else if (!m) return;
     else if (key === 'pre') { if (!el.value) return; m.adj = Object.assign({}, MQ_PRE[el.value]); if (fin) { mqDone(); } return; }
     else if (key.startsWith('adj:')) { const k = key.slice(4); m.adj = m.adj || {}; if (val) m.adj[k] = val; else delete m.adj[k]; }
-    else if (key.startsWith('hsl:')) { const [, bi, ki] = key.split(':').map(Number); m.adj = m.adj || {}; const H = Array.isArray(m.adj.hsl) ? m.adj.hsl : (m.adj.hsl = []); for (let i = 0; i < 8; i++) H[i] = H[i] || [0, 0, 0]; H[bi][ki] = mqClamp(+val || 0, -100, 100); if (!mqHslOn(m)) delete m.adj.hsl; }
+    else if (key.startsWith('hsl:')) { const [, bi, ki] = key.split(':').map(Number); m.adj = m.adj || {}; const H = Array.isArray(m.adj.hsl) ? m.adj.hsl : (m.adj.hsl = []); for (let i = 0; i < 8; i++) H[i] = H[i] || [0, 0, 0]; if (bi === 8) H.forEach(t => t[ki] = mqClamp(+val || 0, -100, 100)); else H[bi][ki] = mqClamp(+val || 0, -100, 100); if (!mqHslOn(m)) delete m.adj.hsl; }
     else if (key.startsWith('c:')) { const c = m.comps[M.ci]; if (c) c[key.slice(2)] = val; }
     else m[key] = val;
     const out = el.closest('label') && el.closest('label').querySelector('output'); if (out) out.textContent = val;
@@ -6428,6 +6428,9 @@ Clic sobre algo que debería ser gris o blanco: corrige la temperatura y el tint
 Color ⇒ Color
 Color (HSL) ⇒ Color (HSL)
 Mezclador de color ⇒ Color Mixer
+Todos los colores a la vez ⇒ All colours at once
+Todos los colores a la vez (Saturación en −100 = blanco y negro) ⇒ All colours at once (Saturation at −100 = black and white)
+Todos ⇒ All
 IA en tu Mac ⇒ AI on your Mac
 Instalar IA en este Mac ⇒ Install AI on this Mac
 Descargar e instalar ⇒ Download and install
@@ -13028,7 +13031,10 @@ async function wbAuto(o) {
 const CMX_MODES = [['color', 'Color'], ['h', 'Tono'], ['s', 'Saturación'], ['l', 'Luminancia']];
 const CMX_K = { h: 0, s: 1, l: 2 }, CMX_L = ['Tono', 'Saturación', 'Luminancia'];
 S.cmx = S.cmx || 'color'; S.cmxTat = false;
+const CMX_RAINBOW = 'hsl(0,80%,50%),hsl(60,80%,50%),hsl(120,80%,45%),hsl(180,80%,45%),hsl(240,80%,55%),hsl(300,80%,50%),hsl(360,80%,50%)';
+const cmxAll = (T, k) => { const v = Array.from({ length: 8 }, (_, i) => (T[i] || [])[k] || 0); return v.every(x => x === v[0]) ? v[0] : Math.round(v.reduce((a, x) => a + x, 0) / 8); }; /* v250: valor que muestra «Todos» */
 const cmxTrack = (i, k) => {
+  if (i === 8) return k === 0 ? `linear-gradient(90deg,${CMX_RAINBOW})` : k === 1 ? `linear-gradient(90deg,hsl(0,0%,45%),hsl(30,85%,50%),hsl(120,70%,45%),hsl(220,80%,55%))` : 'linear-gradient(90deg,#111,#777,#eee)';
   const h = HSL_H[i];
   if (k === 0) return `linear-gradient(90deg,hsl(${h - 30},75%,50%),hsl(${h},75%,50%),hsl(${h + 30},75%,50%))`;
   if (k === 1) return `linear-gradient(90deg,hsl(${h},0%,45%),hsl(${h},85%,48%))`;
@@ -13040,8 +13046,8 @@ hslPanelHtml = function (o) {
   const tat = `<button type="button" class="cmx-tat ${S.cmxTat ? 'on' : ''}" data-cmx-tat title="Herramienta de ajuste: arrastra sobre la foto hacia arriba o abajo para cambiar el color que hay bajo el puntero (Esc para terminar)" aria-label="Herramienta de ajuste"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="6.5"/><path d="M10 1.5v4M10 14.5v4M1.5 10h4M14.5 10h4"/></svg></button>`;
   let h = `<div class="cmx-top"><span class="cmx-adj">Ajustar por</span><select data-cmx-mode aria-label="Ajustar por">${CMX_MODES.map(([k, n]) => `<option value="${k}" ${k === m ? 'selected' : ''}>${n}</option>`).join('')}</select>${tat}</div>`;
   if (m === 'color') {
-    h += `<div class="cmx-dots">${HSL_N.map((n, i) => `<button type="button" class="cmx-dot ${b === i ? 'on' : ''}" data-a="hsl-b" data-i="${i}" title="${n}" aria-label="${n}" style="--c:${HSL_C[i]}"></button>`).join('')}</div>`;
-    const t = T[b] || [0, 0, 0]; h += CMX_L.map((l, k) => cmxSlider(l, b, k, t[k] || 0)).join('');
+    h += `<div class="cmx-dots">${HSL_N.map((n, i) => `<button type="button" class="cmx-dot ${b === i ? 'on' : ''}" data-a="hsl-b" data-i="${i}" title="${n}" aria-label="${n}" style="--c:${HSL_C[i]}"></button>`).join('')}<button type="button" class="cmx-dot cmx-all ${b === 8 ? 'on' : ''}" data-a="hsl-b" data-i="8" title="Todos los colores a la vez (Saturación en −100 = blanco y negro)" aria-label="Todos"></button></div>`;
+    const t = b === 8 ? [0, 1, 2].map(k => cmxAll(T, k)) : (T[b] || [0, 0, 0]); h += (b === 8 ? `<p class="hint" style="margin:0 0 4px">Todos los colores a la vez</p>` : '') + CMX_L.map((l, k) => cmxSlider(l, b, k, t[k] || 0)).join('');
   } else { const k = CMX_K[m]; h += HSL_N.map((n, i) => cmxSlider(n, i, k, (T[i] || [])[k] || 0)).join(''); }
   if (S.cmxTat) h += `<p class="hint" style="color:var(--acc,#6ea8ff)">Arrastra sobre la foto hacia arriba o abajo · Esc para terminar</p>`;
   return sec('Mezclador de color', `<div class="cmx">${h}</div>`);
@@ -13050,8 +13056,8 @@ hslPanelHtml = function (o) {
   const st = document.createElement('style');
   st.textContent = `.cmx-top{display:flex;align-items:center;gap:8px;margin:2px 0 8px}.cmx-adj{font-size:12px;color:var(--ink-2)}.cmx-top select{flex:1;min-width:0}
 .cmx-tat{margin-left:auto;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:none;border:1px solid transparent;color:var(--ink-2);cursor:pointer;padding:0}.cmx-tat:hover{color:var(--ink)}.cmx-tat.on{color:var(--ink);border-color:var(--accent,#6ea8ff);background:rgba(110,168,255,.15)}
-.cmx-dots{display:flex;justify-content:space-between;gap:4px;margin:0 0 6px}.cmx-dot{width:22px;height:22px;border-radius:50%;border:2.5px solid var(--c);background:none;padding:0;cursor:pointer;position:relative;flex:0 0 auto}
-.cmx-dot.on{background:var(--c)}.cmx-dot.on::after{content:'';position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:#fff}
+.cmx-dots{display:flex;justify-content:space-between;gap:2px;margin:0 0 6px}.cmx-dot{width:22px;height:22px;border-radius:50%;border:2.5px solid var(--c);background:none;padding:0;cursor:pointer;position:relative;flex:0 0 auto}
+.cmx-dot.on{background:var(--c)}.cmx-dot.cmx-all{border:none;background:conic-gradient(hsl(0,80%,55%),hsl(60,80%,55%),hsl(120,70%,50%),hsl(180,70%,50%),hsl(240,80%,60%),hsl(300,80%,55%),hsl(360,80%,55%));-webkit-mask:radial-gradient(circle,transparent 7px,#000 7.5px)}.cmx-dot.cmx-all.on{-webkit-mask:none;box-shadow:0 0 0 2px #fff}.cmx-dot.on::after{content:'';position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:#fff}
 .cmx-sl input[type=range]{-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;background:var(--trk);margin:9px 0 7px;accent-color:auto}
 .cmx-sl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:18px;height:18px;border-radius:50%;background:#2b2b2b;border:2.5px solid #d6d6d6;box-shadow:0 0 0 1px rgba(0,0,0,.45);cursor:pointer}
 .cmx-sl input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#2b2b2b;border:2.5px solid #d6d6d6}
@@ -13091,7 +13097,7 @@ body.cmx-tat-on #stage{cursor:crosshair}`;
   /* rehacer el panel sin que salte el desplazamiento */
   function cmxRebuild() { const y = tb.scrollTop; buildPanel(); tb.scrollTop = y; }
   /* mientras se arrastra, los deslizadores siguen el valor sin rehacer el panel */
-  function syncCmx() { const o = selObjs()[0]; if (!o) return; const T = (o.adj && o.adj.hsl) || []; tb.querySelectorAll('input[data-hb]').forEach(el => { const v = (T[+el.dataset.hb] || [])[+el.dataset.hsl] || 0; el.value = v; const out = el.closest('label') && el.closest('label').querySelector('output'); if (out) out.textContent = v; }); }
+  function syncCmx() { const o = selObjs()[0]; if (!o) return; const T = (o.adj && o.adj.hsl) || []; tb.querySelectorAll('input[data-hb]').forEach(el => { const v = +el.dataset.hb === 8 ? cmxAll(T, +el.dataset.hsl) : (T[+el.dataset.hb] || [])[+el.dataset.hsl] || 0; el.value = v; const out = el.closest('label') && el.closest('label').querySelector('output'); if (out) out.textContent = v; }); }
 }
 /* ================= Revelado: quitar manchas (reparar / clonar), no destructivo ================= */
 ADJ0.spots = 0;
@@ -25319,7 +25325,7 @@ window.__regresion = async function () {
         const cv2 = document.createElement('canvas'); cv2.width = 40; cv2.height = 30; const g2 = cv2.getContext('2d'); g2.fillStyle = '#2f9e44'; g2.fillRect(0, 0, 40, 30);
         const pg = S.pages.find(p => !p.master) || S.pages[0], im = mk('image', { href: cv2.toDataURL(), cx: pg.x + 100, cy: pg.y + 100, w: 40, h: 30, rot: 0, name: 'cmx' }); im.adj = Object.assign({}, ADJ0, { hsl: Array.from({ length: 8 }, (_, k) => k === 5 ? [10, 20, 30] : [0, 0, 0]) });
         S.objs.push(im); S.sel = [im.id]; const m0 = S.cmx, b0 = S.hslBand; S.cmx = 'color'; S.hslBand = 3;
-        const box = document.createElement('div'); box.innerHTML = hslPanelHtml(im); const dots = box.querySelectorAll('.cmx-dot').length, tres = box.querySelectorAll('input[data-hb="3"]').length === 3, trk = /linear-gradient/.test((box.querySelector('input[data-hb]') || {}).getAttribute?.('style') || '');
+        const box = document.createElement('div'); box.innerHTML = hslPanelHtml(im); const dots = box.querySelectorAll('.cmx-dot:not(.cmx-all)').length + (box.querySelectorAll('.cmx-all').length === 1 ? 0 : 100), /* v250: 8 colores + «Todos» */ tres = box.querySelectorAll('input[data-hb="3"]').length === 3, trk = /linear-gradient/.test((box.querySelector('input[data-hb]') || {}).getAttribute?.('style') || '');
         S.cmx = 's'; box.innerHTML = hslPanelHtml(im); const ocho = box.querySelectorAll('input[data-hsl="1"][data-hb]').length === 8, conserva = +box.querySelector('input[data-hb="5"]').value === 20;
         setHsl(im, 3, 1, 40); const ok3 = im.adj.hsl[3][1] === 40 && im.adj.hsl[5][2] === 30;
         const bv = window.__cmx.bandsOf(120), bm = window.__cmx.bandsOf(150), verde = bv[0][0] === 3 && Math.abs(bv[0][1] - 1) < 1e-6, mezcla = bm[0][0] === 3 && bm[1][0] === 4 && Math.abs(bm[0][1] - .5) < 1e-6;
@@ -25681,6 +25687,11 @@ window.__regresion = async function () {
         undo(); const b1 = findDeep(S.objs, a1.id), deshace = !!b1 && !b1.adj;
         S.objs = S.objs.filter(o => ![ref.id, a1.id, a2.id].includes(o.id)); S.sel = []; commit(); render();
         chk('Mismo tono que esta foto: las demás se acercan al tono de la referencia con curvas lisas, conservan los retoques y ⌘Z lo deshace', cerca && conserva && hist && deshace, JSON.stringify({ R: R.map(Math.round), A1: A1.map(Math.round), A2: A2.map(Math.round), conserva, hist, deshace })); }
+      { /* v250: Mezclador de color «Todos»: mueve los 8 colores a la vez (en la foto y en una máscara) */
+        const o = mk('image', { href: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', cx: 50, cy: 50, w: 10, h: 10, rot: 0 });
+        setHsl(o, 8, 1, -100); const todos = !!(o.adj && o.adj.hsl && o.adj.hsl.length === 8 && o.adj.hsl.every(t => t[1] === -100 && t[0] === 0));
+        S.hslBand = 8; S.cmx = 'color'; const htm = hslPanelHtml(o), punto = /data-i="8"/.test(htm) && /data-hb="8"/.test(htm) && /value="-100"/.test(htm); S.hslBand = 0;
+        chk('Mezclador de color «Todos»: un deslizador mueve los 8 colores (Saturación −100 = blanco y negro)', todos && punto, JSON.stringify({ todos, punto, hsl: o.adj && o.adj.hsl })); }
       { /* v249: «Arreglo rápido»: Colores normales y Quitar lo oscuro, sin deformar; ⌘Z lo deshace */
         const pic = (f) => { const c = mkCanvas(64, 48), x = c.getContext('2d'); for (let y = 0; y < 48; y++) for (let k = 0; k < 64; k += 8) { x.fillStyle = f(y, k); x.fillRect(k, y, 8, 1); } return c.toDataURL('image/png'); };
         const mkI = (href, nm) => mk('image', { href, name: nm, cx: 200, cy: 200, w: 64, h: 48, rot: 0 });
