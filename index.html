@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v254</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v255</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -5762,6 +5762,52 @@ function mqGrab(s, box) {
   let n = 0; for (let i = 0; i < N; i++) n += lab[i]; if (n < N * .004 || n > N * .97) return null;
   return R.matteBase({ data: s.d }, s.W, s.H, lab, w, h);
 }
+/* v255 · Seleccionar objeto preciso (como Lightroom): se trabaja en el RECORTE del recuadro (más resolución donde importa),
+   GrabCut clásico (todo el recuadro empieza como objeto, fuera es fondo seguro, 8 vueltas), se queda con el objeto principal,
+   rellena huecos y el borde se pega a los contornos reales con filtro guiado a resolución completa.
+   Con la IA instalada, la IA (ISNet) busca el objeto dentro del recorte y GrabCut solo pule su borde. */
+function mqObjCrop(s, box) {
+  const W = s.W, H = s.H, x0 = Math.min(box.x1, box.x2) * W, x1 = Math.max(box.x1, box.x2) * W, y0 = Math.min(box.y1, box.y2) * H, y1 = Math.max(box.y1, box.y2) * H;
+  const pw = Math.max(8, (x1 - x0) * .08), ph = Math.max(8, (y1 - y0) * .08), cx0 = Math.max(0, Math.floor(x0 - pw)), cy0 = Math.max(0, Math.floor(y0 - ph)), cx1 = Math.min(W, Math.ceil(x1 + pw)), cy1 = Math.min(H, Math.ceil(y1 + ph));
+  const cw = Math.max(1, cx1 - cx0), ch = Math.max(1, cy1 - cy0), cd = new Uint8ClampedArray(cw * ch * 4);
+  for (let y = 0; y < ch; y++) cd.set(s.d.subarray(((cy0 + y) * W + cx0) * 4, ((cy0 + y) * W + cx0 + cw) * 4), y * cw * 4);
+  const cv = mkCanvas(cw, ch); cv.getContext('2d').putImageData(new ImageData(cd, cw, ch), 0, 0);
+  return { cx0, cy0, cw, ch, cd, cv, bx0: x0 - cx0, by0: y0 - cy0, bx1: x1 - cx0, by1: y1 - cy0 };
+}
+function mqObj(s, box, ai) {
+  const R = window.__rmbg; if (!R) return null;
+  const C = box.__crop || mqObjCrop(s, box), cw = C.cw, ch = C.ch, k = Math.min(1, 340 / Math.max(cw, ch)), w = Math.max(8, Math.round(cw * k)), h = Math.max(8, Math.round(ch * k)), N = w * h;
+  const sc = mkCanvas(w, h), sx = sc.getContext('2d', { willReadFrequently: true }); sx.imageSmoothingQuality = 'high'; sx.drawImage(C.cv, 0, 0, w, h); const sd = sx.getImageData(0, 0, w, h).data;
+  const hint = new Uint8Array(N), init = new Uint8Array(N), bx0 = C.bx0 * k, by0 = C.by0 * k, bx1 = C.bx1 * k, by1 = C.by1 * k;
+  const aiAt = (x, y) => ai[Math.min(ch - 1, Math.floor((y + .5) / k)) * cw + Math.min(cw - 1, Math.floor((x + .5) / k))];
+  let nIn = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (x < bx0 || x >= bx1 || y < by0 || y >= by1) { hint[i] = 2; continue; } nIn++;
+    if (ai) { const v = aiAt(x, y); init[i] = v > .5 ? 1 : 0; if (v > .96) hint[i] = 1; else if (v < .02) hint[i] = 2; }
+    else { const cx = (bx0 + bx1) / 2, cy = (by0 + by1) / 2, rx = Math.max(1, (bx1 - bx0) * .14), ry = Math.max(1, (by1 - by0) * .14); if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1) hint[i] = 1; } }
+  if (ai) { /* lo seguro de la IA se encoge un poco: GrabCut decide el borde exacto */ const f = new Uint8Array(N); for (let i = 0; i < N; i++) f[i] = hint[i] === 1 ? 1 : 0; const e = mqMorph(mqMorph(f, w, h, 0), w, h, 0); for (let i = 0; i < N; i++) if (hint[i] === 1 && !e[i]) hint[i] = 0; const g = new Uint8Array(N); for (let i = 0; i < N; i++) g[i] = hint[i] === 2 ? 0 : 1; const d2 = mqMorph(mqMorph(g, w, h, 1), w, h, 1); for (let i = 0; i < N; i++) { const x = i % w, y = (i / w) | 0; if (hint[i] === 2 && d2[i] && !(x < bx0 || x >= bx1 || y < by0 || y >= by1)) hint[i] = 0; } }
+  let lab; try { lab = R.grabcut(sd, w, h, hint, ai ? 6 : 5, ai ? init : null); } catch (e) { console.error(e); return null; }
+  /* objeto principal: el trozo más grande + los que tengan al menos 1/6 de su tamaño; huecos rellenos */
+  const seen = new Int32Array(N).fill(-1), sizes = [], q = new Int32Array(N);
+  for (let s0 = 0; s0 < N; s0++) { if (!lab[s0] || seen[s0] >= 0) continue; const id = sizes.length; let qh = 0, qt = 0; q[qt++] = s0; seen[s0] = id;
+    while (qh < qt) { const p = q[qh++], x = p % w; for (const n of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) if (n >= 0 && n < N && lab[n] && seen[n] < 0) { seen[n] = id; q[qt++] = n; } } sizes.push(qt); }
+  if (!sizes.length) return null; const big = Math.max(...sizes); let n = 0;
+  const keep = new Uint8Array(N); for (let i = 0; i < N; i++) if (seen[i] >= 0 && sizes[seen[i]] >= big / 6) { keep[i] = 1; n++; }
+  if (n < nIn * .01) return null;
+  const filled = mqFill(keep, w, h), m = R.matteBase({ data: C.cd }, cw, ch, filled, w, h);
+  const out = new Float32Array(s.W * s.H); for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) out[(C.cy0 + y) * s.W + C.cx0 + x] = m[y * cw + x];
+  return out;
+}
+/* v255: si falta el resultado de la IA (al mover las esquinas del recuadro o al abrir el archivo) se calcula en segundo plano y se vuelve a dibujar */
+const MQ_AIT = new Map(); let MQ_AILAST = '';
+function mqObjKick(s, c, key) {
+  if (!(window.__ail && __ail.ok('isnet'))) return; MQ_AILAST = key; if (MQ_AIT.has(key)) return;
+  MQ_AIT.set(key, setTimeout(async () => { if (MQ_AILAST !== key) { MQ_AIT.delete(key); return; } const ok = await mqObjAI(s, c); MQ_AIT.delete(key); if (ok) { MQR.clear(); render(); } }, 350));
+}
+async function mqObjAI(s, c) { /* con la IA instalada: precalcula el objeto del recuadro con ISNet + GrabCut y lo deja en la caché */
+  if (!(window.__ail && __ail.ok('isnet'))) return false;
+  const key = s.key + '|obj|' + [c.x1, c.y1, c.x2, c.y2].map(v => v.toFixed(3)).join(','), r0 = MQC.get(key); if (r0 && r0.ai) return true;
+  try { const C = mqObjCrop(s, c), a = await __ail.subject(C.cv, C.cw, C.ch), r = mqObj(s, Object.assign({}, c, { __crop: C }), a); if (!r) return false; r.ai = 1; MQC.set(key, r); return true; } catch (e) { console.error(e); return false; }
+}
 function mqSky(s) {
   const sm = mqSmall(s, 200), w = sm.w, h = sm.h, N = w * h, lab = mqLab(sm.d, w, h), d = sm.d;
   const sky = i => { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2], L = lab[i * 3], mxc = Math.max(r, g, b), mnc = Math.min(r, g, b), sat = mxc ? (mxc - mnc) / mxc : 0; return (b >= r + 8 && b >= g - 6) || (sat < .2 && L > 58 && b >= r - 4) || (L > 85 && sat < .3); };
@@ -5810,7 +5856,8 @@ function mqCompAlpha(c, s) {
     for (let i = 0; i < N; i++) a[i] = mqClamp((L[i] - (lo - sm)) / sm, 0, 1) * mqClamp(((hi + sm) - L[i]) / sm, 0, 1);
   } else if (c.t === 'subj' || c.t === 'sky' || c.t === 'obj') {
     const key = s.key + '|' + c.t + '|' + (c.t === 'obj' ? [c.x1, c.y1, c.x2, c.y2].map(v => v.toFixed(3)).join(',') : ''); let r = MQC.get(key);
-    if (!r) { r = c.t === 'subj' ? (mqGrab(s, null) || mqSegment(s, null, true)) : c.t === 'sky' ? mqSky(s) : (mqGrab(s, c) || mqSegment(s, c, false)); if (MQC.size > 12) MQC.delete(MQC.keys().next().value); MQC.set(key, r); }
+    if ((!r || !r.ai) && c.t === 'obj') mqObjKick(s, c, key);
+    if (!r) { r = c.t === 'subj' ? (mqGrab(s, null) || mqSegment(s, null, true)) : c.t === 'sky' ? mqSky(s) : (mqObj(s, c) || mqGrab(s, c) || mqSegment(s, c, false)); if (MQC.size > 12) MQC.delete(MQC.keys().next().value); MQC.set(key, r); }
     return r;
   }
   return a;
@@ -5852,6 +5899,9 @@ function mqKick(o) {
 async function mqPrepareAll() {
   const w = os => os.forEach(o => { if (o.type === 'image' && o.masks && o.masks.length) mqPending.push(mqLoad(o.href)); (o.children || []).forEach(c => w([c])); }); const mqPending = [];
   w(S.objs); await Promise.all(mqPending);
+  /* v255: antes de exportar, los objetos se calculan con la IA (si está instalada) para que salgan igual de precisos */
+  if (window.__ail && __ail.ok('isnet')) { const L = []; const w2 = os => os.forEach(o => { if (o.type === 'image' && o.masks) o.masks.forEach(m => (m.comps || []).forEach(c => { if (c.t === 'obj') L.push([o, c]); })); (o.children || []).forEach(q => w2([q])); }); w2(S.objs);
+    let any = false; for (const [o, c] of L) { try { const s = await mqLoad(o.href); if (await mqObjAI(s, c)) any = true; } catch (e) { } } if (any) MQR.clear(); }
 }
 { const _ar = adjReady; adjReady = async function () { await _ar(); await mqPrepareAll(); }; }
 
@@ -6083,7 +6133,7 @@ XT.mq = {
       if (!c) return;
       const target = A.newMask ? null : mqMask(o, A.mid);
       const fin = () => { if (target) { target.comps.push(c); M.ci = target.comps.length - 1; M.sel = target.id; } else mqAddMask(o, c, MQ_TYPES[A.t]); M.arm = null; mqDone(A.t === 'obj' ? 'Objeto seleccionado: afínalo con Añadir / Restar' : ''); };
-      if (A.t === 'obj') mqLoad(o.href).then(s => { const a2 = mqCompAlpha(c, s); let cnt = 0; for (let i = 0; i < a2.length; i += 7) cnt += a2[i] > .5 ? 1 : 0; if (cnt < a2.length / 7 * .002) { toast('No pude separar un objeto claro en ese recuadro'); return; } fin(); });
+      if (A.t === 'obj') mqLoad(o.href).then(async s => { if (window.__ail && __ail.ok('isnet')) { toast('Buscando el objeto…'); await mqObjAI(s, c); } const a2 = mqCompAlpha(c, s); let cnt = 0; for (let i = 0; i < a2.length; i += 7) cnt += a2[i] > .5 ? 1 : 0; if (cnt < a2.length / 7 * .002) { toast('No pude separar un objeto claro en ese recuadro'); return; } fin(); });
       else fin();
     }
   },
@@ -6125,6 +6175,7 @@ function mqOverlay() {
   return h;
 }
 window.__mq = { get S() { return S.mk; }, MQR, MQSRC, entry: (id, mid) => { const o = top(id), m = mqMask(o, mid), s = MQSRC.get(o.href); return s && m ? mqEntry(o, m, s) : null; }, load: id => mqLoad(top(id).href), W2N: mqW2N, N2W: mqN2W, geom: mqGeom, cmd: mqCmd, handles: (id, c) => mqHandles(top(id), c) };
+window.__mq = { load: mqLoad, alpha: mqCompAlpha, MQC, obj: mqObj, objAI: mqObjAI, grab: mqGrab };
 /* ================= IDIOMA (ES / EN) =================
    La interfaz está escrita en español. El traductor recorre el DOM (texto, title, placeholder, aria-label)
    y sustituye con un diccionario; guarda el original para poder volver. El contenido del documento
@@ -15071,12 +15122,13 @@ window.__fnm = FNM;
 
   /* ---------- segmentación (GrabCut) a baja resolución ---------- */
   /* data: Uint8ClampedArray RGBA W*H ; hint: Uint8Array (1 = conservar, 2 = quitar, 0 = nada). Devuelve Uint8Array 1 = sujeto */
-  function grabcut(data, W, H, hint, iters) {
+  function grabcut(data, W, H, hint, iters, init) { /* v255: init = etiquetas de partida (GrabCut clásico: todo el recuadro es objeto al empezar) */
     const N = W * H, px = new Float32Array(N * 3); for (let p = 0; p < N; p++) { px[p * 3] = data[p * 4]; px[p * 3 + 1] = data[p * 4 + 1]; px[p * 3 + 2] = data[p * 4 + 2]; }
     let hasFg = 0, hasBg = 0; for (let p = 0; p < N; p++) { if (hint[p] === 1) hasFg++; else if (hint[p] === 2) hasBg++; }
     /* etiquetas iniciales */
     let lab = new Uint8Array(N), bandW = Math.max(2, Math.round(Math.min(W, H) * .04)), cx = W / 2, cy = H / 2, rx = W * (hasFg ? .08 : .27), ry = H * (hasFg ? .08 : .27);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = y * W + x, inCore = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1; lab[p] = inCore && !hasFg ? 1 : 0; if (hint[p] === 1) lab[p] = 1; else if (hint[p] === 2) lab[p] = 0; }
+    if (init) for (let p = 0; p < N; p++) if (!hint[p]) lab[p] = init[p] ? 1 : 0;
     const isBorder = p => { const x = p % W, y = (p / W) | 0; return x < bandW || y < bandW || x >= W - bandW || y >= H - bandW; };
     /* β y pesos entre vecinos */
     const D = [[1, 0], [0, 1], [1, 1], [-1, 1]]; let sum = 0, cnt = 0;
@@ -25791,6 +25843,13 @@ window.__regresion = async function () {
         undo(); const b1 = findDeep(S.objs, a1.id), deshace = !!b1 && !b1.adj;
         S.objs = S.objs.filter(o => ![ref.id, a1.id, a2.id].includes(o.id)); S.sel = []; commit(); render();
         chk('Mismo tono que esta foto: las demás se acercan al tono de la referencia con curvas lisas, conservan los retoques y ⌘Z lo deshace', cerca && conserva && hist && deshace, JSON.stringify({ R: R.map(Math.round), A1: A1.map(Math.round), A2: A2.map(Math.round), conserva, hist, deshace })); }
+      { /* v255: Seleccionar objeto preciso: un plato redondo dentro del recuadro sale entero, con borde pegado y sin tomar la mesa */
+        const c = mkCanvas(400, 300), x = c.getContext('2d'); x.fillStyle = 'rgb(90,60,40)'; x.fillRect(0, 0, 400, 300); for (let i = 0; i < 400; i += 7) { x.fillStyle = `rgb(${80 + (i % 30)},${55 + (i % 20)},${35 + (i % 15)})`; x.fillRect(i, 0, 3, 300); }
+        x.fillStyle = 'rgb(235,235,230)'; x.beginPath(); x.arc(200, 150, 90, 0, 7); x.fill(); x.fillStyle = 'rgb(200,120,40)'; x.beginPath(); x.arc(195, 145, 45, 0, 7); x.fill();
+        const s = await __mq.load(c.toDataURL('image/png')), a = __mq.obj(s, { x1: .15, y1: .08, x2: .85, y2: .92 }); let tp = 0, fn = 0, fp = 0;
+        const sx = s.W / 400; for (let y = 0; y < s.H; y++) for (let X = 0; X < s.W; X++) { const d = Math.hypot(X / sx - 200, y / sx - 150), v = a ? a[y * s.W + X] : 0; if (d < 86) { if (v > .5) tp++; else fn++; } else if (d > 95 && v > .5) fp++; }
+        const cob = tp / Math.max(1, tp + fn), fuga = fp / (s.W * s.H);
+        chk('Seleccionar objeto preciso: el plato entero dentro del recuadro, sin tomar la mesa', !!a && cob > .97 && fuga < .01, JSON.stringify({ cob: +cob.toFixed(3), fuga: +fuga.toFixed(4) })); }
       { /* v254: Negros como Lightroom: en una foto grisácea (lo más oscuro ≈ 30 %) −100 lleva ese tono a negro de verdad; las fotos de antes no cambian */
         const c = mkCanvas(40, 20), x = c.getContext('2d'); for (let i = 0; i < 40; i++) { const v = 80 + i * 4; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(i, 0, 1, 20); }
         const o = mk('image', { href: c.toDataURL('image/png'), cx: 50, cy: 50, w: 40, h: 20, rot: 0 }); S.objs.push(o);
