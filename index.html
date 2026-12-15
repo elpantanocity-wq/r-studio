@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v241</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v243</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -3182,8 +3182,15 @@ cv.addEventListener('wheel', () => { if (S.editing && S.tedPlace) S.tedPlace(); 
 
 /* ---------- keyboard ---------- */
 const inField = e => /^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName || ''));
+const numField = el => !!el && el.tagName === 'INPUT' && el.id !== 'ted' && (/^(number|range|color|checkbox|radio)$/.test(el.type) || /^\s*[-+−]?[\d.,\s]*(%|°|º|pt|px|mm|cm|in|pc)?\s*$/i.test(el.value || '') || /^#?[0-9a-f]{3,8}$/i.test(el.value || ''));
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape' && S.linking) { S.linking = null; render(); return; }
+  /* v242: en un campo de número del panel (tamaño, W, H, interlineado…) ⌘Z / Control+Z deshacen el DOCUMENTO (antes no hacían nada),
+     y Enter devuelve el teclado al documento para que los atajos sigan funcionando. Los campos de escribir texto conservan su deshacer propio. */
+  if (inField(e) && numField(e.target)) {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && String(e.key).toLowerCase() === 'z') { e.preventDefault(); const f = e.target; f.blur(); e.shiftKey ? redo() : undo(); return; }
+    if (e.key === 'Enter' && !e.shiftKey) { const f = e.target; setTimeout(() => { if (document.activeElement === f) f.blur(); }, 0); }
+  }
   if (inField(e)) return;
   const k = e.key, mod = e.ctrlKey || e.metaKey;
   if (!mod && !e.altKey && typeof affKey === 'function' && affKey(k, e)) { e.preventDefault(); return; }
@@ -4971,7 +4978,7 @@ function menuDefs() {
     ['Selección', [I('Todo', { a: 'sel-all' }), I('Ninguna', { a: 'sel-none' }), I('Invertir', { a: 'sel-inv' }, 'Ctrl+Shift+I'), SEP, I('Ampliar', { a: 'sel-grow' }), I('Reducir', { a: 'sel-shrink' }), I('Calar (suavizar borde)', { a: 'sel-feather' }), SEP, I('Rellenar con el color', { a: 'sel-fill' }), I('Borrar contenido', { a: 'sel-clear' }), I('Pasar a capa nueva', { a: 'sel-layer' }), I('Convertir en trazado', { a: 'sel-path' }), SEP,
       I('Máscara de capa', { sub: [I('Añadir máscara', { a: 'pm-add' }), I('Desde la selección', { a: 'pm-sel' }), I('Invertir máscara', { a: 'pm-inv' }), I('Pintar en la máscara', { a: 'pm-edit' }), I('Borrar máscara', { a: 'pm-del' })] }), SEP,
       I('Gama de colores…', { a: 'sel-range' }), I('Rellenar según contenido…', { a: 'px-contentfill' }), SEP, I('Marco rectangular', { t: 'selrect' }, 'M'), I('Marco elíptico', { t: 'selell' }, 'M↺'), I('Lazo', { t: 'lasso' }, 'L'), I('Varita mágica', { t: 'wand' }, 'W')]],
-    ['Foto', [I('Quitar fondo…', { a: 'rmbg' }), I('Vectorizar logo…', { a: 'trace-run' }), I('Niveles…', { a: 'px-levels' }), I('Filtros avanzados', { sub: [I('Desenfoque', { sub: [I('Caja…', { a: 'px-adj-blurbox' }), I('Zoom…', { a: 'px-adj-blurzoom' }), I('Giro…', { a: 'px-adj-blurspin' }), I('Tilt-Shift…', { a: 'px-adj-tilt' }), I('Iris…', { a: 'px-adj-iris' }), I('Superficie (bilateral)…', { a: 'px-adj-surface' })] }), I('Distorsionar', { sub: [I('Remolino…', { a: 'px-adj-twirl' }), I('Esférico / Pellizco…', { a: 'px-adj-sphere' }), I('Ola…', { a: 'px-adj-wave' }), I('Ondas concéntricas…', { a: 'px-adj-ripple' })] }), I('Estilizar', { sub: [I('Pintura al óleo…', { a: 'px-adj-oil' }), I('Semitono de color…', { a: 'px-adj-halftone' })] }), I('Render', { sub: [I('Nubes…', { a: 'px-adj-clouds' }), I('Destello de lente…', { a: 'px-adj-flare' }), I('Grano de película…', { a: 'px-adj-grain' }), I('Aberración cromática…', { a: 'px-adj-chroma' })] }), I('Detalle', { sub: [I('Claridad…', { a: 'px-adj-clarity' }), I('Perspectiva / Distorsión…', { a: 'px-adj-persp' }), I('Enfoque suave…', { a: 'px-adj-sharp' }), I('Reducir ruido (bordes)…', { a: 'px-adj-reducenoise' }), I('Temperatura / Tinte…', { a: 'px-adj-temp' })] })] }), I('Ajustes', { sub: [I('Curvas…', { a: 'px-curves' }), I('Tono / Saturación…', { a: 'px-adj-huesat' }), I('Vibrance…', { a: 'px-adj-vibr' }), I('Exposición…', { a: 'px-adj-expo' }), I('Sombras / Luces…', { a: 'px-adj-shadhi' }), I('Equilibrio de color…', { a: 'px-adj-colbal' }), I('Filtro de foto…', { a: 'px-adj-photof' }), I('Mezclador de canales…', { a: 'px-adj-chmix' }), I('Blanco y negro (por colores)…', { a: 'px-adj-bw' }), I('Color selectivo…', { a: 'px-adj-selcol' }), SEP, I('Desaturar', { a: 'px-adj-desat' }), I('Ecualizar…', { a: 'px-adj-equal' }), I('Intercambiar canales…', { a: 'px-adj-invclr' })] }), SEP, I('Ajuste automático', { a: 'adj-auto' }), I('Girar 90° a la izquierda', { a: 'photo-rotl' }), I('Girar 90° a la derecha', { a: 'photo-rotr' }), I('Voltear foto horizontalmente', { a: 'photo-fliph' }), I('Voltear foto verticalmente', { a: 'photo-flipv' }), I('Guardar instantánea', { a: 'snap-save' }), I('Sincronizar ajustes con todas', { a: 'adj-sync-all' }), I('Sincronizar ajustes con la selección', { a: 'adj-sync-sel' }), I('Restablecer ajustes', { a: 'adj-reset' }), I('Copiar ajustes', { a: 'adj-copy' }), I('Pegar ajustes', { a: 'adj-paste' }), I('Copia virtual', { a: 'adj-vcopy' }), SEP,
+    ['Foto', [I('Quitar fondo…', { a: 'rmbg' }), I('Vectorizar logo…', { a: 'trace-run' }), I('Niveles…', { a: 'px-levels' }), I('Mismo tono que esta foto (a todas)', { a: 'tono-all' }), I('Filtros avanzados', { sub: [I('Desenfoque', { sub: [I('Caja…', { a: 'px-adj-blurbox' }), I('Zoom…', { a: 'px-adj-blurzoom' }), I('Giro…', { a: 'px-adj-blurspin' }), I('Tilt-Shift…', { a: 'px-adj-tilt' }), I('Iris…', { a: 'px-adj-iris' }), I('Superficie (bilateral)…', { a: 'px-adj-surface' })] }), I('Distorsionar', { sub: [I('Remolino…', { a: 'px-adj-twirl' }), I('Esférico / Pellizco…', { a: 'px-adj-sphere' }), I('Ola…', { a: 'px-adj-wave' }), I('Ondas concéntricas…', { a: 'px-adj-ripple' })] }), I('Estilizar', { sub: [I('Pintura al óleo…', { a: 'px-adj-oil' }), I('Semitono de color…', { a: 'px-adj-halftone' })] }), I('Render', { sub: [I('Nubes…', { a: 'px-adj-clouds' }), I('Destello de lente…', { a: 'px-adj-flare' }), I('Grano de película…', { a: 'px-adj-grain' }), I('Aberración cromática…', { a: 'px-adj-chroma' })] }), I('Detalle', { sub: [I('Claridad…', { a: 'px-adj-clarity' }), I('Perspectiva / Distorsión…', { a: 'px-adj-persp' }), I('Enfoque suave…', { a: 'px-adj-sharp' }), I('Reducir ruido (bordes)…', { a: 'px-adj-reducenoise' }), I('Temperatura / Tinte…', { a: 'px-adj-temp' })] })] }), I('Ajustes', { sub: [I('Curvas…', { a: 'px-curves' }), I('Tono / Saturación…', { a: 'px-adj-huesat' }), I('Vibrance…', { a: 'px-adj-vibr' }), I('Exposición…', { a: 'px-adj-expo' }), I('Sombras / Luces…', { a: 'px-adj-shadhi' }), I('Equilibrio de color…', { a: 'px-adj-colbal' }), I('Filtro de foto…', { a: 'px-adj-photof' }), I('Mezclador de canales…', { a: 'px-adj-chmix' }), I('Blanco y negro (por colores)…', { a: 'px-adj-bw' }), I('Color selectivo…', { a: 'px-adj-selcol' }), SEP, I('Desaturar', { a: 'px-adj-desat' }), I('Ecualizar…', { a: 'px-adj-equal' }), I('Intercambiar canales…', { a: 'px-adj-invclr' })] }), SEP, I('Ajuste automático', { a: 'adj-auto' }), I('Girar 90° a la izquierda', { a: 'photo-rotl' }), I('Girar 90° a la derecha', { a: 'photo-rotr' }), I('Voltear foto horizontalmente', { a: 'photo-fliph' }), I('Voltear foto verticalmente', { a: 'photo-flipv' }), I('Guardar instantánea', { a: 'snap-save' }), I('Sincronizar ajustes con todas', { a: 'adj-sync-all' }), I('Sincronizar ajustes con la selección', { a: 'adj-sync-sel' }), I('Restablecer ajustes', { a: 'adj-reset' }), I('Copiar ajustes', { a: 'adj-copy' }), I('Pegar ajustes', { a: 'adj-paste' }), I('Copia virtual', { a: 'adj-vcopy' }), SEP,
       I('Estilos de revelado', { sub: [['Vívido'], ['Cálido'], ['Frío'], ['Cine'], ['B/N'], ['Desvaído']].map(([n]) => I(n, { a: 'adj-pre', n })) }), SEP,
       I('Recortar', { t: 'crop' }, 'C'), I('Enderezar', { t: 'straighten' }, 'R'), I('Balance de blancos', { t: 'wb' }, 'W'), SEP,
       I('Filtros de píxeles', { sub: FXMENU.map(([k, l]) => I(l, { fx: k })) })]],
@@ -6543,6 +6550,16 @@ Copiar / Pegar ⇒ Copy / Paste
 Copiar ajustes ⇒ Copy adjustments
 Igualar elegidas ⇒ Match selected
 Igualar todas ⇒ Match all
+Mismo tono que esta foto ⇒ Same tone as this photo
+Mismo tono en todas ⇒ Same tone on all
+Mismo tono que esta foto (a todas) ⇒ Same tone as this photo (all)
+A las seleccionadas ⇒ To the selected
+Elige la foto que te gusta: las demás quedan con sus mismas tonalidades (no copia los deslizadores; ajusta las curvas R, G y B de cada foto). ⇒ Pick the photo you like: the others get its same tones (it does not copy the sliders; it adjusts each photo's R, G and B curves).
+Las demás fotos toman el color, la luz y el contraste de la foto elegida ⇒ The other photos take the colour, light and contrast of the chosen photo
+Todas las fotos toman el color, la luz y el contraste de la foto elegida ⇒ All photos take the colour, light and contrast of the chosen photo
+Solo a las fotos elegidas; la primera es la del tono ⇒ Only the chosen photos; the first one sets the tone
+Elige primero la foto que tiene el tono que quieres ⇒ First pick the photo with the tone you want
+No hay otras fotos ⇒ There are no other photos
 ⌘ + clic = varias ⇒ ⌘ + click = several
 Copiar y transformar ⇒ Copy and transform
 Copiar y transformar (deja el original) ⇒ Copy and transform (keeps the original)
@@ -13495,6 +13512,78 @@ function tfmPhotos() {
   let tq = 0; const soon = () => { if (S.mode !== 'revelado') return; clearTimeout(tq); tq = setTimeout(() => { try { filmstrip(); } catch (e) { } }, 250); };
   { const _c = commit; commit = function () { const r = _c.apply(this, arguments); soon(); return r; }; }
   window.__tfm = { photos: () => tfmPhotos().map(o => o.id) };
+}
+/* ============================================================
+   v243 · Develop: «Mismo tono que esta foto»
+   Eliges una foto de referencia (como se ve ya revelada) y las demás toman sus tonalidades:
+   se mide el histograma R, G y B de cada foto y se le ponen curvas R/G/B que lo llevan al de la referencia
+   (igualación de histograma). No copia los deslizadores: cada foto queda distinta, pero con el mismo color, luz y contraste.
+   - A todas las fotos, o solo a las elegidas (⌘ + clic en la tira).
+   - Se guarda como curvas normales: se pueden retocar a mano, deshacer con ⌘Z, exportar, copiar/pegar.
+   - Las fotos destino conservan recorte, retoques de manchas y desenfoque de lente; el resto de sus ajustes se reemplaza.
+   ============================================================ */
+const TONO_DIM = 160;
+async function tonoPixels(o, revelada) {
+  const src = revelada && o.adj ? hslHref(o) : o.href, im = await loadImg(src);
+  const k = Math.min(1, TONO_DIM / Math.max(im.naturalWidth, im.naturalHeight, 1)), c = mkCanvas(Math.max(1, Math.round(im.naturalWidth * k)), Math.max(1, Math.round(im.naturalHeight * k)));
+  const x = c.getContext('2d', { willReadFrequently: true }), fe = revelada && o.adj ? document.getElementById('adj_' + o.id) : null;
+  if (fe && 'filter' in x) x.filter = 'url(#adj_' + o.id + ')'; x.drawImage(im, 0, 0, c.width, c.height); x.filter = 'none';
+  return x.getImageData(0, 0, c.width, c.height).data;
+}
+function tonoCdf(d) { /* 3 histogramas acumulados (R, G, B), sin píxeles transparentes */
+  const H = [new Float64Array(256), new Float64Array(256), new Float64Array(256)]; let n = 0;
+  for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 8) continue; H[0][d[i]]++; H[1][d[i + 1]]++; H[2][d[i + 2]]++; n++; }
+  if (!n) return null; H.forEach(h => { let s = 0; for (let v = 0; v < 256; v++) { s += h[v]; h[v] = s / n; } }); return H;
+}
+const tonoQuant = (cdf, p) => { let v = 0; while (v < 255 && cdf[v] < p) v++; return v / 255; };
+function tonoCurves(ref, tgt, fuerza) { /* tabla completa (valor de la foto → valor de la referencia en el mismo percentil), suavizada,
+     con pendiente limitada para que zonas de un solo color no den saltos; luego 11 puntos por canal */
+  const f = fuerza == null ? 1 : fuerza, out = { m: [[0, 0], [1, 1]] };
+  ['r', 'g', 'b'].forEach((k, c) => {
+    const T = tgt[c], lut = new Float64Array(256);
+    for (let v = 0; v < 256; v++) { const p = Math.min(.999, Math.max(.001, (T[v] + (v ? T[v - 1] : 0)) / 2)); lut[v] = tonoQuant(ref[c], p); }
+    const sm = new Float64Array(256); for (let v = 0; v < 256; v++) { let a = 0, n = 0; for (let d = -12; d <= 12; d++) { const u = v + d; if (u >= 0 && u < 256) { a += lut[u]; n++; } } sm[v] = a / n; }
+    const pts = []; let py = 0;
+    for (let i = 0; i <= 10; i++) {
+      const x = i / 10; let y = sm[Math.round(x * 255)]; y = x + (y - x) * f;
+      if (i) y = Math.min(py + 3 * .1, Math.max(py + .12 * .1, y)); else y = Math.min(.25, Math.max(0, y));
+      y = Math.max(0, Math.min(1, y)); pts.push([x, +y.toFixed(4)]); py = y;
+    }
+    out[k] = pts;
+  });
+  return out;
+}
+async function tonoIgualar(ref, targets, fuerza) {
+  const R = tonoCdf(await tonoPixels(ref, true)); if (!R) return 0; let n = 0;
+  for (const o of targets) {
+    try {
+      const T = tonoCdf(await tonoPixels(o, false)); if (!T) continue;
+      const old = o.adj || {}, a = { curves: tonoCurves(R, T, fuerza) };
+      ['spots', 'lzb'].forEach(k => { if (old[k]) a[k] = old[k]; });
+      o.adj = a; n++;
+      if (targets.length > 8 && n % 8 === 0) toast('Igualando el tono… ' + n + ' de ' + targets.length);
+    } catch (e) { console.warn('Igualar tono', o.id, e); }
+  }
+  return n;
+}
+{
+  const cur = () => { const o = selObjs()[0]; return o && o.type === 'image' && !o.ras ? o : null; };
+  const run = async (todas) => {
+    const ref = cur(); if (!ref) return toast('Elige primero la foto que tiene el tono que quieres');
+    const L = todas ? allImages().filter(x => !x.ras && !x.pmask && x !== ref) : selObjs().filter(x => x !== ref && x.type === 'image' && !x.ras);
+    if (!L.length) return toast(todas ? 'No hay otras fotos' : 'Elige varias fotos: la primera es la del tono (⌘ + clic en la tira)');
+    toast('Igualando el tono de ' + L.length + ' foto(s)…');
+    const n = await tonoIgualar(ref, L, 1);
+    S.lastLabel = 'Mismo tono que esta foto'; commit(); render(); try { buildPanel(); } catch (e) { }
+    toast('Listo: ' + n + ' foto(s) con el tono de «' + (ref.name || 'la foto elegida') + '». ⌘Z para deshacer');
+  };
+  Object.assign(ACT, { 'tono-all': () => run(true), 'tono-sel': () => run(false) });
+  const _v = V13sync;
+  V13sync = () => _v() + sec('Mismo tono que esta foto', `<div class="row"><button class="btn" data-a="tono-all" title="Las demás fotos toman el color, la luz y el contraste de la foto elegida">A todas las fotos</button><button class="btn" data-a="tono-sel" title="Solo a las fotos elegidas; la primera es la del tono">A las seleccionadas</button></div><p class="hint">Elige la foto que te gusta: las demás quedan con sus mismas tonalidades (no copia los deslizadores; ajusta las curvas R, G y B de cada foto).</p>`);
+  /* botón también en la barra de la tira de fotos */
+  const _f = filmstrip;
+  filmstrip = function () { const r = _f.apply(this, arguments); const bar = $('#film-bar'); if (bar && !bar.hidden && !bar.querySelector('[data-a="tono-all"]')) { const b = document.createElement('button'); b.className = 'btn'; b.dataset.a = 'tono-all'; b.title = 'Todas las fotos toman el color, la luz y el contraste de la foto elegida'; b.textContent = 'Mismo tono en todas'; const hint = bar.querySelector('span:last-child'); bar.insertBefore(b, hint); } return r; };
+  window.__tono = { curves: tonoCurves, cdf: tonoCdf, igualar: tonoIgualar, pixels: tonoPixels };
 }
 /* ============ Registro de recursos y vínculos entre documentos (Fase 1) ============
    Cada documento tiene un uid persistente (ver pestanas-de-documentos.js). El REGISTRO guarda, por uid, la última versión publicada del documento
@@ -22158,7 +22247,7 @@ async function afOpen(buf, fileName, filePath) {
   /* ---- cada nodo ---- */
   const conv = async (n0, PM, depth) => {
     const n = R(n0); if (!n || !n._t || depth > 60) return null; const T = n._t[0], M = n.Xfrm ? afMul(PM, n.Xfrm) : PM;
-    const kids = async () => { const out = []; for (const c of (n.Chld || [])) { const o = await conv(c, M, depth + 1); if (o) out.push(o); } return out; };
+    const kids = async () => { const out = []; for (const c of (n.Chld || [])) { const o = await convL(c, M, depth + 1); if (o) out.push(o); } return out; };
     if (T === 'MPIN') return { _mpin: n };
     if (T === 'Grup' || T === 'Scop' || T === 'LogN' || T === 'Node' || T === 'SNEN') { const ch = await kids(); if (!ch.length) return null; const g = mk('group', { name: n.Desc || (T === 'Scop' ? 'Capa' : 'Grupo'), children: ch }); if (n.Visi === false) g.hidden = true; if (n.Opac != null && n.Opac < .999) g.op = n.Opac; return g; }
     if (T === 'PCrv') { const subs = curveSubs(n, M); if (!subs.length) return null; stats.n++; const p = styleOf(n, mkPath(subs, {}), M); if (!p.name) p.name = 'Trazado'; const ch = await kids(); return ch.length ? mk('group', { name: p.name, children: ch, mask: p }) : p; }
@@ -22195,11 +22284,13 @@ async function afOpen(buf, fileName, filePath) {
     if (n.Chld && n.Chld.length) { const ch = await kids(); if (ch.length) return mk('group', { name: n.Desc || T, children: ch }); }
     stats.skip.add(T); return null;
   };
+  /* v242: lo que en Affinity está bloqueado (Edtb = false: fondos de página, marcas de corte…) llega bloqueado; así un clic al lado de un texto no agarra el fondo */
+  const convL = async (n0, PM, d) => { const o = await conv(n0, PM, d), n = R(n0); if (o && !o._mpin && n && n.Edtb === false) o.locked = true; return o; };
   /* ---- recorrer los pliegos: cada objeto va a la página donde cae su centro ---- */
   const placed = [];
   for (const { sp, list } of info) {
     for (const c of (sp.Chld || [])) {
-      const o = await conv(c, afI, 0); if (!o) continue;
+      const o = await convL(c, afI, 0); if (!o) continue;
       if (o._mpin) { const sl = R(o._mpin.SLnk), ms = sl && (sl.ILOb || []).map(R).find(x => x && x._t && x._t[0] === 'Sprd'), mp = ms && masterOf.get(ms._id); if (mp) list.forEach(pi => { if (!pi.p.master) pi.p.mid = mp.id; }); continue; }
       const b = bb(o), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
       let pi = list.find(q => cx >= q.r[0] * K && cx <= q.r[2] * K && cy >= q.r[1] * K && cy <= q.r[3] * K);
@@ -25431,6 +25522,29 @@ window.__regresion = async function () {
         const n0 = S.objs.length, pg0 = S.pages.length, _t = toast; let msg = ''; toast = m => { msg = String(m); };
         try { openFile(new File([Uint8Array.from([0, 0xff, 0x4b, 0x41, 1, 2, 3])], 'roto.af')); await wait(80); } finally { toast = _t; }
         chk('Affinity: zstd propio, doc.dat (números, textos, colores, enlaces) y un .af roto solo avisa sin tocar el documento', zs === 'hola!xxxxx' && lee && S.objs.length === n0 && S.pages.length === pg0 && /Affinity/.test(msg), JSON.stringify({ zs, lee, de, msg: msg.slice(0, 80) })); }
+      { /* v242: ⌘Z / Control+Z con el cursor en un campo de número del panel deshacen el documento; Enter devuelve el teclado al documento */
+        const tx = mkText(300, 300, 'Prueba deshacer', { fs: 20 }); S.objs.push(tx); S.sel = [tx.id]; commit(); buildPanel(); render(); await wait(30);
+        tx.fs = 33; S.lastLabel = 'Tamaño'; commit(); buildPanel(); render(); await wait(30);
+        const f = document.createElement('input'); f.value = '33'; document.body.appendChild(f); f.focus();
+        f.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', code: 'KeyZ', ctrlKey: true, bubbles: true, cancelable: true })); await wait(30);
+        const back = findDeep(S.objs, tx.id), deshizo = !!back && back.fs === 20, sigue = S.sel[0] === tx.id, solto = document.activeElement !== f;
+        const g = document.createElement('input'); g.value = '12'; document.body.appendChild(g); g.focus(); g.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await wait(20); const enter = document.activeElement !== g;
+        const h = document.createElement('input'); h.value = 'Tacos al pastor'; document.body.appendChild(h); h.focus(); const i0 = H.i; h.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true })); await wait(20); const texto = H.i === i0;
+        f.remove(); g.remove(); h.remove(); S.objs = S.objs.filter(o => o.id !== tx.id); S.sel = []; commit(); render();
+        chk('Deshacer desde un campo de número: Control+Z deshace el documento y la selección sigue; Enter suelta el campo; un campo de texto conserva su deshacer', deshizo && sigue && solto && enter && texto, JSON.stringify({ deshizo, sigue, solto, enter, texto })); }
+      { /* v243: «Mismo tono que esta foto»: las demás fotos toman el color de la referencia con curvas R/G/B; ⌘Z lo deshace */
+        const pic = (r, g, b, var_) => { const c = mkCanvas(64, 48), x = c.getContext('2d'); for (let y = 0; y < 48; y++) { x.fillStyle = `rgb(${r + y * var_},${g + y * var_ / 2},${b})`; x.fillRect(0, y, 64, 1); } return c.toDataURL('image/png'); };
+        const mkI = (href, nm) => mk('image', { href, name: nm, cx: 200, cy: 200, w: 64, h: 48, rot: 0 });
+        const ref = mkI(pic(20, 40, 120, 1), 'ref'), a1 = mkI(pic(110, 80, 50, 2), 'a1'), a2 = mkI(pic(140, 120, 100, 1), 'a2');
+        a2.adj = { spots: [{ x: .5, y: .5, r: .05 }], exp: 1 };
+        S.objs.push(ref, a1, a2); S.sel = [ref.id, a1.id, a2.id]; commit(); const i0 = H.i;
+        await ACT['tono-sel'](); await wait(30);
+        const st = async o => { const d = await __tono.pixels(o, false), lin = p => x => { for (let i = 1; i < p.length; i++) if (x <= p[i][0]) { const A = p[i - 1], B = p[i]; return A[1] + (B[1] - A[1]) * (x - A[0]) / (B[0] - A[0] || 1); } return 1; }; const f = o.adj && o.adj.curves ? ['r', 'g', 'b'].map(k => lin(o.adj.curves[k])) : [x => x, x => x, x => x]; const s = [0, 0, 0]; let n = 0; for (let i = 0; i < d.length; i += 4) { for (let c = 0; c < 3; c++) s[c] += f[c](d[i + c] / 255) * 255; n++; } return s.map(v => v / n); };
+        const R = await st(ref), A1 = await st(a1), A2 = await st(a2), dist = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]);
+        const cerca = dist(A1, R) < 36 && dist(A2, R) < 36, conserva = !!(a2.adj && a2.adj.spots && !a2.adj.exp), hist = /Mismo tono/.test(H.l[H.i]);
+        undo(); const b1 = findDeep(S.objs, a1.id), deshace = !!b1 && !b1.adj;
+        S.objs = S.objs.filter(o => ![ref.id, a1.id, a2.id].includes(o.id)); S.sel = []; commit(); render();
+        chk('Mismo tono que esta foto: las demás toman el color de la referencia (curvas R/G/B), conservan los retoques y ⌘Z lo deshace', cerca && conserva && hist && deshace, JSON.stringify({ R: R.map(Math.round), A1: A1.map(Math.round), A2: A2.map(Math.round), conserva, hist, deshace })); }
       chk('Páginas enfrentadas: un documento normal sigue con las páginas sueltas', fcMode() === 0 && sides() === '-----' && xs() === '0,1120,2240,3360,4480', sides() + ' ' + xs());
       chk('Páginas enfrentadas: al activarlas la primera va sola a la derecha y las demás de dos en dos', fcSet(1, true) === true && fcMode() === 1 && sides() === 'RLRLR', sides());
       chk('Páginas enfrentadas: cada pliego va pegado por el lomo y los pliegos separados', xs() === '0,1120,2120,3240,4240', xs());
