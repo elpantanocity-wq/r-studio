@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v256</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v257</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -1213,14 +1213,15 @@ function rcKeepImgs(oldN, newN) {
     const k = newN.indexOf(e); if (k >= 0) newN[k] = o; if (e.parentNode) e.parentNode.replaceChild(o, e); });
 }
 function rcPatch(defs, pg, parts, objs, sh, lb) {
-  let keepOld = null; /* v256: al reconstruir todo (tras cada cambio guardado) las fotos ya pintadas se reutilizan: sin flash blanco y más rápido */
+  let keepOld = null, keepDefs = null; /* v256: al reconstruir todo (tras cada cambio guardado) las fotos ya pintadas se reutilizan: sin flash blanco y más rápido */
   if (!RC.on || !RC.c || RC.c.parentNode !== world) {
-    if (RC.objs && RC.objs.size && RC.c && RC.c.parentNode === world) keepOld = RC.objs;
+    if (RC.objs && RC.objs.size && RC.c && RC.c.parentNode === world) { keepOld = RC.objs; keepDefs = RC.defs; }
     world.innerHTML = '<defs></defs><g id="rc-sh"></g><g id="rc-pages"></g><g id="rc-lb"></g><g id="content"></g>'; [RC.d, RC.s, RC.p, RC.l, RC.c] = world.children; RC.defs = new Map(); RC.objs = new Map(); RC.pg = null; RC.sh = null; RC.lb = null; RC.on = true;
   }
   if ((sh || '') !== RC.sh) { RC.s.innerHTML = sh || ''; RC.sh = sh || ''; } if ((lb || '') !== RC.lb) { RC.l.innerHTML = lb || ''; RC.lb = lb || ''; }
   const dm = new Map(), dn = [];
-  for (const s of defs) { if (dm.has(s)) continue; const n = RC.defs.get(s) || rcNodes(s); dm.set(s, n); dn.push(...n); }
+  const oldDefs = keepOld ? keepDefs : null; let defPool = null; /* v257: las imágenes de máscaras/filtros (en defs) también se reutilizan: el retoque de la foto no parpadea */
+  for (const s of defs) { if (dm.has(s)) continue; let n = RC.defs.get(s); if (!n) { n = rcNodes(s); if (s.indexOf('<image') >= 0 && oldDefs && oldDefs.size) { if (!defPool) { defPool = []; for (const v of oldDefs.values()) if (v.some(x => x.nodeType === 1 && (x.localName === 'image' || (x.querySelector && x.querySelector('image'))))) defPool.push(...v); } if (defPool.length) rcKeepImgs(defPool, n); } } dm.set(s, n); dn.push(...n); }
   RC.defs = dm; rcSync(RC.d, dn);
   if (pg !== RC.pg) { RC.p.innerHTML = pg; RC.pg = pg; }
   const om = new Map(), on = [];
@@ -1993,7 +1994,8 @@ function imageSvg(o, tr, extra, SA) {
   /* v254: cuando cambia la imagen (Mezclador, manchas, motor de píxeles) la última ya cargada queda DEBAJO hasta que la nueva esté decodificada: ya no parpadea a negro */
   let under = ''; if (SCREENURL && o.id) { let z = IMG_SWAP.get(o.id); if (!z) { z = { shown: href, loading: null }; IMG_SWAP.set(o.id, z); }
     if (z.shown !== href) { under = z.shown; if (z.loading !== href) { z.loading = href; const im = new Image(); im.src = href; (im.decode ? im.decode() : Promise.resolve()).catch(() => { }).then(() => { if (z.loading === href) { z.shown = href; z.loading = null; setTimeout(() => { if (typeof render === 'function') render(); }, 80); } }); } } }
-  if (!l && !r && !t && !b && !ang) return (under ? `<image href="${under}" x="${f(x)}" y="${f(y)}" width="${f(o.w)}" height="${f(o.h)}" preserveAspectRatio="none"${tr} pointer-events="none"/>` : '') + `<image href="${href}" x="${f(x)}" y="${f(y)}" width="${f(o.w)}" height="${f(o.h)}" preserveAspectRatio="none"${tr}${extra}${SA}/>`;
+  /* v257: la de debajo lleva lo MISMO que la foto (opacidad, efectos, modo de fusión: van en el grupo). Antes salía sin modo de fusión → el fondo blanco de las fotos en Multiplicar parpadeaba */
+  if (!l && !r && !t && !b && !ang) return under ? `<g${extra}${SA}><image href="${under}" x="${f(x)}" y="${f(y)}" width="${f(o.w)}" height="${f(o.h)}" preserveAspectRatio="none"${tr} pointer-events="none"/><image href="${href}" x="${f(x)}" y="${f(y)}" width="${f(o.w)}" height="${f(o.h)}" preserveAspectRatio="none"${tr}/></g>` : `<image href="${href}" x="${f(x)}" y="${f(y)}" width="${f(o.w)}" height="${f(o.h)}" preserveAspectRatio="none"${tr}${extra}${SA}/>`;
   const fw = Math.max(.05, 1 - l - r), fh = Math.max(.05, 1 - t - b), W = o.w / fw, H = o.h / fh, x0 = x - l * W, y0 = y - t * H, cid = 'cr_' + o.id;
   const a = Math.abs(ang) * Math.PI / 180, k = ang ? Math.cos(a) + Math.sin(a) * Math.max(o.w / o.h, o.h / o.w) : 1;
   const it = ang ? ` transform="rotate(${ang} ${f(o.cx)} ${f(o.cy)}) translate(${f(o.cx)} ${f(o.cy)}) scale(${f(k * 1000) / 1000}) translate(${f(-o.cx)} ${f(-o.cy)})"` : '';
@@ -25845,6 +25847,12 @@ window.__regresion = async function () {
         undo(); const b1 = findDeep(S.objs, a1.id), deshace = !!b1 && !b1.adj;
         S.objs = S.objs.filter(o => ![ref.id, a1.id, a2.id].includes(o.id)); S.sel = []; commit(); render();
         chk('Mismo tono que esta foto: las demás se acercan al tono de la referencia con curvas lisas, conservan los retoques y ⌘Z lo deshace', cerca && conserva && hist && deshace, JSON.stringify({ R: R.map(Math.round), A1: A1.map(Math.round), A2: A2.map(Math.round), conserva, hist, deshace })); }
+      { /* v257: mientras carga la nueva resolución, la foto de debajo lleva el MISMO modo de fusión / opacidad (antes el fondo blanco de una foto en Multiplicar parpadeaba) */
+        const c = mkCanvas(200, 150), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 200, 150); for (let i = 0; i < 3000; i++) { x.fillStyle = `rgb(${Math.random() * 255 | 0},90,40)`; x.fillRect(Math.random() * 200, Math.random() * 150, 3, 3); }
+        const h1 = c.toDataURL('image/jpeg', .95); x.fillStyle = '#f00'; x.fillRect(0, 0, 10, 10); const h2 = c.toDataURL('image/jpeg', .95);
+        const o = mk('image', { href: h1, cx: 40, cy: 40, w: 40, h: 30, rot: 0, blend: 'multiply', op: .9 }); SCREENURL = true; let svg2 = ''; try { objSvg(o, [], false); o.href = h2; svg2 = objSvg(o, [], false); } finally { SCREENURL = false; } o.href = h1;
+        const und = /pointer-events="none"/.test(svg2), ok = !und || /^<g[^>]*opacity="0\.9"[^>]*style="[^"]*mix-blend-mode:multiply/.test(svg2);
+        chk('Foto cambiando de resolución: la de debajo lleva el mismo modo de fusión y opacidad (sin parpadeo del fondo)', und && ok, JSON.stringify({ und, len: h1.length }) + ' ' + svg2.replace(/href="[^"]{40,}"/g, 'href=…').slice(0, 300)); }
       { /* v256: después de guardar un cambio (se reconstruye todo el lienzo) las fotos ya pintadas se reutilizan: no parpadean en blanco en Layout/Vector */
         const c = mkCanvas(20, 20), x = c.getContext('2d'); x.fillStyle = '#c84'; x.fillRect(0, 0, 20, 20); const o = mk('image', { href: c.toDataURL('image/png'), cx: 40, cy: 40, w: 20, h: 20, rot: 0 }); S.objs.push(o); render(); await wait(60);
         const el = () => document.querySelector(`#content [data-id="${o.id}"] image, #content image[data-id="${o.id}"]`) || [...document.querySelectorAll('#content image')].find(e => e.getAttribute('href') === o.href);
