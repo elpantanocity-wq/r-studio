@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v258</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v259</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -1959,13 +1959,16 @@ async function bakeHsl(href, T, cg, v2) { /* v251: v2 = Mezclador más fuerte (c
   x.putImageData(id, 0, 0); return c.toDataURL('image/png');
 }
 /* en pantalla, las imágenes grandes (data:) se sirven como blob: URL → el SVG deja de arrastrar megas de texto en cada fotograma */
-let SCREENURL = false; const BLOBS = new Map();
+let SCREENURL = false, THUMBING = false; const BLOBS = new Map(); /* v259: THUMBING = dibujando miniaturas (Capas): foto pequeña por enlace corto, sin máscaras */
 /* v233: en pantalla, cada foto grande se muestra con una copia reducida (lado mayor 2048 px), hecha una vez en segundo plano.
    Antes el navegador decodificaba las fotos a tamaño completo (una de 24 Mpx ≈ 100 MB de memoria) en cada vista. Si con el zoom hace
    falta más detalle se usa el original; exportar, imprimir y guardar siempre usan el original. */
 const PROXY = new Map(), PX_MAX = 2048; let pxChain = Promise.resolve();
+/* v259: las cachés se buscan con una clave CORTA (largo + trozo del medio + final). Con la foto entera de clave, si el texto era otra copia
+   (después de deshacer, abrir, duplicar…) el navegador comparaba los 14 MB enteros en cada dibujo: ~26 ms por clic con el menú */
+const pxKey = h => h.length + '|' + h.slice((h.length >> 1), (h.length >> 1) + 48) + '|' + h.slice(-48);
 function pxMake(h, u) {
-  const e = { u: null, s: 0 }; PROXY.set(h, e);
+  const e = { u: null, s: 0 }; PROXY.set(pxKey(h), e);
   if (typeof createImageBitmap !== 'function') { e.u = u; e.s = Infinity; return; }
   pxChain = pxChain.then(async () => {
     try { const bl = await (await fetch(u)).blob(), bm = await createImageBitmap(bl), W = bm.width, Hh = bm.height, M = Math.max(W, Hh);
@@ -1980,19 +1983,19 @@ function pxMake(h, u) {
 }
 function screenHref(h, need) {
   if (!SCREENURL || typeof h !== 'string' || h.length < 6000 || !h.startsWith('data:image/')) return h;
-  const p = PROXY.get(h); if (p && p.u && (!need || need <= p.s * 1.1)) return p.u;
-  let u = BLOBS.get(h); if (u) { if (!p) pxMake(h, u); return u; }
+  const hk = pxKey(h), p = PROXY.get(hk); if (p && p.u && (!need || need <= p.s * 1.1)) return p.u;
+  let u = BLOBS.get(hk); if (u) { if (!p) pxMake(h, u); return u; }
   try { const i = h.indexOf(','), mime = h.slice(5, h.indexOf(';')), bin = atob(h.slice(i + 1)), a = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k); u = URL.createObjectURL(new Blob([a], { type: mime })); } catch (e) { return h; }
   if (BLOBS.size > 150) { for (const [k, v] of BLOBS) { URL.revokeObjectURL(v); BLOBS.delete(k); const q = PROXY.get(k); if (q && q.u && q.u !== v) URL.revokeObjectURL(q.u); PROXY.delete(k); if (BLOBS.size < 100) break; } }
-  BLOBS.set(h, u); if (!p) pxMake(h, u); return u;
+  BLOBS.set(hk, u); if (!p) pxMake(h, u); return u;
 }
 /* crop: returns svg for image honoring o.crop and straighten */
 const IMG_SWAP = new Map();
 function imageSvg(o, tr, extra, SA) {
-  const c = o.crop || {}, l = (c.l || 0) / 100, r = (c.r || 0) / 100, t = (c.t || 0) / 100, b = (c.b || 0) / 100, ang = c.ang || 0, href = screenHref(hslHref(o), Math.max(o.w / Math.max(.05, 1 - l - r), o.h / Math.max(.05, 1 - t - b)) * (S.zoom || 1) * (window.devicePixelRatio || 1));
+  const c = o.crop || {}, l = (c.l || 0) / 100, r = (c.r || 0) / 100, t = (c.t || 0) / 100, b = (c.b || 0) / 100, ang = c.ang || 0, href = screenHref(hslHref(o), THUMBING ? 64 : Math.max(o.w / Math.max(.05, 1 - l - r), o.h / Math.max(.05, 1 - t - b)) * (S.zoom || 1) * (window.devicePixelRatio || 1));
   const x = o.cx - o.w / 2, y = o.cy - o.h / 2;
   /* v254: cuando cambia la imagen (Mezclador, manchas, motor de píxeles) la última ya cargada queda DEBAJO hasta que la nueva esté decodificada: ya no parpadea a negro */
-  let under = ''; if (SCREENURL && o.id) { let z = IMG_SWAP.get(o.id); if (!z) { z = { shown: href, loading: null }; IMG_SWAP.set(o.id, z); }
+  let under = ''; if (SCREENURL && o.id && !THUMBING) { let z = IMG_SWAP.get(o.id); if (!z) { z = { shown: href, loading: null }; IMG_SWAP.set(o.id, z); }
     if (z.shown !== href) { under = z.shown; if (z.loading !== href) { z.loading = href; const im = new Image(); im.src = href; (im.decode ? im.decode() : Promise.resolve()).catch(() => { }).then(() => { if (z.loading === href) { z.shown = href; z.loading = null; setTimeout(() => { if (typeof render === 'function') render(); }, 80); } }); } } }
   /* v257: la de debajo lleva lo MISMO que la foto (opacidad, efectos, modo de fusión: van en el grupo). Antes salía sin modo de fusión → el fondo blanco de las fotos en Multiplicar parpadeaba */
   if (!l && !r && !t && !b && !ang) return under ? `<g${extra}${SA}><image href="${under}" x="${f(x)}" y="${f(y)}" width="${f(o.w)}" height="${f(o.h)}" preserveAspectRatio="none"${tr} pointer-events="none"/><image href="${href}" x="${f(x)}" y="${f(y)}" width="${f(o.w)}" height="${f(o.h)}" preserveAspectRatio="none"${tr}/></g>` : `<image href="${href}" x="${f(x)}" y="${f(y)}" width="${f(o.w)}" height="${f(o.h)}" preserveAspectRatio="none"${tr}${extra}${SA}/>`;
@@ -4082,7 +4085,8 @@ S.collapsed = new Set();
 function thumb(o) {
   const b = bb(o); if (!b || (b.w <= 0 && b.h <= 0)) return '<svg viewBox="0 0 28 28" width="28" height="28"></svg>';
   const m = Math.max(b.w, b.h, 1), pad = m * .06 + 1, sz = m + pad * 2, x = b.x + b.w / 2 - sz / 2, y = b.y + b.h / 2 - sz / 2, defs = [];
-  const body = objSvg(Object.assign({}, o, { hidden: false }), defs, true);
+  const _su = SCREENURL; SCREENURL = true; THUMBING = true; let body = ''; /* v259: antes cada miniatura llevaba la foto ENTERA en el HTML (≈20 MB el panel de Capas) */
+  try { body = objSvg(Object.assign({}, o, { hidden: false }), defs, true); } finally { SCREENURL = _su; THUMBING = false; }
   return `<svg viewBox="${f(x)} ${f(y)} ${f(sz)} ${f(sz)}" width="28" height="28"><defs>${defs.join('')}</defs>${body}</svg>`;
 }
 function layerRows(arr, depth) {
@@ -5667,14 +5671,14 @@ const mqN2S = (o, nx, ny) => { const w = mqN2W(o, nx, ny); return w2s(w.x, w.y);
 
 /* ---------- origen de píxeles ---------- */
 async function mqLoad(href) {
-  if (MQSRC.has(href)) return MQSRC.get(href);
+  const sk0 = mqSrcKey(href); if (MQSRC.has(sk0)) return MQSRC.get(sk0); /* v259: clave corta (antes la foto entera) */
   const im = await loadImg(href), k = Math.min(1, MQ_N / Math.max(im.naturalWidth, im.naturalHeight, 1)), W = Math.max(1, Math.round(im.naturalWidth * k)), H = Math.max(1, Math.round(im.naturalHeight * k));
   const c = mkCanvas(W, H), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, W, H);
   const d = x.getImageData(0, 0, W, H).data, L = new Float32Array(W * H);
   for (let i = 0, p = 0; i < L.length; i++, p += 4) L[i] = (.2126 * d[p] + .7152 * d[p + 1] + .0722 * d[p + 2]) / 255;
   const s = { W, H, d, L, cv: c, key: href.length + '|' + href.slice(-48) };
   if (MQSRC.size > 3) MQSRC.delete(MQSRC.keys().next().value);
-  MQSRC.set(href, s); return s;
+  MQSRC.set(sk0, s); return s;
 }
 function mqBox(a, W, H, r) { // desenfoque de caja separable
   r = Math.round(r); if (r < 1) return a; const t = new Float32Array(a.length), n = 2 * r + 1, b = new Float32Array(a.length);
@@ -5900,16 +5904,18 @@ function mqOvUrl(e, col) {
 /* v258: la máscara ya calculada se usa sin volver a cargar la foto original (la clave sale del href). Antes, con más de 3 fotos con máscara
    en pantalla, la caché de originales (3) se vaciaba sola en bucle: las máscaras desaparecían y volvían (el fondo parpadeaba) y el programa iba lento */
 const mqSrcKey = h => h.length + '|' + h.slice(-48);
+/* v259: en pantalla la máscara va por enlace corto (blob): antes su PNG entero iba en el SVG y se comparaba en cada dibujo */
+function mqBlobUrl(e) { if (e.bu) return e.bu; try { const i = e.url.indexOf(','), bin = atob(e.url.slice(i + 1)), a = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k); e.bu = URL.createObjectURL(new Blob([a], { type: 'image/png' })); } catch (x) { e.bu = e.url; } return e.bu; }
 function mqEntryKey(o, m, sk) { const core = { c: m.comps, i: m.inv, a: m.amt, f: m.fe, e: m.ed, s: m.sb || 0 }; return o.id + '|' + m.id + '|' + sk + '|' + JSON.stringify(core); }
 function mqEntry(o, m, s) {
   const core = { c: m.comps, i: m.inv, a: m.amt, f: m.fe, e: m.ed, s: m.sb || 0 }, pre = o.id + '|' + m.id + '|', key = pre + s.key + '|' + JSON.stringify(core);
   let e = MQR.get(key); if (e) return e;
-  e = mqBuild(m, s); for (const k of [...MQR.keys()]) if (k.startsWith(pre)) MQR.delete(k); MQR.set(key, e); return e;
+  e = mqBuild(m, s); for (const k of [...MQR.keys()]) if (k.startsWith(pre)) { const z = MQR.get(k); if (z && z.bu && z.bu !== z.url) setTimeout(() => URL.revokeObjectURL(z.bu), 4000); MQR.delete(k); } MQR.set(key, e); return e;
 }
 const mqBusy = new Set();
 function mqKick(o) {
-  if (mqBusy.has(o.href)) return; mqBusy.add(o.href);
-  mqLoad(o.href).then(() => { mqBusy.delete(o.href); render(); if (S.tab === 'mask') buildPanel(); }).catch(() => { mqBusy.delete(o.href); });
+  const bk = mqSrcKey(o.href); if (mqBusy.has(bk)) return; mqBusy.add(bk);
+  mqLoad(o.href).then(() => { mqBusy.delete(bk); render(); if (S.tab === 'mask') buildPanel(); }).catch(() => { mqBusy.delete(bk); });
 }
 async function mqPrepareAll() {
   const w = os => os.forEach(o => { if (o.type === 'image' && o.masks && o.masks.length) mqPending.push(mqLoad(o.href)); (o.children || []).forEach(c => w([c])); }); const mqPending = [];
@@ -5937,8 +5943,8 @@ function mqHslHref(o, m) {
   return hslHref({ href: o.href, adj: Object.assign({}, o.adj || {}, { hsl: T, hslv: (m.adj && m.adj.hslv) || (o.adj && o.adj.hslv) }) });
 }
 function mqSvg(o, defs, tr) {
-  const ms = o.masks; if (!ms || !ms.length || S.ba === o.id) return '';
-  const s = MQSRC.get(o.href), sk = mqSrcKey(o.href);
+  const ms = o.masks; if (!ms || !ms.length || S.ba === o.id || THUMBING) return '';
+  const sk = mqSrcKey(o.href), s = MQSRC.get(sk);
   const g = mqGeom(o), x = o.cx - o.w / 2, y = o.cy - o.h / 2; let out = '', need = false;
   for (const m of ms) {
     if (m.vis === 0 || !mqHasAdj(m)) continue;
@@ -5947,7 +5953,7 @@ function mqSvg(o, defs, tr) {
     /* v200 · lo que hornea el motor de píxeles (dehaze, nitidez, ruido) YA va en la foto de abajo: dentro de la máscara solo se suma lo de la máscara.
        Antes se aplicaba dos veces y, al mover esos ajustes generales, el fondo enmascarado cambiaba distinto que el resto. */
     if (typeof RT !== 'undefined' && RT.active && RT.active(o.adj)) ['dehaze', 'sharp', 'nr', 'nrc'].forEach(k => { A[k] = (m.adj && +m.adj[k]) || 0; });
-    defs.push(`<mask id="${mid}" maskUnits="userSpaceOnUse" x="-100000" y="-100000" width="200000" height="200000" style="mask-type:luminance"><image href="${e.url}" x="${f(g.x0)}" y="${f(g.y0)}" width="${f(g.W)}" height="${f(g.H)}" preserveAspectRatio="none"${g.it}/></mask>`);
+    defs.push(`<mask id="${mid}" maskUnits="userSpaceOnUse" x="-100000" y="-100000" width="200000" height="200000" style="mask-type:luminance"><image href="${SCREENURL ? mqBlobUrl(e) : e.url}" x="${f(g.x0)}" y="${f(g.y0)}" width="${f(g.W)}" height="${f(g.H)}" preserveAspectRatio="none"${g.it}/></mask>`);
     defs.push(`<clipPath id="${cid}"><rect x="${f(x)}" y="${f(y)}" width="${f(o.w)}" height="${f(o.h)}"/></clipPath>`);
     const fid = adjFilter(Object.assign({}, o, { id: o.id + '_' + m.id, adj: A }), defs);
     out += `<g${tr} pointer-events="none"${o.op < 1 ? ` opacity="${o.op}"` : ''}><g mask="url(#${mid})"><g clip-path="url(#${cid})"><g filter="url(#${fid})"><image href="${mqHslHref(o, m)}" x="${f(g.x0)}" y="${f(g.y0)}" width="${f(g.W)}" height="${f(g.H)}" preserveAspectRatio="none"${g.it}/></g></g></g></g>`;
@@ -6172,7 +6178,7 @@ let MQ_HIDE = false;
   window.__mqHide = () => MQ_HIDE;
 }
 function mqOverlay() {
-  if (S.mode !== 'revelado' || S.tab !== 'mask') return ''; const o = mqPhoto(); if (!o || !o.masks) return ''; const M = S.mk, m = mqMask(o, M.sel), s = MQSRC.get(o.href); let h = '';
+  if (S.mode !== 'revelado' || S.tab !== 'mask') return ''; const o = mqPhoto(); if (!o || !o.masks) return ''; const M = S.mk, m = mqMask(o, M.sel), s = MQSRC.get(mqSrcKey(o.href)); let h = '';
   if (m && s) {
     if (M.ov && !MQ_HIDE) { const e = mqEntry(o, m, s), g = mqGeom(o), x = o.cx - o.w / 2, y = o.cy - o.h / 2; h += `<g transform="translate(${S.ox} ${S.oy}) scale(${S.zoom})" pointer-events="none"><g${mqTr(o)}><clipPath id="mqoc"><rect x="${f(x)}" y="${f(y)}" width="${f(o.w)}" height="${f(o.h)}"/></clipPath><g clip-path="url(#mqoc)"><image href="${mqOvUrl(e, M.oc)}" x="${f(g.x0)}" y="${f(g.y0)}" width="${f(g.W)}" height="${f(g.H)}" preserveAspectRatio="none"${g.it}/></g></g></g>`; }
     const c = m.comps[M.ci], st = 'fill="none" stroke-width="1.5"', ln = (a, b, dash) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#fff" stroke-width="3" opacity=".6"/><line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#222" stroke-width="1.2"${dash ? ' stroke-dasharray="5 4"' : ''}/>`;
@@ -6191,8 +6197,8 @@ function mqOverlay() {
   if (M.arm && M.arm.t === 'brush' && M.cur) { const g = mqGeom(o), rr = M.br.r / 100 * Math.max(g.W, g.H) * S.zoom; h += `<circle cx="${M.cur.x}" cy="${M.cur.y}" r="${rr}" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="${M.cur.x}" cy="${M.cur.y}" r="${rr * (1 - M.br.fe / 100 * .98)}" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray="3 3" opacity=".7"/>`; }
   return h;
 }
-window.__mq = { get S() { return S.mk; }, MQR, MQSRC, entry: (id, mid) => { const o = top(id), m = mqMask(o, mid), s = MQSRC.get(o.href); return s && m ? mqEntry(o, m, s) : null; }, load: id => mqLoad(top(id).href), W2N: mqW2N, N2W: mqN2W, geom: mqGeom, cmd: mqCmd, handles: (id, c) => mqHandles(top(id), c) };
-window.__mq = { load: mqLoad, alpha: mqCompAlpha, MQC, obj: mqObj, objAI: mqObjAI, grab: mqGrab };
+window.__mq = { get S() { return S.mk; }, MQR, MQSRC, entry: (id, mid) => { const o = top(id), m = mqMask(o, mid), s = MQSRC.get(mqSrcKey(o.href)); return s && m ? mqEntry(o, m, s) : null; }, load: id => mqLoad(top(id).href), W2N: mqW2N, N2W: mqN2W, geom: mqGeom, cmd: mqCmd, handles: (id, c) => mqHandles(top(id), c) };
+Object.assign(window.__mq, { load: mqLoad, alpha: mqCompAlpha, MQC, obj: mqObj, objAI: mqObjAI, grab: mqGrab });
 /* ================= IDIOMA (ES / EN) =================
    La interfaz está escrita en español. El traductor recorre el DOM (texto, title, placeholder, aria-label)
    y sustituye con un diccionario; guarda el original para poder volver. El contenido del documento
@@ -25860,6 +25866,13 @@ window.__regresion = async function () {
         undo(); const b1 = findDeep(S.objs, a1.id), deshace = !!b1 && !b1.adj;
         S.objs = S.objs.filter(o => ![ref.id, a1.id, a2.id].includes(o.id)); S.sel = []; commit(); render();
         chk('Mismo tono que esta foto: las demás se acercan al tono de la referencia con curvas lisas, conservan los retoques y ⌘Z lo deshace', cerca && conserva && hist && deshace, JSON.stringify({ R: R.map(Math.round), A1: A1.map(Math.round), A2: A2.map(Math.round), conserva, hist, deshace })); }
+      { /* v259: rapidez: el panel de Capas ya no lleva las fotos enteras (antes ≈20 MB con el menú) y la caché de fotos no compara la foto entera */
+        const c = mkCanvas(900, 700), x = c.getContext('2d'); for (let i = 0; i < 9000; i++) { x.fillStyle = `rgb(${Math.random() * 255 | 0},${Math.random() * 255 | 0},90)`; x.fillRect(Math.random() * 900, Math.random() * 700, 6, 6); }
+        const h = c.toDataURL('image/jpeg', .95), o = mk('image', { href: h, cx: 50, cy: 50, w: 90, h: 70, rot: 0 }); S.objs.push(o); const keepTab = S.tab; S.tab = 'layers'; buildPanel(); await wait(50);
+        const ul = document.querySelector('#lay'), kb = ul ? ul.innerHTML.length / 1024 : -1;
+        SCREENURL = true; let u1 = '', u2 = ''; try { u1 = screenHref(h, 100); u2 = screenHref((' ' + h).slice(1), 100); } finally { SCREENURL = false; }
+        S.objs = S.objs.filter(q => q.id !== o.id); S.tab = keepTab; buildPanel();
+        chk('Rapidez: el panel de Capas no lleva la foto entera y la misma foto (otra copia) se reconoce en la caché', kb >= 0 && kb < h.length / 1024 / 4 && u1 === u2 && /^blob:/.test(u1), JSON.stringify({ kb: Math.round(kb), fotoKB: Math.round(h.length / 1024), mismo: u1 === u2 })); }
       { /* v258: con muchas fotos con máscara a la vez (más que la caché de originales) las máscaras no desaparecen ni se recalculan en bucle */
         const L = []; for (let i = 0; i < 6; i++) { const c = mkCanvas(60, 40), x = c.getContext('2d'); x.fillStyle = `rgb(${40 + i * 30},90,60)`; x.fillRect(0, 0, 60, 40); x.fillStyle = '#fff'; x.fillRect(5 + i, 5, 20, 20);
           const o = mk('image', { href: c.toDataURL('image/png'), cx: 30 + i * 70, cy: 30, w: 60, h: 40, rot: 0 }); o.masks = [{ id: 'mq' + i, nm: 'F', vis: 1, inv: 0, amt: 100, fe: 0, ed: 0, comps: [{ id: 'c' + i, t: 'rad', op: 'a', inv: 1, cx: .5, cy: .5, rx: .3, ry: .3, rot: 0, fe: 30 }], adj: { exp: -1 } }]; S.objs.push(o); L.push(o); }
