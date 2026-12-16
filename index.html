@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v265</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v266</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -1109,7 +1109,7 @@ function objSvgInner(o, defs, ex) {
     if (!xf) { const ts = L.runs.map(r => `<tspan x="${f(left + r.x)}" y="${f(top + r.y)}"${r.ld && T.ldc ? ` fill="${T.ldc}"` : ''}${r.fw ? ` font-weight="${r.fw}"` : ''}${r.ws ? ` word-spacing="${f(r.ws)}"` : ''}>${(RT ? rsSvg(RT, r.t) : esc(r.t)) || '&#160;'}</tspan>`).join(''); tx = `<text ${base} style="white-space:pre;${sty}${dsty}${fv}"${st}${tr}${extra}>${ts}</text>`; }
     else tx = `<g${tr}${extra}${sty ? ` style="${sty}"` : ''}>` + L.runs.map(r => { const ax = left + r.x, ay = top + r.y; return `<text ${r.fw ? base.replace(/font-weight="[^"]*"/, `font-weight="${r.fw}"`) : base} x="${f(ax)}" y="${f(ay)}"${r.ld && T.ldc ? ` fill="${T.ldc}"` : ''} transform="translate(${f(ax)} ${f(ay)}) skewX(${f(-sk)}) scale(${hsf} ${vsf}) translate(${f(-ax)} ${f(-ay)})" style="white-space:pre${dsty}${fv}"${st}${r.ws ? ` word-spacing="${f(r.ws / hsf)}"` : ''}>${(RT ? rsSvg(RT, r.t) : esc(r.t)) || '&#160;'}</text>`; }).join('') + '</g>';
     if (!o.frame) return tx;
-    const cid = 'tc_' + o.id; const im = frameInk(T); defs.push(`<clipPath id="${cid}"${o.rot ? ` transform="rotate(${o.rot} ${f(o.cx)} ${f(o.cy)})"` : ''}><rect x="${f(left - im)}" y="${f(top - im * .5)}" width="${f(o.w + 2 * im)}" height="${f(o.h + im * .5)}"/></clipPath>`);
+    const cid = 'tc_' + o.id + '_' + Math.round(o.cx) + '_' + Math.round(o.cy); /* v266: con la posición: las copias de la maestra en cada página usaban el MISMO recorte (el de la 1.ª) y en las demás el texto quedaba recortado fuera */ const im = frameInk(T); defs.push(`<clipPath id="${cid}"${o.rot ? ` transform="rotate(${o.rot} ${f(o.cx)} ${f(o.cy)})"` : ''}><rect x="${f(left - im)}" y="${f(top - im * .5)}" width="${f(o.w + 2 * im)}" height="${f(o.h + im * .5)}"/></clipPath>`);
     const hit = (!ex && !o.locked) ? `<rect x="${f(left)}" y="${f(top)}" width="${f(o.w)}" height="${f(o.h)}" fill="#000" fill-opacity="0" stroke="none" pointer-events="all"${tr} data-id="${o.id}" data-hit="1"/>` : '';
     const fm = fxAny(o) && extra.match(/ filter="url\(#[^"]+\)"/); /* v202: el efecto va por fuera del recorte del marco (antes la sombra o el contorno se cortaban en el borde) */
     if (fm) tx = tx.split(fm[0]).join('');
@@ -1999,7 +1999,7 @@ function imageSvg(o, tr, extra, SA) {
     if (z.shown !== href) { under = z.shown; if (z.loading !== href) { z.loading = href; const im = new Image(); im.src = href; (im.decode ? im.decode() : Promise.resolve()).catch(() => { }).then(() => { if (z.loading === href) { z.shown = href; z.loading = null; setTimeout(() => { if (typeof render === 'function') render(); }, 80); } }); } } }
   /* v257: la de debajo lleva lo MISMO que la foto (opacidad, efectos, modo de fusión: van en el grupo). Antes salía sin modo de fusión → el fondo blanco de las fotos en Multiplicar parpadeaba */
   if (!l && !r && !t && !b && !ang) return under ? `<g${extra}${SA}><image href="${under}" x="${f(x)}" y="${f(y)}" width="${f(o.w)}" height="${f(o.h)}" preserveAspectRatio="none"${tr} pointer-events="none"/><image href="${href}" x="${f(x)}" y="${f(y)}" width="${f(o.w)}" height="${f(o.h)}" preserveAspectRatio="none"${tr}/></g>` : `<image href="${href}" x="${f(x)}" y="${f(y)}" width="${f(o.w)}" height="${f(o.h)}" preserveAspectRatio="none"${tr}${extra}${SA}/>`;
-  const fw = Math.max(.05, 1 - l - r), fh = Math.max(.05, 1 - t - b), W = o.w / fw, H = o.h / fh, x0 = x - l * W, y0 = y - t * H, cid = 'cr_' + o.id;
+  const fw = Math.max(.05, 1 - l - r), fh = Math.max(.05, 1 - t - b), W = o.w / fw, H = o.h / fh, x0 = x - l * W, y0 = y - t * H, cid = 'cr_' + o.id + '_' + Math.round(x) + '_' + Math.round(y); /* v266: con la posición (copias de la maestra en cada página) */
   const a = Math.abs(ang) * Math.PI / 180, k = ang ? Math.cos(a) + Math.sin(a) * Math.max(o.w / o.h, o.h / o.w) : 1;
   const it = ang ? ` transform="rotate(${ang} ${f(o.cx)} ${f(o.cy)}) translate(${f(o.cx)} ${f(o.cy)}) scale(${f(k * 1000) / 1000}) translate(${f(-o.cx)} ${f(-o.cy)})"` : '';
   return `<g${tr}${extra}${SA}><clipPath id="${cid}"><rect x="${f(x)}" y="${f(y)}" width="${f(o.w)}" height="${f(o.h)}"/></clipPath><g clip-path="url(#${cid})">${under ? `<image href="${under}" x="${f(x0)}" y="${f(y0)}" width="${f(W)}" height="${f(H)}" preserveAspectRatio="none"${it}/>` : ''}<image href="${href}" x="${f(x0)}" y="${f(y0)}" width="${f(W)}" height="${f(H)}" preserveAspectRatio="none"${it}/></g></g>`;
@@ -5011,7 +5011,7 @@ function menuDefs() {
     ['Ver', [I('Ajustar página', { a: 'zfit' }, '0'), I('Zoom 100%', { fn: 'z100' }, '1'), I('Zoom 200%', { fn: 'z200' }, '2'), I('Zoom 400%', { fn: 'z400' }, '3'), I('Acercar', { a: 'zin' }, 'Ctrl++'), I('Alejar', { a: 'zout' }, 'Ctrl+−'), I('Zoom a la selección', { a: 'zoom-sel' }), SEP,
       I('Reglas', { chk: '#c-rul' }), I('Regla en píxeles', { fn: 'rulerPx' }), I('Regla a escala real (unidad del plano)', { fn: 'rulerReal' }), I('Guías', { chk: '#c-gd' }), I('Filetes de párrafo', { chk: '#c-prl' }), I('Revisar ortografía al escribir', { chk: '#c-spell' }), I('Herramientas en dos columnas', { chk: '#c-rail2' }), I('Cuadrícula', { chk: '#c-grid' }), I('Imán', { chk: '#c-snap' }), I('Opciones de imán…', { fn: 'snapOpts' }), I('Paletas de color…', { fn: 'palMgr' }), I('Vista previa (sin reglas ni guías)', { fn: 'preview' }, 'Ctrl+Mayús+P'), I('Márgenes y guías…', { a: 'margins' }), I('Borrar guías de la página', { a: 'gd-clear' }), I('Cuadrícula de línea base…', { a: 'baseline' }), SEP,
       I('Antes / después de la foto', { a: 'adj-ba' }, '\\'), I('Tema claro / oscuro', { fn: 'theme' }), I('Color de cada espacio…', { a: 'ui-colors' }), I('Buscar comando…', { a: 'cmd-search' }, 'Ctrl+K'), I('Medidor de fluidez', { a: 'fps-meter' }), I('Vista de contorno', { a: 'vec-outline' }, 'Ctrl+Y'), SEP, I('Ocultar / mostrar paneles', { a: 'ui-panels' }, 'Tab'), I('Modo concentración (solo el lienzo)', { a: 'ui-focus' }, '⇧Tab')]],
-    ['Insertar', [I('Página nueva', { a: 'pg-add' }), I('Duplicar página', { a: 'pg-dup' }), I('Borrar página', { a: 'pg-del' }), SEP, I('Marco de texto', { t: 'text' }, 'T'), I('Texto artístico', { t: 'textart' }), I('Tabla', { t: 'table' }), I('Tabla desde datos (CSV)…', { a: 'tb-data' }), I('Código QR…', { a: 'qr-new' }), I('Nota al pie…', { a: 'fn-manager' }, 'Ctrl+Alt+F'), I('Tabla de contenidos…', { a: 'toc-open' }), I('Actualizar tabla de contenidos', { a: 'toc-update' }), I('Índice analítico…', { a: 'idx-open' }), I('Actualizar índice', { a: 'idx-update' }), I('Combinar datos (CSV)…', { a: 'dm-open' }), I('Colocar varias imágenes…', { a: 'mi-open' }), SEP,
+    ['Insertar', [I('Página nueva', { a: 'pg-add' }), I('Duplicar página', { a: 'pg-dup' }), I('Borrar página', { a: 'pg-del' }), I('Quitar copias repetidas de la maestra', { a: 'ms-dedupe' }), SEP, I('Marco de texto', { t: 'text' }, 'T'), I('Texto artístico', { t: 'textart' }), I('Tabla', { t: 'table' }), I('Tabla desde datos (CSV)…', { a: 'tb-data' }), I('Código QR…', { a: 'qr-new' }), I('Nota al pie…', { a: 'fn-manager' }, 'Ctrl+Alt+F'), I('Tabla de contenidos…', { a: 'toc-open' }), I('Actualizar tabla de contenidos', { a: 'toc-update' }), I('Índice analítico…', { a: 'idx-open' }), I('Actualizar índice', { a: 'idx-update' }), I('Combinar datos (CSV)…', { a: 'dm-open' }), I('Colocar varias imágenes…', { a: 'mi-open' }), SEP,
       I('Colocar imagen en la página…', { fn: 'placeImg' }), I('Varias fotos…', { a: 'ph-import' }), I('Capa de píxeles', { a: 'ras-new' }), I('Capa de ajuste (no destructiva)', { a: 'adjl-new' }), I('Editar capa de ajuste…', { a: 'adjl-edit' }), I('Capa vectorial', { a: 'lay-new' })]],
     ['Formato', [I('Texto', { sub: [I('Negrita', { a: 'tx-bold' }), I('Cursiva', { a: 'tx-it' }), I('Subrayado', { a: 'tx-ul' }), I('Tachado', { a: 'tx-st' }), I('Mayúsculas', { a: 'tx-caps' }), I('Capitular…', { a: 'tx-dropcap' }), SEP, I('Alinear a la izquierda', { a: 'tx-left' }), I('Centrar', { a: 'tx-center' }), I('Alinear a la derecha', { a: 'tx-right' }), I('Justificar', { a: 'tx-justify' }), SEP, I('Convertir en marco', { a: 'tx-frame' }), I('Convertir en artístico', { a: 'tx-art' }), I('Ajustar altura al texto', { a: 'tx-fit' }), I('Cortar enlace al marco siguiente', { a: 'tx-unlink' }), I('Evitar viudas y huérfanas', { a: 'tx-wo' }), SEP, I('Precios con puntos guía', { a: 'tx-prices' }), I('Puntos guía: puntos', { a: 'tx-ldr-dots' }), I('Puntos guía: solo alinear', { a: 'tx-ldr-none' }), I('Puntos guía: puntos sueltos (borrar uno por uno)', { a: 'tx-ldr-loose' }), SEP, I('Lista con viñetas', { a: 'tx-list-bullet' }, 'Ctrl+Mayús+8'), I('Lista numerada', { a: 'tx-list-num' }, 'Ctrl+Mayús+7'), I('Lista con letras', { a: 'tx-list-alpha' }), I('Aumentar nivel de lista', { a: 'tx-list-in' }), I('Reducir nivel de lista', { a: 'tx-list-out' }), I('Quitar lista', { a: 'tx-list-none' })] }),
       I('Estilos de texto…', { a: 'tx-styles' }), I('Estilos de letras…', { a: 'chs-open' }), I('Ajuste de texto…', { a: 'tw-open' }), I('Iconos…', { a: 'icons-pal' }), I('Crear icono con la selección', { a: 'icon-from-sel' }), I('Tabla', { sub: [I('Añadir fila arriba', { a: 'tb-row-above' }), I('Añadir fila abajo', { a: 'tb-row-below' }), I('Añadir columna a la izquierda', { a: 'tb-col-left' }), I('Añadir columna a la derecha', { a: 'tb-col-right' }), SEP, I('Eliminar fila', { a: 'tb-row-del' }), I('Eliminar columna', { a: 'tb-col-del' }), SEP, I('Combinar celdas', { a: 'tb-merge' }), I('Dividir celda', { a: 'tb-split' }), SEP, I('Igualar columnas', { a: 'tb-eq-cols' }), I('Igualar filas', { a: 'tb-eq-rows' }), SEP, I('Convertir en tabla editable', { a: 'tb-convert' }), I('Tabla desde datos (CSV)…', { a: 'tb-data' })] }), I('Panel de texto y estilos…', { tab: 'text' }),
@@ -6693,6 +6693,8 @@ Quitar lo oscuro ⇒ Remove darkness
 Mejorar con IA… ⇒ Enhance with AI…
 ✦ Mejorar con IA… ⇒ ✦ Enhance with AI…
 Fotos vinculadas o incrustadas… ⇒ Linked or embedded photos…
+Quitar copias repetidas de la maestra ⇒ Remove duplicated master copies
+Quitar copias ⇒ Remove copies
 Vincular las fotos a archivos en una carpeta (el documento va más ligero) o meterlas en el documento ⇒ Link photos to files in a folder (lighter document) or keep them inside the document
 Mejorar foto ⇒ Enhance photo
 Mejorar foto con IA ⇒ Enhance photo with AI
@@ -15726,6 +15728,72 @@ window.__msp = { pick: msPick, go: msGo, ask: msAsk };
 /* v219: lo guardado de la maestra y las miniaturas se rehace al cambiar algo desde el panel o al cargar una fuente (sin esperar al historial) */
 { const _sp = setProp; setProp = function () { miDirty(); PGT_C.clear(); return _sp.apply(this, arguments); }; }
 try { document.fonts.addEventListener('loadingdone', () => { miDirty(); PGT_C.clear(); }); } catch (e) { }
+/* ============================================================
+   v266 · Copias que tapan lo de la página maestra
+   Usuario: «moví las letras del menú a la página master pero siguen apareciendo solo en la página 1 y no aparecen en las demás,
+   están como congeladas». En su menú Mezcalito la maestra sí tenía el texto legal y el crédito y se dibujaban en todas las páginas,
+   pero en varias páginas seguían las copias VIEJAS (texto blanco del pie oscuro de antes) justo encima: tapaban el texto de la maestra
+   y, al hacer clic ahí, se elegía la copia vieja en vez de lo de la maestra.
+   Ahora R Studio encuentra los objetos de una página que repiten algo de su maestra en el mismo sitio (mismo texto / misma foto /
+   misma forma) y avisa con un botón «Quitar copias». También en Insertar › «Quitar copias repetidas de la maestra». ⌘Z lo deshace.
+   ============================================================ */
+{
+  const EN = () => document.documentElement.lang === 'en';
+  const T = (es, en) => EN() ? en : es;
+  const norm = s => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+  const txtOf = o => norm(o.text);
+  const iou = (a, b) => { const x0 = Math.max(a.x, b.x), y0 = Math.max(a.y, b.y), x1 = Math.min(a.x + a.w, b.x + b.w), y1 = Math.min(a.y + a.h, b.y + b.h); const i = Math.max(0, x1 - x0) * Math.max(0, y1 - y0), u = a.w * a.h + b.w * b.h - i; return u > 0 ? i / u : 0; };
+  function same(o, c) {
+    if (o.type !== c.type) return false; const a = bb(o), b = bb(c); if (!a || !b) return false;
+    if (o.type === 'text') {
+      const s = txtOf(o), t = txtOf(c); if (!s || !t) return false;
+      const near = Math.hypot((a.x + a.w / 2) - (b.x + b.w / 2), (a.y + a.h / 2) - (b.y + b.h / 2)) <= Math.max(30, Math.min(a.h, b.h) * .8);
+      return near && (s === t || (Math.min(s.length, t.length) > 20 && (s.includes(t) || t.includes(s))));
+    }
+    if (o.type === 'image') return typeof o.href === 'string' && o.href === c.href && iou(a, b) > .6;
+    if (o.type === 'group') return false;
+    return JSON.stringify(o.fill) === JSON.stringify(c.fill) && iou(a, b) > .85;
+  }
+  /* objetos de cada página que repiten algo de su maestra en el mismo sitio */
+  function msDupes() {
+    const out = []; if (!S.pages.some(p => p.master)) return out;
+    const byPage = new Map(); S.objs.forEach(o => { if (o.hidden) return; const pi = pageOf(o); if (pi < 0) return; if (!byPage.has(pi)) byPage.set(pi, []); byPage.get(pi).push(o); });
+    S.pages.forEach((p, pi) => {
+      if (p.master || !masterOf(p)) return; const own = byPage.get(pi); if (!own || !own.length) return;
+      const its = masterItems(p); if (!its.length) return;
+      for (const o of own) { const c = its.find(c => same(o, c)); if (c) out.push({ o, p, c }); }
+    });
+    return out;
+  }
+  function msDedupe(quiet) {
+    const L = msDupes(); if (!L.length) { if (!quiet) toast(T('No hay copias repetidas de la maestra', 'No duplicated master copies')); return 0; }
+    const ids = new Set(L.map(d => d.o.id)), pages = new Set(L.map(d => d.p.id));
+    try { msChipClose(); } catch (e) { }
+    S.objs = S.objs.filter(o => !ids.has(o.id)); S.sel = S.sel.filter(id => !ids.has(id));
+    S.lastLabel = T('Quitar copias de la maestra', 'Remove master duplicates'); commit(); render(); buildPanel();
+    toast(T(`Se quitaron ${ids.size} copia${ids.size === 1 ? '' : 's'} en ${pages.size} página${pages.size === 1 ? '' : 's'}: ahora se ve lo de la maestra`, `Removed ${ids.size} duplicate${ids.size === 1 ? '' : 's'} on ${pages.size} page${pages.size === 1 ? '' : 's'}: the master now shows`));
+    return ids.size;
+  }
+  /* aviso: una vez por cada conjunto de copias (si lo cierras no vuelve a salir para esas mismas) */
+  const SEEN = new Set(); let tt = 0;
+  function check() {
+    try {
+      if (typeof DOCS !== 'undefined' && DOCS.home) return; if (S.drag || S.editing || S.mode !== 'maqueta') return;
+      const L = msDupes(); if (!L.length) return; const sig = L.map(d => d.o.id).sort().join(','); if (SEEN.has(sig)) return; SEEN.add(sig);
+      const pages = [...new Set(L.map(d => pageLabel(d.p)))], ex = msName(L[0].c), r = cv.getBoundingClientRect();
+      msChip(T(`En ${pages.length === 1 ? 'la ' + esc(pages[0]) : pages.length + ' páginas (' + esc(pages.slice(0, 4).join(', ')) + (pages.length > 4 ? '…' : '') + ')'} hay ${L.length} copia${L.length === 1 ? '' : 's'} vieja${L.length === 1 ? '' : 's'} encima de lo de la maestra (p. ej. «${esc(ex)}»): lo tapan y al hacer clic eliges la copia.`,
+        `${L.length} old cop${L.length === 1 ? 'y sits' : 'ies sit'} on top of the master items on ${pages.length === 1 ? esc(pages[0]) : pages.length + ' pages'} (e.g. «${esc(ex)}»): they cover the master and clicks pick the copy.`),
+        r.left + r.width / 2, r.top + 20, () => msDedupe(false), T('Quitar copias', 'Remove copies'));
+      clearTimeout(msChip.t); msChip.t = setTimeout(msChipClose, 20000);
+    } catch (e) { console.error(e); }
+  }
+  const later = ms => { clearTimeout(tt); tt = setTimeout(() => { const go = () => check(); if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 3000 }); else go(); }, ms); };
+  { const _c = commit; commit = function () { const r = _c.apply(this, arguments); later(1500); return r; }; }
+  { const _s = window.docSwitch; if (_s) window.docSwitch = function () { const r = _s.apply(this, arguments); later(1500); return r; }; }
+  setTimeout(() => later(0), 5000);
+  ACT['ms-dedupe'] = () => msDedupe(false);
+  window.__msd = { dupes: msDupes, dedupe: msDedupe, check, seen: SEEN };
+}
 /* ============ Páginas enfrentadas (pliegos) ============
    Para libros, revistas y folletos: las páginas se colocan de dos en dos, pegadas por el lomo (izquierda | derecha). La primera puede ir
    sola a la derecha (portada) o empezar ya en pliego. Los márgenes pasan a ser interior/exterior (las izquierdas van en espejo) y, si se
@@ -26394,6 +26462,22 @@ window.__regresion = async function () {
         undo(); const b1 = findDeep(S.objs, a1.id), deshace = !!b1 && !b1.adj;
         S.objs = S.objs.filter(o => ![ref.id, a1.id, a2.id].includes(o.id)); S.sel = []; commit(); render();
         chk('Mismo tono que esta foto: las demás se acercan al tono de la referencia con curvas lisas, conservan los retoques y ⌘Z lo deshace', cerca && conserva && hist && deshace, JSON.stringify({ R: R.map(Math.round), A1: A1.map(Math.round), A2: A2.map(Math.round), conserva, hist, deshace })); }
+      { /* v266: copias viejas encima de lo de la maestra (tapaban el texto de la maestra): se encuentran y se quitan; ⌘Z */
+        const p0 = S.pages.slice(), o0 = S.objs.slice(), pg0 = S.pg; let r = {};
+        try {
+          const M = mkPage(400, 300, 'M'); M.master = true; M.x = 0; M.y = 1000; const A = mkPage(400, 300, ''); A.x = 0; A.y = 0; A.mid = M.id; const B = mkPage(400, 300, ''); B.x = 500; B.y = 0; B.mid = M.id;
+          S.pages = [A, B, M]; const t = mkText ? mkText(20, 1250, 'Aviso legal de prueba para la maestra') : mk('text', { text: 'Aviso legal de prueba para la maestra', cx: 200, cy: 1250, w: 300, h: 20 });
+          const tb = bb(t), dy = 1000; const copia = Object.assign(clone(t), { id: 'o' + (900000 + Math.floor(Math.random() * 9999)), fill: '#ffffff' }); mv(copia, 500, -dy);
+          const otro = Object.assign(clone(t), { id: 'o' + (910000 + Math.floor(Math.random() * 9999)), text: 'Otra cosa distinta' }); mv(otro, 0, -dy - 100);
+          S.objs = [t, copia, otro]; commit();
+          const d = __msd.dupes(); r.found = d.length === 1 && d[0].o.id === copia.id;
+          const n = __msd.dedupe(true); r.quit = n === 1 && !S.objs.some(o => o.id === copia.id) && S.objs.some(o => o.id === otro.id) && S.objs.some(o => o.id === t.id);
+          undo(); r.undo = S.objs.some(o => o.id === copia.id);
+          { const tt = top(t.id); tt.frame = true; tt.w = 300; tt.h = 40; } commit(); const ida = (svgDoc(A, pageItems(0)).match(new RegExp('clipPath id="(tc_' + t.id + '[^"]*)"')) || [])[1], idb = (svgDoc(B, pageItems(1)).match(new RegExp('clipPath id="(tc_' + t.id + '[^"]*)"')) || [])[1];
+          r.recorte = !!ida && !!idb && ida !== idb; /* v266: antes el mismo recorte en todas las páginas → el texto de la maestra solo se veía en la 1.ª */
+        } catch (e) { r.err = String(e); }
+        finally { S.pages = p0; S.objs = o0; S.pg = pg0; commit(); render(); buildPanel(); }
+        chk('Maestra: los marcos de texto de la maestra se ven en TODAS las páginas (recorte propio) y las copias viejas que los tapan se encuentran y se quitan; ⌘Z', r.found && r.quit && r.undo && r.recorte, JSON.stringify(r)); }
       { /* v265: exportar PDF con fotos grandes: copias a la medida mientras dura, el documento vuelve con sus originales, y estado visible */
         const c = mkCanvas(4000, 3000), x = c.getContext('2d'); x.fillStyle = '#c84'; x.fillRect(0, 0, 4000, 3000); x.fillStyle = '#248'; x.fillRect(900, 700, 1800, 1300); for (let i = 0; i < 60000; i++) { x.fillStyle = `rgb(${Math.random() * 255 | 0},${Math.random() * 255 | 0},90)`; x.fillRect(Math.random() * 4000, Math.random() * 3000, 9, 9); }
         const h = c.toDataURL('image/jpeg', .9), p = S.pages[S.pg], o = mk('image', { href: h, cx: p.x + p.w / 2, cy: p.y + p.h / 2, w: Math.min(p.w, 300), h: Math.min(p.w, 300) * .75, rot: 0, adj: { exp: .3 } }); S.objs.push(o); commit();
