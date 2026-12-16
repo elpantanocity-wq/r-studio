@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v261</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v262</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -6679,6 +6679,7 @@ Mismo tono en todas ⇒ Same tone on all
 Mismo tono que esta foto (a todas) ⇒ Same tone as this photo (all)
 A las seleccionadas ⇒ To the selected
 Fuerza ⇒ Strength
+Escribe qué quieres cambiar ⇒ Write what you want to change
 Arreglo rápido ⇒ Quick fix
 Colores normales ⇒ Normal colours
 Quitar lo oscuro ⇒ Remove darkness
@@ -24465,20 +24466,122 @@ AIL.enhance = async (src, mix, onp) => {
   ox.globalAlpha = Math.max(0, Math.min(1, mix)); ox.drawImage(up, 0, 0, P.ow, P.oh); ox.globalAlpha = 1; /* la versión de la IA encima, con la fuerza elegida */
   return out;
 };
-let AIL_ENH = 75;
+let AIL_ENH = 75, AIL_ENH_TXT = '', AIL_ENH_WHERE = 'mac';
+/* v262 · escribir qué cambios quieres. En tu Mac: las palabras se convierten en ajustes de Develop (+ limpieza con IA);
+   con IA por internet (Gemini / OpenAI / OpenRouter, con tu llave): la foto y la petición van al proveedor y vuelve editada. */
+const AIL_RULES = [
+  [/m[aá]s (luz|clar)|aclar|ilumin|brighter|lighter|more light|too dark|muy oscura/, { exp: .35 }],
+  [/m[aá]s oscur|oscurec|darker|less light|menos luz|muy clara|too bright/, { exp: -.3 }],
+  [/sombra|shadow|quitar lo oscuro/, { sh: 30 }],
+  [/quemad|brillos|reflejo|blown|highlight|altas luces/, { hi: -40, wh: -15 }],
+  [/menos contraste|less contrast|suave|soft/, { con: -20 }],
+  [/m[aá]s contraste|more contrast|(?<!menos |less )contrast|punch/, { con: 22 }],
+  [/menos color|apagad|less colou?r|muted|desatur|chillon|chillón/, { sat: -25 }],
+  [/m[aá]s color|vivo|viva|intens|vibrant|saturat|colorful|colou?rful|more colou?r/, { vib: 28, sat: 6 }],
+  [/blanco y negro|b\s*\/\s*n|black and white|b&w|monochrome|gris/, { bw: 1 }],
+  [/c[aá]lid|warm|amarill|dorad|golden/, { temp: 15 }],
+  [/fr[ií]a|cool|azul|blue/, { temp: -15 }],
+  [/verde|green tint|tinte/, { tint: 10 }],
+  [/neblina|niebla|haze|lavad|washed/, { dehaze: 25 }],
+  [/textura|texture|detalle|detail|crujient|crisp/, { tex: 20, clar: 12 }],
+  [/n[ií]tid|enfoc|sharp|focus|borros|blur/, { sharp: 40 }],
+  [/ruido|grano|noise|grain/, { nr: 40 }],
+  [/vi[nñ]eta|vignette|bordes oscuros/, { vig: -25 }],
+  [/apetitos|antoj|sabros|deliciou|appetiz|tasty|mouth/, { vib: 18, con: 12, temp: 6, tex: 15, sharp: 20 }],
+  [/profesional|revista|magazine|professional|mejor|better|bonit|pretty|nice/, { vib: 12, con: 10, clar: 8, sharp: 15 }],
+];
+const AIL_CLEAN = /borros|blur|n[ií]tid|sharp|enfoc|ruido|noise|grano|grain|cuadrit|pixel|compres|jpeg|calidad|quality|baja resoluci|low res|mejor|better|profesional|professional|limpi|clean|restaur|restor|vieja|old/;
+AIL.parseEdit = txt => {
+  const t = String(txt || '').toLowerCase().normalize('NFC'), adj = {}, hits = [];
+  /* cada parte de la frase con su intensidad: «más luz y un poco más cálida» → luz normal, calidez a la mitad */
+  for (const part of t.split(/,|;|\.|\by\b|\band\b|\btambi[eé]n\b|\bpero\b|\bbut\b/)) { if (!part.trim()) continue;
+    const k = /un poco|poquito|ligera|leve|slight|a bit|a little/.test(part) ? .5 : /mucho|muy |bastante|a lot|much |very /.test(part) ? 1.6 : 1;
+    for (const [rx, d] of AIL_RULES) if (rx.test(part)) { hits.push(rx.source.split('|')[0]); for (const key in d) adj[key] = key === 'bw' ? 1 : (adj[key] || 0) + d[key] * k; } }
+  /* lo que pide cosas nuevas (añadir, quitar, cambiar el fondo…) no se puede con ajustes: eso es para la IA por internet */
+  const gen = /a[nñ]ad|agreg|pon(er|le)? |quit(a|ar) (el|la|los|las) |cambi(a|ar) (el|la) fondo|fondo (de|blanco|negro)|background|add |remove |replace|reemplaz|sin (el|la) |mesa|plato nuevo|persona|texto/.test(t);
+  return { adj, clean: !t.trim() || AIL_CLEAN.test(t), hits, gen, any: Object.keys(adj).length > 0 };
+};
+const AIL_ADJ_LIM = { exp: [-3, 3] };
+function ailApplyAdj(o, adj) {
+  for (const key in adj) { const [mn, mx] = AIL_ADJ_LIM[key] || [-100, 100], cur = (o.adj && o.adj[key]) || 0, v = key === 'bw' ? 1 : Math.max(mn, Math.min(mx, key === 'exp' ? +(cur + adj[key]).toFixed(2) : Math.round(cur + adj[key]))); if (typeof setAdj === 'function') setAdj(o, key, v); else { o.adj = Object.assign({}, o.adj || {}); o.adj[key] = v; } }
+}
+const ailNetProv = () => { try { const c = aiLoad(), K = c.keys || {}; return ['anthropic', 'gemini', 'openai', 'openrouter'].filter(p => String(K[p] || '').trim()); } catch (e) { return []; } };
+const ailFit = (src, W, H) => { const c = ailCanvas(W, H), x = c.getContext('2d'), k = Math.max(W / src.width, H / src.height); x.imageSmoothingQuality = 'high'; x.drawImage(src, (W - src.width * k) / 2, (H - src.height * k) / 2, src.width * k, src.height * k); return c; };
+/* la foto va al proveedor (≤1536 px) con la petición; vuelve la foto editada */
+AIL.netEdit = async (src, txt, prov) => {
+  const cfg = aiLoad(), key = String((cfg.keys || {})[prov] || '').trim(), model = String(((cfg.imgModels || {})[prov]) || (typeof AIG_MODEL !== 'undefined' && AIG_MODEL[prov]) || '').trim();
+  if (!key) throw new Error('Falta la llave'); const L = Math.max(src.width, src.height), k = Math.min(1, 1536 / L), sm = ailFit(src, Math.round(src.width * k), Math.round(src.height * k)), url = sm.toDataURL('image/jpeg', .92), b64 = url.split(',')[1];
+  const prompt = 'Edit this photo: ' + txt + '. Keep everything else exactly the same: same composition, framing, food, plates and lighting unless asked. Photorealistic, high quality, no text, no watermark.';
+  const fail = r => r.text().then(t => { let j = null; try { j = JSON.parse(t); } catch (e) { } throw new Error((j && j.error && (j.error.message || j.error)) || ('Error ' + r.status + ' del proveedor')); });
+  let out = null;
+  if (prov === 'gemini') {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: [{ parts: [{ inline_data: { mime_type: 'image/jpeg', data: b64 } }, { text: prompt }] }], generationConfig: { responseModalities: ['IMAGE', 'TEXT'] } }) });
+    if (!r.ok) await fail(r); const j = await r.json(); ((((j.candidates || [])[0] || {}).content || {}).parts || []).forEach(p => { const d = p.inlineData || p.inline_data; if (d && d.data && !out) out = 'data:' + (d.mimeType || d.mime_type || 'image/png') + ';base64,' + d.data; });
+  } else if (prov === 'openai') {
+    const fd = new FormData(), blob = await (await fetch(url)).blob(); fd.append('model', /dall-e/.test(model) ? 'gpt-image-1' : model); fd.append('prompt', prompt); fd.append('image', blob, 'foto.jpg');
+    const r = await fetch('https://api.openai.com/v1/images/edits', { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: fd });
+    if (!r.ok) await fail(r); const j = await r.json(); const d = (j.data || [])[0]; if (d) out = d.b64_json ? 'data:image/png;base64,' + d.b64_json : d.url;
+  } else {
+    const r = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: JSON.stringify({ model, modalities: ['image', 'text'], messages: [{ role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url } }] }] }) });
+    if (!r.ok) await fail(r); const j = await r.json(); ((((j.choices || [])[0] || {}).message || {}).images || []).forEach(im => { const u = im.image_url && im.image_url.url; if (u && !out) out = u; });
+  }
+  if (!out) throw new Error('La IA respondió sin imagen (prueba a decirlo de otra forma)');
+  const im = await loadImg(out); return ailFit(im, src.width, src.height); /* mismo tamaño y forma que la foto */
+};
+/* v262 · Claude no hace imágenes, pero mira la foto y lo que pides y decide los ajustes de Develop (y si hay que limpiarla) */
+const AIL_ADJ_KEYS = 'exp(-3..3 stops), con, hi, sh, wh, bl, temp, tint, vib, sat, clar, dehaze, tex, sharp(0..150), nr(0..100), vig (all -100..100 unless noted)';
+AIL.claudeAdj = async (src, txt, cur) => {
+  const cfg = aiLoad(), key = String((cfg.keys || {}).anthropic || '').trim(), model = String((cfg.models || {}).anthropic || (AI_PROV.anthropic || {}).model || 'claude-sonnet-5-5').trim(), base = String((cfg.bases || {}).anthropic || 'https://api.anthropic.com').replace(/\/+$/, '');
+  if (!key) throw new Error('Falta la llave de Claude'); const k = Math.min(1, 1000 / Math.max(src.width, src.height)), b64 = ailFit(src, Math.round(src.width * k), Math.round(src.height * k)).toDataURL('image/jpeg', .85).split(',')[1];
+  const sys = 'You are a professional food photo retoucher inside a Lightroom-like editor. Look at the photo and the user request (Spanish or English). Reply ONLY with JSON: {"adj":{...},"clean":true|false,"note":"short summary in the language of the request"}. "adj" holds CHANGES (deltas to add to the current values) using keys ' + AIL_ADJ_KEYS + '. Use only keys that help; keep it natural, appetizing and not overdone. "clean":true only if the photo is blurry, noisy, low resolution or has compression blocks, or the user asks for it. If the request needs adding/removing objects or changing the background, do what you can with adjustments and say in "note" that it needs an image AI (Gemini/OpenAI).';
+  const r = await fetch(base + '/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model, max_tokens: 600, system: sys, messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } }, { type: 'text', text: 'Current values: ' + JSON.stringify(cur || {}) + '\nRequest: ' + (txt || 'make this photo look its best') }] }] }) });
+  const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) { }
+  if (!r.ok) throw new Error((j && j.error && (j.error.message || j.error)) || ('Error ' + r.status + ' de Claude'));
+  const out = ((j && j.content) || []).map(c => c.text || '').join(''), m = out.match(/\{[\s\S]*\}/); if (!m) throw new Error('Claude no mandó los ajustes');
+  const res = JSON.parse(m[0]), adj = {}, ok = new Set(['exp', 'con', 'hi', 'sh', 'wh', 'bl', 'temp', 'tint', 'vib', 'sat', 'clar', 'dehaze', 'tex', 'sharp', 'nr', 'vig']);
+  for (const kk in (res.adj || {})) { const v = +res.adj[kk]; if (ok.has(kk) && isFinite(v) && v) adj[kk] = v; }
+  return { adj, clean: !!res.clean, note: String(res.note || '').slice(0, 160), any: Object.keys(adj).length > 0 };
+};
 async function ailEnhance() {
-  const o = ailPhoto(); if (!o) return toast('Elige primero la foto que quieres mejorar'); await AIL.scan(); if (!AIL.ok('esrgan')) return ailInstallDlg(); if (AIL.busy) return toast('Espera: la IA está trabajando');
-  const src = await ailPhotoCanvas(o), P = AIL.enhancePlan(src.width, src.height), secs = Math.max(3, Math.round(P.tiles * (AIL.gpu === false ? 3 : .65)));
-  const F = [[50, 'Suave'], [75, 'Normal'], [100, 'Fuerte']];
-  const EN = document.documentElement.lang === 'en', T = secs > 90 ? Math.round(secs / 60) + ' min' : secs + ' s', big = P.ow > src.width;
-  const body = EN
-    ? `<p style="margin:0 0 8px">For photos the sliders can't fix: the AI removes <b>noise</b>, <b>blur</b> and compression <b>blocks</b>, and restores edges.</p><p class="hint" style="margin:0 0 8px">Photo: ${src.width} × ${src.height} px → becomes <b>${P.ow} × ${P.oh} px</b>${big ? ' (double, prints better)' : ''}. Takes about <b>${T}</b>. ⌘Z undoes it.</p>`
-    : `<p style="margin:0 0 8px">Para fotos que no se arreglan con los ajustes: la IA quita el <b>ruido</b>, lo <b>borroso</b> y los <b>cuadritos</b> de la compresión, y recupera bordes.</p><p class="hint" style="margin:0 0 8px">Foto: ${src.width} × ${src.height} px → queda de <b>${P.ow} × ${P.oh} px</b>${big ? ' (el doble, para imprimir mejor)' : ''}. Tarda unos <b>${T}</b>. ⌘Z la devuelve.</p>`;
-  const ok = await new Promise(res => window.PLG_dlg('Mejorar foto con IA', body + `<div class="row" style="gap:6px;align-items:center"><span class="hint">Fuerza</span>${F.map(([v, l]) => `<label style="display:flex;gap:4px;align-items:center"><input type="radio" name="aienh" value="${v}" ${v === AIL_ENH ? 'checked' : ''}>${l}</label>`).join('')}</div>`, { ok: 'Mejorar', onOk: m => { const r = m.querySelector('input[name=aienh]:checked'); AIL_ENH = r ? +r.value : 75; res(true); }, onOpen: m => m.addEventListener('click', e => { if (e.target === m || (e.target.closest('[data-dl]') || {}).dataset?.dl === 'cancel') res(false); }) }));
+  const o = ailPhoto(); if (!o) return toast('Elige primero la foto que quieres mejorar'); await AIL.scan(); if (AIL.busy) return toast('Espera: la IA está trabajando');
+  const haveLocal = AIL.ok('esrgan'), nets = ailNetProv(), EN = document.documentElement.lang === 'en', PN = { anthropic: 'Claude', gemini: 'Google Gemini', openai: 'OpenAI', openrouter: 'OpenRouter' };
+  const src = await ailPhotoCanvas(o), P = AIL.enhancePlan(src.width, src.height), secs = Math.max(3, Math.round(P.tiles * (AIL.gpu === false ? 3 : .65))), T = secs > 90 ? Math.round(secs / 60) + ' min' : secs + ' s', big = P.ow > src.width;
+  const F = [[50, 'Suave'], [75, 'Normal'], [100, 'Fuerte']], esc2 = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  if (!nets.includes(AIL_ENH_WHERE)) AIL_ENH_WHERE = 'mac';
+  const intro = EN ? `<p style="margin:0 0 8px">Write what you want to change, or leave it empty to just clean the photo (noise, blur, compression blocks).</p>` : `<p style="margin:0 0 8px">Escribe qué quieres cambiar, o déjalo vacío para solo limpiar la foto (ruido, borroso, cuadritos de la compresión).</p>`;
+  const ta = `<textarea id="aienh-t" rows="3" style="width:100%;box-sizing:border-box;resize:vertical;margin:0 0 8px" placeholder="${EN ? 'e.g. more light, more vivid colours, sharper, warmer, more appetizing' : 'ej.: más luz, colores más vivos, más nítida, más cálida, más apetitosa'}">${esc2(AIL_ENH_TXT)}</textarea>`;
+  const where = `<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 6px"><span class="hint">${EN ? 'Do it' : 'Hacerlo'}</span><label style="display:flex;gap:4px;align-items:center"><input type="radio" name="aienh-w" value="mac" ${AIL_ENH_WHERE === 'mac' ? 'checked' : ''}>${EN ? 'On this Mac (no internet)' : 'En tu Mac (sin internet)'}</label>` + nets.map(p => `<label style="display:flex;gap:4px;align-items:center"><input type="radio" name="aienh-w" value="${p}" ${AIL_ENH_WHERE === p ? 'checked' : ''}>${EN ? 'Online AI' : 'IA por internet'} · ${PN[p]}${p === 'anthropic' ? (EN ? ' (adjusts the sliders)' : ' (mueve los ajustes)') : ''}</label>`).join('') + `</div>` +
+    `<p class="hint" style="margin:0 0 8px">${nets.some(p => p !== 'anthropic') ? (EN ? 'On this Mac it understands light, colour, warmth, sharpness, noise… To add, remove or change things (background, objects) use online AI: the photo is sent to the provider with your key.' : 'En tu Mac entiende luz, color, calidez, nitidez, ruido… Para añadir, quitar o cambiar cosas (fondo, objetos) usa la IA por internet: la foto se manda al proveedor con tu llave.') : (EN ? 'On this Mac it understands light, colour, warmth, sharpness, noise…' + (nets.includes('anthropic') ? ' Claude looks at the photo and picks the exact sliders (the photo is sent to Anthropic with your key).' : '') + ' To add, remove or change things (background, objects) you need an OpenAI, Gemini or OpenRouter key in the AI tab.' : 'En tu Mac entiende luz, color, calidez, nitidez, ruido…' + (nets.includes('anthropic') ? ' Claude mira la foto y elige los ajustes exactos (la foto se manda a Anthropic con tu llave).' : '') + ' Para añadir, quitar o cambiar cosas (fondo, objetos) hace falta una llave de OpenAI, Gemini u OpenRouter en la pestaña IA.')}</p>`;
+  const info = `<p class="hint" style="margin:0 0 8px">${EN ? `Photo: ${src.width} × ${src.height} px${big ? ` → cleaning makes it <b>${P.ow} × ${P.oh} px</b> (double, prints better)` : ''}. Cleaning takes about <b>${T}</b>. ⌘Z undoes it.` : `Foto: ${src.width} × ${src.height} px${big ? ` → al limpiarla queda de <b>${P.ow} × ${P.oh} px</b> (el doble, para imprimir mejor)` : ''}. Limpiar tarda unos <b>${T}</b>. ⌘Z la devuelve.`}</p>`;
+  const str = `<div class="row" style="gap:6px;align-items:center"><span class="hint">Fuerza</span>${F.map(([v, l]) => `<label style="display:flex;gap:4px;align-items:center"><input type="radio" name="aienh" value="${v}" ${v === AIL_ENH ? 'checked' : ''}>${l}</label>`).join('')}</div>`;
+  const ok = await new Promise(res => window.PLG_dlg('Mejorar foto con IA', intro + ta + where + info + str, { w: 520, ok: 'Mejorar', onOk: m => { const r = m.querySelector('input[name=aienh]:checked'), w = m.querySelector('input[name=aienh-w]:checked'); AIL_ENH = r ? +r.value : 75; AIL_ENH_WHERE = w ? w.value : 'mac'; AIL_ENH_TXT = (m.querySelector('#aienh-t') || {}).value || ''; res(true); }, onOpen: m => { const t = m.querySelector('#aienh-t'); if (t) setTimeout(() => t.focus(), 30); m.addEventListener('click', e => { if (e.target === m || (e.target.closest('[data-dl]') || {}).dataset?.dl === 'cancel') res(false); }); } }));
   if (!ok) return;
-  AIL.busy = true; const t0 = performance.now(); let last = 0; toast('Mejorando con IA…');
-  try { const out = await AIL.enhance(src, AIL_ENH / 100, p => { const n = Math.round(p * 100); if (n >= last + 10) { last = n; toast((document.documentElement.lang === 'en' ? 'Enhancing with AI… ' : 'Mejorando con IA… ') + n + ' %'); } }); ailSetPhoto(top(o.id) || o, out, 'Mejorar con IA'); toast(document.documentElement.lang === 'en' ? `Photo enhanced (${Math.round((performance.now() - t0) / 1000)} s) · ⌘Z undoes it` : `Foto mejorada (${Math.round((performance.now() - t0) / 1000)} s) · ⌘Z la devuelve`); }
-  catch (e) { console.error(e); toast('La IA no pudo: ' + (e.message || e)); } finally { AIL.busy = false; }
+  const txt = AIL_ENH_TXT.trim(), t0 = performance.now(), sec = () => Math.round((performance.now() - t0) / 1000);
+  /* ---- por internet ---- */
+  let pe = null;
+  if (AIL_ENH_WHERE === 'anthropic') {
+    AIL.busy = true; toast(EN ? 'Asking Claude…' : 'Preguntando a Claude…');
+    try { pe = await AIL.claudeAdj(src, txt, (top(o.id) || o).adj); pe.gen = false; } catch (e) { console.error(e); AIL.busy = false; return toast((EN ? 'Claude could not: ' : 'Claude no pudo: ') + (e.message || e)); }
+    AIL.busy = false; if (!pe.any && !pe.clean) return toast(pe.note || (EN ? 'Claude says it already looks good' : 'Claude dice que ya está bien'));
+  } else if (AIL_ENH_WHERE !== 'mac') {
+    if (!txt) return toast(EN ? 'Write what you want to change' : 'Escribe qué quieres cambiar');
+    AIL.busy = true; toast((EN ? 'Sending to ' : 'Enviando a ') + PN[AIL_ENH_WHERE] + '…');
+    try { const out = await AIL.netEdit(src, txt, AIL_ENH_WHERE); ailSetPhoto(top(o.id) || o, out, 'IA: ' + txt.slice(0, 40)); toast((EN ? `Done (${sec()} s) · ⌘Z undoes it` : `Listo (${sec()} s) · ⌘Z la devuelve`)); }
+    catch (e) { console.error(e); toast((EN ? 'The AI could not: ' : 'La IA no pudo: ') + (e.message || e)); } finally { AIL.busy = false; }
+    return;
+  }
+  /* ---- en tu Mac ---- */
+  if (!pe) pe = AIL.parseEdit(txt);
+  if (txt && !pe.any && !pe.clean) return toast(pe.gen ? (EN ? 'That needs online AI (add/remove/change things). Connect a key in the AI tab.' : 'Eso necesita la IA por internet (añadir/quitar/cambiar cosas). Conecta una llave en la pestaña IA.') : (EN ? 'I did not understand. Try: more light, more colour, sharper, warmer…' : 'No lo entendí. Prueba: más luz, más color, más nítida, más cálida…'));
+  if (pe.clean && !haveLocal) { if (!pe.any) return ailInstallDlg(); pe.clean = false; }
+  AIL.busy = true; let last = 0;
+  try {
+    let target = top(o.id) || o;
+    if (pe.clean) { toast(EN ? 'Enhancing with AI…' : 'Mejorando con IA…'); const out = await AIL.enhance(src, AIL_ENH / 100, p => { const n = Math.round(p * 100); if (n >= last + 10) { last = n; toast((EN ? 'Enhancing with AI… ' : 'Mejorando con IA… ') + n + ' %'); } }); const alpha = /^data:image\/png/.test(target.href); target.href = alpha ? out.toDataURL('image/png') : out.toDataURL('image/jpeg', .95); try { if (typeof RAS !== 'undefined' && RAS.has(target.id)) RAS.set(target.id, { cv: out, href: target.href }); } catch (e) { } }
+    if (pe.any) ailApplyAdj(target, pe.adj);
+    S.lastLabel = txt ? 'IA: ' + txt.slice(0, 40) : 'Mejorar con IA'; commit(); render(); buildPanel();
+    toast((EN ? `Done (${sec()} s)` : `Listo (${sec()} s)`) + (pe.any ? (EN ? ' · sliders moved in Develop' : ' · movido en los ajustes de Develop') : '') + (pe.note ? ' · ' + pe.note : '') + (pe.gen && nets.some(p => p !== 'anthropic') ? (EN ? ' · to add/remove things choose online AI' : ' · para añadir/quitar cosas elige IA por internet') : '') + ' · ⌘Z');
+  } catch (e) { console.error(e); toast((EN ? 'The AI could not: ' : 'La IA no pudo: ') + (e.message || e)); } finally { AIL.busy = false; }
 }
 Object.assign(ACT, { 'ai-install': ailInstallDlg, 'ai-erase': async () => { await AIL.scan(); if (!AIL.ok('lama')) return ailInstallDlg(); setTool('aierase'); toast(XT.aierase.tip); }, 'ai-enhance': ailEnhance, 'ai-up2': () => ailUpscale(2), 'ai-up4': () => ailUpscale(4), 'ai-subject': () => { if (window.__rmbgOpen) window.__rmbgOpen(); } });
 /* ---- sección en la pestaña IA ---- */
@@ -25916,6 +26019,9 @@ window.__regresion = async function () {
         undo(); const b1 = findDeep(S.objs, a1.id), deshace = !!b1 && !b1.adj;
         S.objs = S.objs.filter(o => ![ref.id, a1.id, a2.id].includes(o.id)); S.sel = []; commit(); render();
         chk('Mismo tono que esta foto: las demás se acercan al tono de la referencia con curvas lisas, conservan los retoques y ⌘Z lo deshace', cerca && conserva && hist && deshace, JSON.stringify({ R: R.map(Math.round), A1: A1.map(Math.round), A2: A2.map(Math.round), conserva, hist, deshace })); }
+      { /* v262: escribir los cambios: en tu Mac las palabras mueven los ajustes; lo que pide cosas nuevas va a la IA por internet */
+        const a = __ail.parseEdit('más luz y colores más vivos, un poco más cálida'), b = __ail.parseEdit('make it sharper, less noise'), c = __ail.parseEdit('quita el plato de la izquierda'), d = __ail.parseEdit('');
+        chk('Mejorar con IA: entiende lo escrito (luz, color, calidez, nitidez) y separa lo que necesita IA por internet', a.adj.exp > 0 && a.adj.vib > 0 && a.adj.temp > 0 && a.adj.temp < 15 && b.adj.sharp > 0 && b.clean && c.gen && !c.any && d.clean && !d.any, JSON.stringify({ a: a.adj, b: b.adj, c: c.gen, d: d.clean })); }
       { /* v261: «Mejorar con IA»: botón en Arreglo rápido, menú Foto y pestaña IA; foto pequeña sale al doble, grande igual */
         const p1 = __ail.enhancePlan(800, 600), p2 = __ail.enhancePlan(4000, 3000), btn = /ai-enhance/.test(window.fixRapidoHtml ? fixRapidoHtml() : '');
         chk('Mejorar con IA: existe la acción, el botón en Arreglo rápido y el plan de tamaño (pequeña ×2, grande igual, trabajo ≤1400 px)', !!ACT['ai-enhance'] && btn && p1.ow === 1600 && p1.oh === 1200 && p2.ow === 4000 && Math.round(4000 * p2.k) === 1400, JSON.stringify({ p1, p2, btn })); }
