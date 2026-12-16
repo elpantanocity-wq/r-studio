@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v264</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v265</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -4284,7 +4284,9 @@ function pdfSheets(regs) { const on = (window.__pdfPrintTmp || window.__pdfPrint
 function pdfSheetBox(sheet) { const ps = sheet.map(q => q[0]), x = Math.min(...ps.map(p => p.x)), y = Math.min(...ps.map(p => p.y)); return Object.assign({}, ps[0], { x, y, w: Math.max(...ps.map(p => p.x + p.w)) - x, h: Math.max(...ps.map(p => p.y + p.h)) - y, dpi: pgDpi(ps[0]) }); }
 async function buildPDF(k) {
   const pages = [];
-  for (const sheet of pdfSheets(S.pages.map((p, i) => [p, i]).filter(([p]) => !p.master && (!window.PDF_ONLY || PDF_ONLY.has(p.id))))) {
+  const SHEETS = pdfSheets(S.pages.map((p, i) => [p, i]).filter(([p]) => !p.master && (!window.PDF_ONLY || PDF_ONLY.has(p.id)))); let shI = 0;
+  for (const sheet of SHEETS) {
+    if (window.__expStep) __expStep('page', ++shI, SHEETS.length);
     const box = sheet.length > 1 ? pdfSheetBox(sheet) : sheet[0][0]; let cvn = await renderPageCanvas(sheet[0][1], k);
     if (sheet.length > 1) { const u = document.createElement('canvas'), x = u.getContext('2d'), at = (c2, q) => x.drawImage(c2, Math.round((q.x - box.x) * k), Math.round((q.y - box.y) * k)); u.width = Math.round(box.w * k); u.height = Math.round(box.h * k); x.fillStyle = '#fff'; x.fillRect(0, 0, u.width, u.height); at(cvn, sheet[0][0]); for (const [q, qi] of sheet.slice(1)) at(await renderPageCanvas(qi, k), q); cvn = u; }
     const blob = await new Promise(r => cvn.toBlob(r, 'image/jpeg', .92)); if (!blob) throw new Error('jpeg');
@@ -4437,7 +4439,8 @@ async function buildVectorPDF() {
   const LAYOFF = new Set(); let nLinks = 0;
   const dt = new Date(), p2 = v => String(v).padStart(2, '0'), stamp = `${dt.getFullYear()}${p2(dt.getMonth() + 1)}${p2(dt.getDate())}${p2(dt.getHours())}${p2(dt.getMinutes())}${p2(dt.getSeconds())}`;
   const info = W.add(`/Title (${waText(PO.title || slug())}) /Producer (R Studio)${PO.author ? ` /Author (${waText(PO.author)})` : ''} /CreationDate (D:${stamp})`);
-  for (const sheet of pdfSheets(regs)) { /* v146: una hoja del PDF = una página, o un pliego entero si se exporta por pliegos */
+  const SHEETS = pdfSheets(regs); let shI = 0;
+  for (const sheet of SHEETS) { if (window.__expStep) __expStep('page', ++shI, SHEETS.length); /* v146: una hoja del PDF = una página, o un pliego entero si se exporta por pliegos */
     const two = sheet.length > 1, p = two ? pdfSheetBox(sheet) : sheet[0][0];
     const kp = 72 / pgDpi(p), base = [kp, 0, 0, -kp, -kp * p.x, kp * (p.y + p.h)], res = { gs: {}, pat: {}, xo: {}, oc: {} }, LNK = []; titles.push(pdfSheetTitle(sheet)); let gsN = 0, patN = 0, imN = 0, c = '';
     const gs = (ca, bm, op) => { const k = `ca${ca}|${bm || ''}|${op ? 1 : 0}`; if (!res.gs[k]) res.gs[k] = { n: 'G' + (gsN++), d: `/Type /ExtGState /ca ${nn(ca)} /CA ${nn(ca)}${bm ? ` /BM /${bm}` : ''}${op ? ' /OP true /op true /OPM 1' : ''}` }; return res.gs[k].n; };
@@ -5679,7 +5682,7 @@ async function mqLoad(href) {
   const c = mkCanvas(W, H), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, W, H);
   const d = x.getImageData(0, 0, W, H).data, L = new Float32Array(W * H);
   for (let i = 0, p = 0; i < L.length; i++, p += 4) L[i] = (.2126 * d[p] + .7152 * d[p + 1] + .0722 * d[p + 2]) / 255;
-  const s = { W, H, d, L, cv: c, key: href.length + '|' + href.slice(-48) };
+  const s = { W, H, d, L, cv: c, key: mqSrcKey(href) };
   if (MQSRC.size > 3) MQSRC.delete(MQSRC.keys().next().value);
   MQSRC.set(sk0, s); return s;
 }
@@ -5915,7 +5918,8 @@ function mqOvUrl(e, col) {
 }
 /* v258: la máscara ya calculada se usa sin volver a cargar la foto original (la clave sale del href). Antes, con más de 3 fotos con máscara
    en pantalla, la caché de originales (3) se vaciaba sola en bucle: las máscaras desaparecían y volvían (el fondo parpadeaba) y el programa iba lento */
-const mqSrcKey = h => h.length + '|' + h.slice(-48);
+const MQ_ALIAS = new Map(); window.__mqAlias = MQ_ALIAS; /* v265: al exportar, la copia a la medida usa las máscaras de su foto original */
+const mqSrcKey = h => { const k = h.length + '|' + h.slice(-48); return MQ_ALIAS.get(k) || k; };
 /* v259: en pantalla la máscara va por enlace corto (blob): antes su PNG entero iba en el SVG y se comparaba en cada dibujo */
 function mqBlobUrl(e) { if (e.bu) return e.bu; try { const i = e.url.indexOf(','), bin = atob(e.url.slice(i + 1)), a = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k); e.bu = URL.createObjectURL(new Blob([a], { type: 'image/png' })); } catch (x) { e.bu = e.url; } return e.bu; }
 function mqEntryKey(o, m, sk) { const core = { c: m.comps, i: m.inv, a: m.amt, f: m.fe, e: m.ed, s: m.sb || 0 }; return o.id + '|' + m.id + '|' + sk + '|' + JSON.stringify(core); }
@@ -23690,13 +23694,14 @@ window.__expa = EXPA;
     }
     /* tamaño estimado: se hace el archivo de la primera página de verdad (en segundo plano) y se multiplica */
     function est() { estP = est2(); return estP; }
-    async function est2() {
+    async function est2() { window.__expQuiet = (window.__expQuiet || 0) + 1; try { return await est3(); } finally { window.__expQuiet--; } }
+    async function est3() {
       const my = ++estN, el = m.querySelector('#xd-est'); if (!el || !m.isConnected) return;
       const f = O.fmt, area = m.querySelector('#xd-area').value, L = area === 'sel' ? [] : pagesOf(area, m.querySelector('#xd-rng').value); let bytes = 0;
       try {
         if (f === 'svg') { if (area === 'sel') bytes = svgDoc(Object.assign({}, selBounds(), { bg: 'none' }), selObjs(), { noBg: true }).length; else bytes = L.reduce((s, pi) => s + svgDoc(S.pages[pi], pageItems(pi)).length, 0); }
         else if (raster(f)) { if (area === 'sel') { el.textContent = '—'; return; } const pi = L[0], p = S.pages[pi], k = (+dpiI.value || docDpi()) / (pgDpi(p) || 96); if (p.w * k * p.h * k > 60e6) { el.textContent = 'muy grande'; return; } const bl = await rasterBlob(pi, f, k, +m.querySelector('#xd-q').value, m.querySelector('#xd-tr').checked); bytes = (bl ? bl.size : 0) * L.length; }
-        else if (f === 'pdf') { const t = readPdf(m); window.__pdfOptTmp = t.po; window.__pdfPrintTmp = Object.assign({}, window.__pdfPrint || {}, t.pp); window.PDF_ONLY = new Set(L.map(pi => S.pages[pi].id)); try { bytes = (await buildVectorPDF()).length; } finally { window.PDF_ONLY = null; window.__pdfOptTmp = window.__pdfPrintTmp = null; }
+        else if (f === 'pdf') { const t = readPdf(m); window.__pdfOptTmp = t.po; window.__pdfPrintTmp = Object.assign({}, window.__pdfPrint || {}, t.pp); window.PDF_ONLY = new Set(L.slice(0, 1).map(pi => S.pages[pi].id)); /* v265: solo la 1.ª página (antes el PDF ENTERO solo para estimar, y luego otra vez al exportar) */ try { bytes = (await buildVectorPDF()).length * L.length; } finally { window.PDF_ONLY = null; window.__pdfOptTmp = window.__pdfPrintTmp = null; }
           const st = window.__pdfStats || {}, rn = m.querySelector('#xd-rn'); if (my === estN && rn) { rn.innerHTML = [t.po.rast === 'all' ? '(Cada página se guarda como una imagen)' : st.rast ? `(Se rasterizan ${st.rast} objeto(s) con efectos)` : '(No se rasteriza nada)', t.po.rast !== 'all' && st.fonts ? `${st.fonts} fuente(s) incrustada(s)` : '', t.po.rast !== 'all' && st.traced ? `${st.traced} texto(s) sin su fuente: van calcados` : ''].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join(' · '); if (typeof I18N !== 'undefined' && I18N.lang === 'en') I18N.walk(rn); } }
         else if (f === 'pdfi') { const pi = L[0], k = (+m.querySelector('#xd-pdpi').value || 216) / (pgDpi(S.pages[pi]) || 96); const c = await renderPageCanvas(pi, k), bl = await new Promise(r => c.toBlob(r, 'image/jpeg', .92)); bytes = (bl ? bl.size : 0) * L.length; }
       } catch (e) { console.error(e); if (my === estN && el.isConnected) el.textContent = '—'; return; }
@@ -23748,6 +23753,124 @@ window.__expa = EXPA;
   ACT['export-dlg'] = () => open();
   window.addEventListener('keydown', e => { if (e.key && e.key.toLowerCase() === 's' && e.shiftKey && e.altKey && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.stopPropagation(); open(); } }, true); /* ⌥⇧⌘S, como Affinity */
   window.__expdlg = { open, run, O, pagesOf, parseRng, PRE, pdf: () => buildVectorPDF() };
+}
+/* ============================================================
+   v265 · Exportar PDF/imagen sin quedarse sin memoria + estado de la exportación
+   Usuario: «no está exportando el PDF; también necesito que muestres el estado de las exportaciones».
+   Medido con su menú Mezcalito (43 fotos de ~20 Mpx con ajustes y máscaras): el PDF procesaba cada foto a tamaño COMPLETO
+   (ajustes de Develop, máscaras, y otra vez dentro de un SVG enorme por foto) → >12 min y la ventana se quedaba sin memoria y se
+   recargaba sola: el PDF nunca se guardaba y no se veía nada.
+   Ahora, mientras dura la exportación, cada foto se prepara a la resolución que pide la salida (≈345 ppp al tamaño colocado,
+   nunca más que el original), como hacen InDesign/Affinity al exportar. El documento NO cambia: al terminar vuelven los originales
+   (y lo que se guarde a la vez apunta siempre a las fotos originales). Además, un panel muestra el estado: preparar fotos (n de N),
+   ajustes, página n de N, guardar, ✓ listo o ✗ el error.
+   ============================================================ */
+{
+  const EN = () => document.documentElement.lang === 'en';
+  const T = (es, en) => EN() ? en : es;
+  /* ---------- panel de estado ---------- */
+  let ST = null;
+  function stEl() {
+    let el = document.getElementById('exp-status');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'exp-status'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
+      el.style.cssText = 'position:fixed;left:50%;bottom:54px;transform:translateX(-50%);z-index:70;min-width:340px;max-width:min(560px,92vw);background:var(--panel,#24262b);color:var(--text,#eee);border:1px solid var(--line,#3a3d44);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45);padding:10px 12px;font-size:13px';
+      el.innerHTML = '<div style="display:flex;gap:8px;align-items:center"><b id="exs-t" style="flex:1"></b><span id="exs-s" style="opacity:.65;font-variant-numeric:tabular-nums"></span><button type="button" id="exs-x" class="sn-x" style="background:none;border:0;color:inherit;font-size:16px;cursor:pointer;opacity:.7" hidden>×</button></div><div id="exs-m" style="margin:4px 0 6px;opacity:.85"></div><div style="height:6px;border-radius:3px;background:var(--field,#1b1c20);overflow:hidden"><div id="exs-b" style="height:100%;width:0;background:#e07a3f;transition:width .2s"></div></div>';
+      document.body.appendChild(el); el.querySelector('#exs-x').onclick = () => { el.hidden = true; };
+    }
+    return el;
+  }
+  const fmtS = ms => { const s = Math.round(ms / 1000); return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + (s % 60) + ' s'; };
+  function stShow(title) {
+    const el = stEl(); clearTimeout(stShow.h); clearInterval(stShow.i);
+    ST = { t0: Date.now(), title, done: false }; el.hidden = false; el.style.borderColor = '';
+    el.querySelector('#exs-t').textContent = title; el.querySelector('#exs-m').textContent = T('Empezando…', 'Starting…'); el.querySelector('#exs-b').style.width = '2%'; el.querySelector('#exs-x').hidden = true;
+    stShow.i = setInterval(() => { if (!ST || ST.done) return clearInterval(stShow.i); el.querySelector('#exs-s').textContent = fmtS(Date.now() - ST.t0); }, 500);
+  }
+  function stStep(msg, frac) {
+    if (!ST || ST.done) return; const el = stEl(); el.querySelector('#exs-m').textContent = msg;
+    if (frac != null) el.querySelector('#exs-b').style.width = Math.max(2, Math.min(100, frac * 100)).toFixed(1) + '%';
+    window.__expState = { msg, frac, t: Date.now() - ST.t0 };
+  }
+  function stEnd(ok, msg) {
+    if (!ST || ST.done) return; ST.done = true; clearInterval(stShow.i); const el = stEl();
+    el.querySelector('#exs-s').textContent = fmtS(Date.now() - ST.t0); el.querySelector('#exs-b').style.width = '100%';
+    el.querySelector('#exs-b').style.background = ok ? '#3fb950' : '#e5534b'; el.style.borderColor = ok ? '' : '#e5534b';
+    el.querySelector('#exs-m').textContent = msg; el.querySelector('#exs-x').hidden = false;
+    window.__expState = { msg, ok, done: true, t: Date.now() - ST.t0 };
+    if (ok) stShow.h = setTimeout(() => { el.hidden = true; el.querySelector('#exs-b').style.background = ''; }, 5000);
+  }
+  /* las fases que avisan desde dentro (páginas del PDF) */
+  window.__expStep = (kind, i, n) => { if (kind === 'page') stStep(T(`Página ${i} de ${n}…`, `Page ${i} of ${n}…`), .45 + .5 * (i - 1) / Math.max(1, n)); };
+  /* ---------- copias a la medida durante la exportación ---------- */
+  const LC = new Map(); let LC_T = 0;
+  const pxK = h => (typeof pxKey === 'function' ? pxKey(h) : h.length + '|' + h.slice(-48));
+  const mqRaw = h => h.length + '|' + h.slice(-48);
+  function needOf(o, dpi) {
+    const c = o.crop || {}, fx = Math.max(.05, 1 - ((c.l || 0) + (c.r || 0)) / 100), fy = Math.max(.05, 1 - ((c.t || 0) + (c.b || 0)) / 100);
+    const pd = Math.min(...S.pages.map(p => pgDpi(p) || 96)), inch = Math.max(Math.abs(o.w) / fx, Math.abs(o.h) / fy) / pd;
+    return Math.max(1600, Math.ceil(inch * dpi * 1.15));
+  }
+  async function lightOf(href, need) {
+    const key = pxK(href) + '|' + need; if (LC.has(key)) return LC.get(key);
+    const bl = await (await fetch(href)).blob(), bm = await createImageBitmap(bl), W = bm.width, H = bm.height, M = Math.max(W, H);
+    if (M <= need * 1.2) { bm.close(); LC.set(key, null); return null; }
+    const k = need / M, w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k)), cv = mkCanvas(w, h), x = cv.getContext('2d');
+    x.imageSmoothingQuality = 'high'; x.drawImage(bm, 0, 0, w, h); bm.close();
+    const u = /png|webp|gif/.test(bl.type) ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', .93);
+    LC.set(key, u); return u;
+  }
+  const SW = { on: 0, list: [] };
+  const swapOut = () => { for (const [o, orig, light] of SW.list) if (o.href === light) o.href = orig; };
+  const swapIn = () => { for (const [o, orig, light] of SW.list) if (o.href === orig) o.href = light; };
+  async function swapStart(dpi) {
+    const L = allImages().filter(o => !isRas(o) && typeof o.href === 'string' && o.href.startsWith('data:image/') && !/svg/.test(o.href.slice(5, 20)) && o.href.length > 400000);
+    let i = 0;
+    for (const o of L) {
+      i++; stStep(T(`Preparando fotos ${i} de ${L.length}…`, `Preparing photos ${i} of ${L.length}…`), .02 + .18 * i / L.length);
+      try {
+        const orig = o.href, light = await lightOf(orig, needOf(o, dpi)); if (!light || o.href !== orig) continue;
+        o.href = light; SW.list.push([o, orig, light]);
+        try { RTOK.set(light, rtok(orig)); } catch (e) { } /* lo que se guarde mientras tanto apunta a la foto ORIGINAL */
+        try { if (window.__mqAlias) __mqAlias.set(mqRaw(light), mqRaw(orig)); } catch (e) { } /* máscaras: las mismas que en pantalla */
+      } catch (e) { console.error(e); }
+      if (i % 4 === 0) await new Promise(r => setTimeout(r, 0));
+    }
+  }
+  function swapEnd() {
+    swapOut();
+    for (const [, , light] of SW.list) { try { RTOK.delete(light); } catch (e) { } try { if (window.__mqAlias) __mqAlias.delete(mqRaw(light)); } catch (e) { } }
+    SW.list = []; clearTimeout(LC_T); LC_T = setTimeout(() => LC.clear(), 60000);
+  }
+  /* guardar la versión completa mientras se exporta: siempre con las fotos originales */
+  { const _sf = snapFullC; snapFullC = function () { if (!SW.list.length) return _sf.apply(this, arguments); swapOut(); try { return _sf.apply(this, arguments); } finally { swapIn(); } }; }
+  /* envoltura común: estado + copias a la medida (anidable: una exportación de varias páginas prepara las fotos una vez) */
+  async function within(title, dpi, fn) {
+    if (SW.on) return fn();
+    SW.on++; const own = !!title && !window.__expQuiet && (!ST || ST.done); if (own) stShow(title);
+    try {
+      await swapStart(dpi);
+      stStep(T('Aplicando los ajustes de las fotos…', 'Applying photo adjustments…'), .25);
+      await adjReady();
+      stStep(T('Componiendo…', 'Composing…'), .45);
+      const r = await fn();
+      if (own) { stStep(T('Guardando el archivo…', 'Saving the file…'), .97); SAVING = Date.now(); setTimeout(() => { if (ST && !ST.done && SAVING) stEnd(true, T('✓ Exportado', '✓ Exported')); }, 8000); }
+      return r;
+    } catch (e) { console.error(e); stEnd(false, T('✗ No se pudo exportar: ', '✗ Export failed: ') + ((e && e.message) || e)); throw e; }
+    finally { swapEnd(); SW.on--; }
+  }
+  let SAVING = 0;
+  /* al guardarse el archivo (o cancelarlo) se cierra el estado */
+  { const _sn = savedNote; savedNote = function (fileName) { const r = _sn.apply(this, arguments); if (ST && !ST.done) { SAVING = 0; stEnd(true, T('✓ Exportado: ', '✓ Exported: ') + fileName); } return r; }; }
+  const pdfO = () => Object.assign({}, typeof PDFO0 !== 'undefined' ? PDFO0 : {}, window.__pdfOptTmp || window.__pdfOpt || {});
+  const vecDpi = () => { const PO = pdfO(); return Math.max(300, PO.rdpi || 0, PO.ds ? (PO.dsTo || 0) : 0, PO.rdoc ? Math.max(...S.pages.map(p => pgDpi(p) || 96)) : 0); };
+  const maxPd = () => Math.max(...S.pages.map(p => pgDpi(p) || 96));
+  { const _b = buildVectorPDF; buildVectorPDF = function () { const a = arguments, t = this; return within(T('Exportando PDF', 'Exporting PDF'), vecDpi(), () => _b.apply(t, a)); }; }
+  { const _b = buildPDF; buildPDF = function (k) { const a = arguments, t = this; return within(T('Exportando PDF (imagen)', 'Exporting PDF (image)'), Math.max(300, (k || 3) * maxPd()), () => _b.apply(t, a)); }; }
+  { const _r = renderPageCanvas; renderPageCanvas = function (pi, k) { const a = arguments, t = this, p = S.pages[pi] || S.pages[0]; return within(Math.max(p.w, p.h) * (k || 1) > 2000 ? T('Exportando imagen', 'Exporting image') : null, Math.max(150, (k || 1) * (pgDpi(p) || 96)), () => _r.apply(t, a)); /* vistas previas y selecciones: sin panel */ }; }
+  /* el cuadro Exportar: si falla, el estado lo dice (antes solo un aviso que se iba) */
+  { const _t = window.toast; if (typeof _t === 'function') window.toast = function (m) { if (ST && !ST.done && /No se pudo exportar|No se pudo generar|Could not export/i.test(String(m))) stEnd(false, '✗ ' + m); return _t.apply(this, arguments); }; }
+  window.__expl = { lightOf, needOf, within, sw: SW, st: () => window.__expState, show: stShow, step: stStep, end: stEnd, LC };
 }
 /* ============================================================
    v222 · Iconos en el texto (vegano, vegetariano, cerdo, picante, sin gluten…)
@@ -26271,6 +26394,19 @@ window.__regresion = async function () {
         undo(); const b1 = findDeep(S.objs, a1.id), deshace = !!b1 && !b1.adj;
         S.objs = S.objs.filter(o => ![ref.id, a1.id, a2.id].includes(o.id)); S.sel = []; commit(); render();
         chk('Mismo tono que esta foto: las demás se acercan al tono de la referencia con curvas lisas, conservan los retoques y ⌘Z lo deshace', cerca && conserva && hist && deshace, JSON.stringify({ R: R.map(Math.round), A1: A1.map(Math.round), A2: A2.map(Math.round), conserva, hist, deshace })); }
+      { /* v265: exportar PDF con fotos grandes: copias a la medida mientras dura, el documento vuelve con sus originales, y estado visible */
+        const c = mkCanvas(4000, 3000), x = c.getContext('2d'); x.fillStyle = '#c84'; x.fillRect(0, 0, 4000, 3000); x.fillStyle = '#248'; x.fillRect(900, 700, 1800, 1300); for (let i = 0; i < 60000; i++) { x.fillStyle = `rgb(${Math.random() * 255 | 0},${Math.random() * 255 | 0},90)`; x.fillRect(Math.random() * 4000, Math.random() * 3000, 9, 9); }
+        const h = c.toDataURL('image/jpeg', .9), p = S.pages[S.pg], o = mk('image', { href: h, cx: p.x + p.w / 2, cy: p.y + p.h / 2, w: Math.min(p.w, 300), h: Math.min(p.w, 300) * .75, rot: 0, adj: { exp: .3 } }); S.objs.push(o); commit();
+        let r = {}; window.__expQuiet = 0; let during = null; const _sn = snapFullC;
+        try {
+          const W0 = window.PDF_ONLY; window.PDF_ONLY = new Set([p.id]);
+          const pr = buildVectorPDF(); await wait(30); for (let i = 0; i < 100 && !__expl.sw.list.length; i++) await wait(30);
+          const sw = __expl.sw.list.find(e => e[0] === o); during = sw ? { small: o.href.length < h.length, full: snapFullC().includes(h.slice(-200)) } : null;
+          const bytes = await pr; window.PDF_ONLY = W0;
+          r = { pdf: bytes && bytes.length > 1000, during, back: o.href === h, st: (__expl.st() || {}).msg || '' };
+        } catch (e) { r.err = String(e); }
+        S.objs = S.objs.filter(q => q.id !== o.id); commit(); render();
+        chk('Exportar PDF: fotos a la medida solo mientras se exporta (lo guardado sigue con la original), vuelven las originales y se ve el estado', r.pdf && r.during && r.during.small && r.during.full && r.back && /Página|Page|Exportado|Exported|Guardando|Saving/.test(r.st), JSON.stringify(r)); }
       { /* v264: el panel de Páginas y el Navegador ya no llevan las fotos enteras (con el menú: ≈270 MB → 7,5 s al volver a Layout) */
         const c = mkCanvas(900, 700), x = c.getContext('2d'); for (let i = 0; i < 9000; i++) { x.fillStyle = `rgb(${Math.random() * 255 | 0},${Math.random() * 255 | 0},90)`; x.fillRect(Math.random() * 900, Math.random() * 700, 6, 6); }
         const h = c.toDataURL('image/jpeg', .95), p = S.pages[S.pg], o = mk('image', { href: h, cx: p.x + 50, cy: p.y + 50, w: 90, h: 70, rot: 0 }); S.objs.push(o); commit();
