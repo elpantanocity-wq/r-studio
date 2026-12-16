@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v262</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v263</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -24466,7 +24466,7 @@ AIL.enhance = async (src, mix, onp) => {
   ox.globalAlpha = Math.max(0, Math.min(1, mix)); ox.drawImage(up, 0, 0, P.ow, P.oh); ox.globalAlpha = 1; /* la versión de la IA encima, con la fuerza elegida */
   return out;
 };
-let AIL_ENH = 75, AIL_ENH_TXT = '', AIL_ENH_WHERE = 'mac';
+let AIL_ENH = 75, AIL_ENH_TXT = '', AIL_ENH_WHERE = '';
 /* v262 · escribir qué cambios quieres. En tu Mac: las palabras se convierten en ajustes de Develop (+ limpieza con IA);
    con IA por internet (Gemini / OpenAI / OpenRouter, con tu llave): la foto y la petición van al proveedor y vuelve editada. */
 const AIL_RULES = [
@@ -24518,7 +24518,7 @@ AIL.netEdit = async (src, txt, prov) => {
     const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: [{ parts: [{ inline_data: { mime_type: 'image/jpeg', data: b64 } }, { text: prompt }] }], generationConfig: { responseModalities: ['IMAGE', 'TEXT'] } }) });
     if (!r.ok) await fail(r); const j = await r.json(); ((((j.candidates || [])[0] || {}).content || {}).parts || []).forEach(p => { const d = p.inlineData || p.inline_data; if (d && d.data && !out) out = 'data:' + (d.mimeType || d.mime_type || 'image/png') + ';base64,' + d.data; });
   } else if (prov === 'openai') {
-    const fd = new FormData(), blob = await (await fetch(url)).blob(); fd.append('model', /dall-e/.test(model) ? 'gpt-image-1' : model); fd.append('prompt', prompt); fd.append('image', blob, 'foto.jpg');
+    const fd = new FormData(), blob = await (await fetch(url)).blob(); fd.append('model', /dall-e/.test(model) ? 'gpt-image-1' : model); fd.append('prompt', prompt); fd.append('image', blob, 'foto.jpg'); if (!/dall-e/.test(model)) fd.append('input_fidelity', 'high'); /* conserva la comida y los detalles como ChatGPT */
     const r = await fetch('https://api.openai.com/v1/images/edits', { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: fd });
     if (!r.ok) await fail(r); const j = await r.json(); const d = (j.data || [])[0]; if (d) out = d.b64_json ? 'data:image/png;base64,' + d.b64_json : d.url;
   } else {
@@ -24526,7 +24526,7 @@ AIL.netEdit = async (src, txt, prov) => {
     if (!r.ok) await fail(r); const j = await r.json(); ((((j.choices || [])[0] || {}).message || {}).images || []).forEach(im => { const u = im.image_url && im.image_url.url; if (u && !out) out = u; });
   }
   if (!out) throw new Error('La IA respondió sin imagen (prueba a decirlo de otra forma)');
-  const im = await loadImg(out); return ailFit(im, src.width, src.height); /* mismo tamaño y forma que la foto */
+  const im = await loadImg(out); return ailFitShape(im, src);
 };
 /* v262 · Claude no hace imágenes, pero mira la foto y lo que pides y decide los ajustes de Develop (y si hay que limpiarla) */
 const AIL_ADJ_KEYS = 'exp(-3..3 stops), con, hi, sh, wh, bl, temp, tint, vib, sat, clar, dehaze, tex, sharp(0..150), nr(0..100), vig (all -100..100 unless noted)';
@@ -24542,22 +24542,62 @@ AIL.claudeAdj = async (src, txt, cur) => {
   for (const kk in (res.adj || {})) { const v = +res.adj[kk]; if (ok.has(kk) && isFinite(v) && v) adj[kk] = v; }
   return { adj, clean: !!res.clean, note: String(res.note || '').slice(0, 160), any: Object.keys(adj).length > 0 };
 };
+/* la foto editada vuelve con la forma de la original (recorte centrado si la IA cambió la proporción) y a la resolución de la IA, sin inflarla */
+function ailFitShape(im, src) { const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, r = src.height / src.width; let W = Math.min(src.width, iw), H = Math.round(W * r); if (H > ih) { H = Math.min(src.height, ih); W = Math.round(H / r); } return ailFit(im, Math.max(1, W), Math.max(1, H)); }
+/* v263 · con tu suscripción de ChatGPT (como cuando le pides a ChatGPT que la edite): la foto se copia, se abre ChatGPT,
+   pegas la foto y la petición, y la foto editada se pega de vuelta en su sitio. Sin llave y sin pagar aparte. */
+let AIL_SUB = null;
+const ailSubPrompt = (txt, EN) => EN ? `Edit this photo: ${txt}. Keep everything else exactly the same: same framing, same food, same plates and the same lighting except what I ask. It must look like a real photo, no text, no watermark. Give me back the edited photo.` : `Edita esta foto: ${txt}. Mantén todo lo demás exactamente igual: mismo encuadre, misma comida, mismos platos y la misma luz salvo lo que pido. Que se vea como una foto real, sin texto ni marcas de agua. Devuélveme la foto editada.`;
+async function ailCopyPhoto(src) { const L = Math.max(src.width, src.height), k = Math.min(1, 2048 / L), c = ailFit(src, Math.round(src.width * k), Math.round(src.height * k)), b = await new Promise(r => c.toBlob(r, 'image/png')); await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); return c; }
+const ailThumb = im => { const c = ailCanvas(16, 16), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 16, 16); return x.getImageData(0, 0, 16, 16).data; };
+async function ailSubStart(o, src, txt) {
+  const EN = document.documentElement.lang === 'en', prompt = ailSubPrompt(txt, EN); let sent = null;
+  try { sent = await ailCopyPhoto(src); } catch (e) { console.warn(e); }
+  AIL_SUB = { id: o.id, src, txt, prompt, th: sent ? ailThumb(sent) : null, sw: sent ? sent.width : 0, sh: sent ? sent.height : 0 };
+  const a = document.createElement('a'); a.href = 'https://chatgpt.com/'; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+  ailSubBar(); }
+function ailSubBar() {
+  let b = document.getElementById('ail-subbar'); if (!AIL_SUB) { if (b) b.remove(); return; } const EN = document.documentElement.lang === 'en';
+  if (!b) { b = document.createElement('div'); b.id = 'ail-subbar'; b.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:9000;max-width:640px;background:var(--panel,#222);color:var(--text,#eee);border:1px solid var(--accent,#4ab);border-radius:10px;padding:10px 12px;box-shadow:0 8px 30px rgba(0,0,0,.45);font-size:12.5px;line-height:1.45'; document.body.appendChild(b);
+    b.addEventListener('click', async e => { const t = e.target.closest('[data-sub]'); if (!t) return; e.preventDefault(); const k = t.dataset.sub;
+      if (k === 'txt') { try { await navigator.clipboard.writeText(AIL_SUB.prompt); toast(EN ? 'Request copied: paste it in ChatGPT with ⌘V' : 'Petición copiada: pégala en ChatGPT con ⌘V'); } catch (er) { toast(String(er)); } }
+      else if (k === 'img') { try { const c = await ailCopyPhoto(AIL_SUB.src); AIL_SUB.th = ailThumb(c); AIL_SUB.sw = c.width; AIL_SUB.sh = c.height; toast(EN ? 'Photo copied: paste it in ChatGPT with ⌘V' : 'Foto copiada: pégala en ChatGPT con ⌘V'); } catch (er) { toast(String(er)); } }
+      else if (k === 'open') { const a = document.createElement('a'); a.href = 'https://chatgpt.com/'; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+      else if (k === 'paste') ailSubPaste();
+      else if (k === 'x') { AIL_SUB = null; ailSubBar(); } }); }
+  const B = (k, l, pri) => `<button class="btn${pri ? ' pri' : ''}" data-sub="${k}" style="margin:6px 6px 0 0">${l}</button>`;
+  b.innerHTML = `<b>${EN ? 'Editing with ChatGPT' : 'Editando con ChatGPT'}</b> · «${esc(AIL_SUB.txt.slice(0, 60))}»<br>` + (EN
+    ? '1) In ChatGPT press <b>⌘V</b> (the photo is already copied). 2) Press «Copy request» and <b>⌘V</b> again, then send. 3) When the edited photo appears: right-click it → <b>Copy image</b>. 4) Press «Paste edited photo».'
+    : '1) En ChatGPT pulsa <b>⌘V</b> (la foto ya va copiada). 2) Pulsa «Copiar petición» y otra vez <b>⌘V</b>, y envía. 3) Cuando salga la foto editada: clic derecho → <b>Copiar imagen</b>. 4) Pulsa «Pegar foto editada».')
+    + '<br>' + B('img', EN ? 'Copy photo' : 'Copiar foto') + B('txt', EN ? 'Copy request' : 'Copiar petición') + B('open', EN ? 'Open ChatGPT' : 'Abrir ChatGPT') + B('paste', EN ? 'Paste edited photo' : 'Pegar foto editada', 1) + B('x', EN ? 'Cancel' : 'Cancelar');
+}
+async function ailSubPaste() {
+  const EN = document.documentElement.lang === 'en'; if (!AIL_SUB) return; const o = top(AIL_SUB.id); if (!o) { AIL_SUB = null; ailSubBar(); return toast(EN ? 'The photo is no longer in the document' : 'La foto ya no está en el documento'); }
+  let im = null; try { for (const it of await navigator.clipboard.read()) { const ty = it.types.find(t => /^image\//.test(t)); if (!ty) continue; const bl = await it.getType(ty); im = await loadImg(URL.createObjectURL(bl)); break; } } catch (e) { console.warn(e); }
+  if (!im) return toast(EN ? 'No image copied yet. In ChatGPT: right-click the edited photo → Copy image' : 'Todavía no hay imagen copiada. En ChatGPT: clic derecho sobre la foto editada → Copiar imagen');
+  if (AIL_SUB.th) { const a = ailThumb(im), b2 = AIL_SUB.th; let d = 0; for (let i = 0; i < a.length; i++) d += Math.abs(a[i] - b2[i]); AIL_SUB.lastD = d / a.length; const same = (im.naturalWidth === AIL_SUB.sw && im.naturalHeight === AIL_SUB.sh && d / a.length < 45) || d / a.length < 3; /* ChatGPT devuelve sus propios tamaños (1024/1536): el mismo tamaño exacto es la foto que copiamos */ if (same) return toast(EN ? 'That is still your original photo. In ChatGPT: right-click the EDITED photo → Copy image' : 'Esa todavía es tu foto original. En ChatGPT: clic derecho sobre la foto EDITADA → Copiar imagen'); }
+  const out = ailFitShape(im, AIL_SUB.src), txt = AIL_SUB.txt; AIL_SUB = null; ailSubBar(); ailSetPhoto(o, out, 'ChatGPT: ' + txt.slice(0, 40));
+  toast(EN ? `Edited photo placed (${out.width} × ${out.height} px) · ⌘Z undoes it` : `Foto editada colocada (${out.width} × ${out.height} px) · ⌘Z la devuelve`);
+}
+AIL.subStart = ailSubStart; AIL.subPaste = ailSubPaste; AIL.fitShape = ailFitShape; Object.defineProperty(AIL, 'sub', { get: () => AIL_SUB, configurable: true });
 async function ailEnhance() {
   const o = ailPhoto(); if (!o) return toast('Elige primero la foto que quieres mejorar'); await AIL.scan(); if (AIL.busy) return toast('Espera: la IA está trabajando');
   const haveLocal = AIL.ok('esrgan'), nets = ailNetProv(), EN = document.documentElement.lang === 'en', PN = { anthropic: 'Claude', gemini: 'Google Gemini', openai: 'OpenAI', openrouter: 'OpenRouter' };
   const src = await ailPhotoCanvas(o), P = AIL.enhancePlan(src.width, src.height), secs = Math.max(3, Math.round(P.tiles * (AIL.gpu === false ? 3 : .65))), T = secs > 90 ? Math.round(secs / 60) + ' min' : secs + ' s', big = P.ow > src.width;
   const F = [[50, 'Suave'], [75, 'Normal'], [100, 'Fuerte']], esc2 = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  if (!nets.includes(AIL_ENH_WHERE)) AIL_ENH_WHERE = 'mac';
+  const imgNets = nets.filter(p => p !== 'anthropic'); if (!AIL_ENH_WHERE || (AIL_ENH_WHERE !== 'mac' && AIL_ENH_WHERE !== 'chatgpt' && !nets.includes(AIL_ENH_WHERE))) AIL_ENH_WHERE = imgNets[0] || 'mac';
   const intro = EN ? `<p style="margin:0 0 8px">Write what you want to change, or leave it empty to just clean the photo (noise, blur, compression blocks).</p>` : `<p style="margin:0 0 8px">Escribe qué quieres cambiar, o déjalo vacío para solo limpiar la foto (ruido, borroso, cuadritos de la compresión).</p>`;
   const ta = `<textarea id="aienh-t" rows="3" style="width:100%;box-sizing:border-box;resize:vertical;margin:0 0 8px" placeholder="${EN ? 'e.g. more light, more vivid colours, sharper, warmer, more appetizing' : 'ej.: más luz, colores más vivos, más nítida, más cálida, más apetitosa'}">${esc2(AIL_ENH_TXT)}</textarea>`;
-  const where = `<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 6px"><span class="hint">${EN ? 'Do it' : 'Hacerlo'}</span><label style="display:flex;gap:4px;align-items:center"><input type="radio" name="aienh-w" value="mac" ${AIL_ENH_WHERE === 'mac' ? 'checked' : ''}>${EN ? 'On this Mac (no internet)' : 'En tu Mac (sin internet)'}</label>` + nets.map(p => `<label style="display:flex;gap:4px;align-items:center"><input type="radio" name="aienh-w" value="${p}" ${AIL_ENH_WHERE === p ? 'checked' : ''}>${EN ? 'Online AI' : 'IA por internet'} · ${PN[p]}${p === 'anthropic' ? (EN ? ' (adjusts the sliders)' : ' (mueve los ajustes)') : ''}</label>`).join('') + `</div>` +
+  const where = `<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 6px"><span class="hint">${EN ? 'Do it' : 'Hacerlo'}</span><label style="display:flex;gap:4px;align-items:center"><input type="radio" name="aienh-w" value="mac" ${AIL_ENH_WHERE === 'mac' ? 'checked' : ''}>${EN ? 'On this Mac (no internet)' : 'En tu Mac (sin internet)'}</label>` + `<label style="display:flex;gap:4px;align-items:center"><input type="radio" name="aienh-w" value="chatgpt" ${AIL_ENH_WHERE === 'chatgpt' ? 'checked' : ''}>${EN ? 'ChatGPT (your subscription, in the browser)' : 'ChatGPT (tu suscripción, en el navegador)'}</label>` + nets.map(p => `<label style="display:flex;gap:4px;align-items:center"><input type="radio" name="aienh-w" value="${p}" ${AIL_ENH_WHERE === p ? 'checked' : ''}>${EN ? 'Online AI' : 'IA por internet'} · ${PN[p]}${p === 'anthropic' ? (EN ? ' (adjusts the sliders)' : ' (mueve los ajustes)') : ''}</label>`).join('') + `</div>` +
     `<p class="hint" style="margin:0 0 8px">${nets.some(p => p !== 'anthropic') ? (EN ? 'On this Mac it understands light, colour, warmth, sharpness, noise… To add, remove or change things (background, objects) use online AI: the photo is sent to the provider with your key.' : 'En tu Mac entiende luz, color, calidez, nitidez, ruido… Para añadir, quitar o cambiar cosas (fondo, objetos) usa la IA por internet: la foto se manda al proveedor con tu llave.') : (EN ? 'On this Mac it understands light, colour, warmth, sharpness, noise…' + (nets.includes('anthropic') ? ' Claude looks at the photo and picks the exact sliders (the photo is sent to Anthropic with your key).' : '') + ' To add, remove or change things (background, objects) you need an OpenAI, Gemini or OpenRouter key in the AI tab.' : 'En tu Mac entiende luz, color, calidez, nitidez, ruido…' + (nets.includes('anthropic') ? ' Claude mira la foto y elige los ajustes exactos (la foto se manda a Anthropic con tu llave).' : '') + ' Para añadir, quitar o cambiar cosas (fondo, objetos) hace falta una llave de OpenAI, Gemini u OpenRouter en la pestaña IA.')}</p>`;
+  const conn = imgNets.length ? '' : `<p class="hint" style="margin:0 0 8px">${EN ? 'Edit like ChatGPT without leaving R Studio:' : 'Para editar como ChatGPT sin salir de R Studio:'} <a href="#" data-ailconn="gemini">${EN ? 'connect Gemini (free key)' : 'conectar Gemini (llave gratis)'}</a> · <a href="#" data-ailconn="openai">${EN ? 'connect OpenAI' : 'conectar OpenAI'}</a></p>`;
   const info = `<p class="hint" style="margin:0 0 8px">${EN ? `Photo: ${src.width} × ${src.height} px${big ? ` → cleaning makes it <b>${P.ow} × ${P.oh} px</b> (double, prints better)` : ''}. Cleaning takes about <b>${T}</b>. ⌘Z undoes it.` : `Foto: ${src.width} × ${src.height} px${big ? ` → al limpiarla queda de <b>${P.ow} × ${P.oh} px</b> (el doble, para imprimir mejor)` : ''}. Limpiar tarda unos <b>${T}</b>. ⌘Z la devuelve.`}</p>`;
   const str = `<div class="row" style="gap:6px;align-items:center"><span class="hint">Fuerza</span>${F.map(([v, l]) => `<label style="display:flex;gap:4px;align-items:center"><input type="radio" name="aienh" value="${v}" ${v === AIL_ENH ? 'checked' : ''}>${l}</label>`).join('')}</div>`;
-  const ok = await new Promise(res => window.PLG_dlg('Mejorar foto con IA', intro + ta + where + info + str, { w: 520, ok: 'Mejorar', onOk: m => { const r = m.querySelector('input[name=aienh]:checked'), w = m.querySelector('input[name=aienh-w]:checked'); AIL_ENH = r ? +r.value : 75; AIL_ENH_WHERE = w ? w.value : 'mac'; AIL_ENH_TXT = (m.querySelector('#aienh-t') || {}).value || ''; res(true); }, onOpen: m => { const t = m.querySelector('#aienh-t'); if (t) setTimeout(() => t.focus(), 30); m.addEventListener('click', e => { if (e.target === m || (e.target.closest('[data-dl]') || {}).dataset?.dl === 'cancel') res(false); }); } }));
+  const ok = await new Promise(res => window.PLG_dlg('Mejorar foto con IA', intro + ta + where + conn + info + str, { w: 520, ok: 'Mejorar', onOk: m => { const r = m.querySelector('input[name=aienh]:checked'), w = m.querySelector('input[name=aienh-w]:checked'); AIL_ENH = r ? +r.value : 75; AIL_ENH_WHERE = w ? w.value : 'mac'; AIL_ENH_TXT = (m.querySelector('#aienh-t') || {}).value || ''; res(true); }, onOpen: m => { const t = m.querySelector('#aienh-t'); if (t) setTimeout(() => t.focus(), 30); m.addEventListener('click', e => { const cn = e.target.closest && e.target.closest('[data-ailconn]'); if (cn) { e.preventDefault(); const pv = cn.dataset.ailconn; const x = m.querySelector('[data-dl=cancel]'); if (x) x.click(); res(false); setTimeout(() => { if (typeof aigConnect === 'function') aigConnect(pv); toast(EN ? 'Paste your key, save, and press Enhance with AI again' : 'Pega tu llave, guarda y vuelve a pulsar Mejorar con IA'); }, 60); return; } if (e.target === m || (e.target.closest('[data-dl]') || {}).dataset?.dl === 'cancel') res(false); }); } }));
   if (!ok) return;
   const txt = AIL_ENH_TXT.trim(), t0 = performance.now(), sec = () => Math.round((performance.now() - t0) / 1000);
   /* ---- por internet ---- */
+  if (AIL_ENH_WHERE === 'chatgpt') { if (!txt) return toast(EN ? 'Write what you want to change' : 'Escribe qué quieres cambiar'); return ailSubStart(o, src, txt); }
   let pe = null;
   if (AIL_ENH_WHERE === 'anthropic') {
     AIL.busy = true; toast(EN ? 'Asking Claude…' : 'Preguntando a Claude…');
@@ -26019,6 +26059,9 @@ window.__regresion = async function () {
         undo(); const b1 = findDeep(S.objs, a1.id), deshace = !!b1 && !b1.adj;
         S.objs = S.objs.filter(o => ![ref.id, a1.id, a2.id].includes(o.id)); S.sel = []; commit(); render();
         chk('Mismo tono que esta foto: las demás se acercan al tono de la referencia con curvas lisas, conservan los retoques y ⌘Z lo deshace', cerca && conserva && hist && deshace, JSON.stringify({ R: R.map(Math.round), A1: A1.map(Math.round), A2: A2.map(Math.round), conserva, hist, deshace })); }
+      { /* v263: editar con ChatGPT (tu suscripción): la foto vuelve con la misma forma que la original, sin inflarla */
+        const src = mkCanvas(3000, 2000), im = mkCanvas(1024, 1024), f = __ail.fitShape(im, src), g = __ail.fitShape(mkCanvas(1536, 1024), mkCanvas(800, 600));
+        chk('Mejorar con IA: la foto editada por ChatGPT/Gemini vuelve con la forma de la original y sin inflar', f.width === 1024 && Math.abs(f.height - 683) <= 1 && g.width === 800 && g.height === 600 && typeof __ail.subStart === 'function', JSON.stringify({ f: [f.width, f.height], g: [g.width, g.height] })); }
       { /* v262: escribir los cambios: en tu Mac las palabras mueven los ajustes; lo que pide cosas nuevas va a la IA por internet */
         const a = __ail.parseEdit('más luz y colores más vivos, un poco más cálida'), b = __ail.parseEdit('make it sharper, less noise'), c = __ail.parseEdit('quita el plato de la izquierda'), d = __ail.parseEdit('');
         chk('Mejorar con IA: entiende lo escrito (luz, color, calidez, nitidez) y separa lo que necesita IA por internet', a.adj.exp > 0 && a.adj.vib > 0 && a.adj.temp > 0 && a.adj.temp < 15 && b.adj.sharp > 0 && b.clean && c.gen && !c.any && d.clean && !d.any, JSON.stringify({ a: a.adj, b: b.adj, c: c.gen, d: d.clean })); }
