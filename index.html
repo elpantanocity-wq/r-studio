@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v260</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v261</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -5021,7 +5021,7 @@ function menuDefs() {
     ['Selección', [I('Todo', { a: 'sel-all' }), I('Ninguna', { a: 'sel-none' }), I('Invertir', { a: 'sel-inv' }, 'Ctrl+Shift+I'), SEP, I('Ampliar', { a: 'sel-grow' }), I('Reducir', { a: 'sel-shrink' }), I('Calar (suavizar borde)', { a: 'sel-feather' }), SEP, I('Rellenar con el color', { a: 'sel-fill' }), I('Borrar contenido', { a: 'sel-clear' }), I('Pasar a capa nueva', { a: 'sel-layer' }), I('Convertir en trazado', { a: 'sel-path' }), SEP,
       I('Máscara de capa', { sub: [I('Añadir máscara', { a: 'pm-add' }), I('Desde la selección', { a: 'pm-sel' }), I('Invertir máscara', { a: 'pm-inv' }), I('Pintar en la máscara', { a: 'pm-edit' }), I('Borrar máscara', { a: 'pm-del' })] }), SEP,
       I('Gama de colores…', { a: 'sel-range' }), I('Rellenar según contenido…', { a: 'px-contentfill' }), SEP, I('Marco rectangular', { t: 'selrect' }, 'M'), I('Marco elíptico', { t: 'selell' }, 'M↺'), I('Lazo', { t: 'lasso' }, 'L'), I('Varita mágica', { t: 'wand' }, 'W')]],
-    ['Foto', [I('Quitar fondo…', { a: 'rmbg' }), I('Vectorizar logo…', { a: 'trace-run' }), I('Niveles…', { a: 'px-levels' }), I('Mismo tono que esta foto (a todas)', { a: 'tono-all' }), I('Filtros avanzados', { sub: [I('Desenfoque', { sub: [I('Caja…', { a: 'px-adj-blurbox' }), I('Zoom…', { a: 'px-adj-blurzoom' }), I('Giro…', { a: 'px-adj-blurspin' }), I('Tilt-Shift…', { a: 'px-adj-tilt' }), I('Iris…', { a: 'px-adj-iris' }), I('Superficie (bilateral)…', { a: 'px-adj-surface' })] }), I('Distorsionar', { sub: [I('Remolino…', { a: 'px-adj-twirl' }), I('Esférico / Pellizco…', { a: 'px-adj-sphere' }), I('Ola…', { a: 'px-adj-wave' }), I('Ondas concéntricas…', { a: 'px-adj-ripple' })] }), I('Estilizar', { sub: [I('Pintura al óleo…', { a: 'px-adj-oil' }), I('Semitono de color…', { a: 'px-adj-halftone' })] }), I('Render', { sub: [I('Nubes…', { a: 'px-adj-clouds' }), I('Destello de lente…', { a: 'px-adj-flare' }), I('Grano de película…', { a: 'px-adj-grain' }), I('Aberración cromática…', { a: 'px-adj-chroma' })] }), I('Detalle', { sub: [I('Claridad…', { a: 'px-adj-clarity' }), I('Perspectiva / Distorsión…', { a: 'px-adj-persp' }), I('Enfoque suave…', { a: 'px-adj-sharp' }), I('Reducir ruido (bordes)…', { a: 'px-adj-reducenoise' }), I('Temperatura / Tinte…', { a: 'px-adj-temp' })] })] }), I('Ajustes', { sub: [I('Curvas…', { a: 'px-curves' }), I('Tono / Saturación…', { a: 'px-adj-huesat' }), I('Vibrance…', { a: 'px-adj-vibr' }), I('Exposición…', { a: 'px-adj-expo' }), I('Sombras / Luces…', { a: 'px-adj-shadhi' }), I('Equilibrio de color…', { a: 'px-adj-colbal' }), I('Filtro de foto…', { a: 'px-adj-photof' }), I('Mezclador de canales…', { a: 'px-adj-chmix' }), I('Blanco y negro (por colores)…', { a: 'px-adj-bw' }), I('Color selectivo…', { a: 'px-adj-selcol' }), SEP, I('Desaturar', { a: 'px-adj-desat' }), I('Ecualizar…', { a: 'px-adj-equal' }), I('Intercambiar canales…', { a: 'px-adj-invclr' })] }), SEP, I('Ajuste automático', { a: 'adj-auto' }), I('Girar 90° a la izquierda', { a: 'photo-rotl' }), I('Girar 90° a la derecha', { a: 'photo-rotr' }), I('Voltear foto horizontalmente', { a: 'photo-fliph' }), I('Voltear foto verticalmente', { a: 'photo-flipv' }), I('Guardar instantánea', { a: 'snap-save' }), I('Sincronizar ajustes con todas', { a: 'adj-sync-all' }), I('Sincronizar ajustes con la selección', { a: 'adj-sync-sel' }), I('Restablecer ajustes', { a: 'adj-reset' }), I('Copiar ajustes', { a: 'adj-copy' }), I('Pegar ajustes', { a: 'adj-paste' }), I('Copia virtual', { a: 'adj-vcopy' }), SEP,
+    ['Foto', [I('Mejorar con IA…', { a: 'ai-enhance' }), I('Quitar fondo…', { a: 'rmbg' }), I('Vectorizar logo…', { a: 'trace-run' }), I('Niveles…', { a: 'px-levels' }), I('Mismo tono que esta foto (a todas)', { a: 'tono-all' }), I('Filtros avanzados', { sub: [I('Desenfoque', { sub: [I('Caja…', { a: 'px-adj-blurbox' }), I('Zoom…', { a: 'px-adj-blurzoom' }), I('Giro…', { a: 'px-adj-blurspin' }), I('Tilt-Shift…', { a: 'px-adj-tilt' }), I('Iris…', { a: 'px-adj-iris' }), I('Superficie (bilateral)…', { a: 'px-adj-surface' })] }), I('Distorsionar', { sub: [I('Remolino…', { a: 'px-adj-twirl' }), I('Esférico / Pellizco…', { a: 'px-adj-sphere' }), I('Ola…', { a: 'px-adj-wave' }), I('Ondas concéntricas…', { a: 'px-adj-ripple' })] }), I('Estilizar', { sub: [I('Pintura al óleo…', { a: 'px-adj-oil' }), I('Semitono de color…', { a: 'px-adj-halftone' })] }), I('Render', { sub: [I('Nubes…', { a: 'px-adj-clouds' }), I('Destello de lente…', { a: 'px-adj-flare' }), I('Grano de película…', { a: 'px-adj-grain' }), I('Aberración cromática…', { a: 'px-adj-chroma' })] }), I('Detalle', { sub: [I('Claridad…', { a: 'px-adj-clarity' }), I('Perspectiva / Distorsión…', { a: 'px-adj-persp' }), I('Enfoque suave…', { a: 'px-adj-sharp' }), I('Reducir ruido (bordes)…', { a: 'px-adj-reducenoise' }), I('Temperatura / Tinte…', { a: 'px-adj-temp' })] })] }), I('Ajustes', { sub: [I('Curvas…', { a: 'px-curves' }), I('Tono / Saturación…', { a: 'px-adj-huesat' }), I('Vibrance…', { a: 'px-adj-vibr' }), I('Exposición…', { a: 'px-adj-expo' }), I('Sombras / Luces…', { a: 'px-adj-shadhi' }), I('Equilibrio de color…', { a: 'px-adj-colbal' }), I('Filtro de foto…', { a: 'px-adj-photof' }), I('Mezclador de canales…', { a: 'px-adj-chmix' }), I('Blanco y negro (por colores)…', { a: 'px-adj-bw' }), I('Color selectivo…', { a: 'px-adj-selcol' }), SEP, I('Desaturar', { a: 'px-adj-desat' }), I('Ecualizar…', { a: 'px-adj-equal' }), I('Intercambiar canales…', { a: 'px-adj-invclr' })] }), SEP, I('Ajuste automático', { a: 'adj-auto' }), I('Girar 90° a la izquierda', { a: 'photo-rotl' }), I('Girar 90° a la derecha', { a: 'photo-rotr' }), I('Voltear foto horizontalmente', { a: 'photo-fliph' }), I('Voltear foto verticalmente', { a: 'photo-flipv' }), I('Guardar instantánea', { a: 'snap-save' }), I('Sincronizar ajustes con todas', { a: 'adj-sync-all' }), I('Sincronizar ajustes con la selección', { a: 'adj-sync-sel' }), I('Restablecer ajustes', { a: 'adj-reset' }), I('Copiar ajustes', { a: 'adj-copy' }), I('Pegar ajustes', { a: 'adj-paste' }), I('Copia virtual', { a: 'adj-vcopy' }), SEP,
       I('Estilos de revelado', { sub: [['Vívido'], ['Cálido'], ['Frío'], ['Cine'], ['B/N'], ['Desvaído']].map(([n]) => I(n, { a: 'adj-pre', n })) }), SEP,
       I('Recortar', { t: 'crop' }, 'C'), I('Enderezar', { t: 'straighten' }, 'R'), I('Balance de blancos', { t: 'wb' }, 'W'), SEP,
       I('Filtros de píxeles', { sub: FXMENU.map(([k, l]) => I(l, { fx: k })) })]],
@@ -6682,6 +6682,18 @@ Fuerza ⇒ Strength
 Arreglo rápido ⇒ Quick fix
 Colores normales ⇒ Normal colours
 Quitar lo oscuro ⇒ Remove darkness
+Mejorar con IA… ⇒ Enhance with AI…
+✦ Mejorar con IA… ⇒ ✦ Enhance with AI…
+Mejorar foto ⇒ Enhance photo
+Mejorar foto con IA ⇒ Enhance photo with AI
+Mejorar ⇒ Enhance
+Mejorando con IA… ⇒ Enhancing with AI…
+Elige primero la foto que quieres mejorar ⇒ Select the photo you want to enhance first
+Para fotos malas: quita ruido, borroso y cuadritos con IA ⇒ For bad photos: AI removes noise, blur and compression blocks
+Para fotos que no se arreglan con los ajustes: la IA quita ruido, lo borroso y los cuadritos de la compresión ⇒ For photos the sliders can't fix: AI removes noise, blur and compression blocks
+Suave ⇒ Light
+Fuerte ⇒ Strong
+Fuerza ⇒ Strength
 a todas ⇒ to all
 Quita la saturación de más y los tintes: la foto vuelve a colores normales ⇒ Removes excess saturation and colour casts: the photo goes back to normal colours
 Colores normales en todas las fotos ⇒ Normal colours on all photos
@@ -13913,7 +13925,7 @@ async function fixOscuro(o) {
     'fix-col': () => run(fixColores, false, 'Colores normales'), 'fix-col-all': () => run(fixColores, true, 'Colores normales'),
     'fix-dark': () => run(fixOscuro, false, 'Quitar lo oscuro'), 'fix-dark-all': () => run(fixOscuro, true, 'Quitar lo oscuro')
   });
-  window.fixRapidoHtml = () => sec('Arreglo rápido', `<div class="row"><button class="btn" data-a="fix-col" title="Quita la saturación de más y los tintes: la foto vuelve a colores normales">Colores normales</button><button class="btn" data-a="fix-col-all" title="Colores normales en todas las fotos">a todas</button></div><div class="row"><button class="btn" data-a="fix-dark" title="Aclara las sombras sin lavar los negros ni quemar los blancos">Quitar lo oscuro</button><button class="btn" data-a="fix-dark-all" title="Quitar lo oscuro en todas las fotos">a todas</button></div><p class="hint">Sin deformar la foto: solo mueve Saturación, Temperatura/Tinte, Sombras y Exposición. ⌘Z lo deshace.</p>`);
+  window.fixRapidoHtml = () => sec('Arreglo rápido', `<div class="row"><button class="btn" data-a="fix-col" title="Quita la saturación de más y los tintes: la foto vuelve a colores normales">Colores normales</button><button class="btn" data-a="fix-col-all" title="Colores normales en todas las fotos">a todas</button></div><div class="row"><button class="btn" data-a="fix-dark" title="Aclara las sombras sin lavar los negros ni quemar los blancos">Quitar lo oscuro</button><button class="btn" data-a="fix-dark-all" title="Quitar lo oscuro en todas las fotos">a todas</button></div><div class="row"><button class="btn" data-a="ai-enhance" title="Para fotos que no se arreglan con los ajustes: la IA quita ruido, lo borroso y los cuadritos de la compresión">✦ Mejorar con IA…</button></div><p class="hint">Sin deformar la foto: solo mueve Saturación, Temperatura/Tinte, Sombras y Exposición. ⌘Z lo deshace.</p>`);
   window.__fix = { colores: fixColores, oscuro: fixOscuro, sim: fixSim, lum: fixLum, base: fixBase };
 }
 /* ============ Registro de recursos y vínculos entre documentos (Fase 1) ============
@@ -24441,7 +24453,34 @@ async function ailUpscale(f) {
   try { const out = await AIL.upscale(s, f, p => { const n = Math.round(p * 100); if (n >= last + 10) { last = n; toast(`Ampliando con IA… ${n} %`); } }); ailSetPhoto(o, out, 'Ampliar ×' + f + ' (IA)'); toast(`Foto ampliada a ${out.width} × ${out.height} px (${Math.round((performance.now() - t0) / 1000)} s) · Cmd+Z la devuelve`); }
   catch (e) { console.error(e); toast('La IA no pudo: ' + (e.message || e)); } finally { AIL.busy = false; }
 }
-Object.assign(ACT, { 'ai-install': ailInstallDlg, 'ai-erase': async () => { await AIL.scan(); if (!AIL.ok('lama')) return ailInstallDlg(); setTool('aierase'); toast(XT.aierase.tip); }, 'ai-up2': () => ailUpscale(2), 'ai-up4': () => ailUpscale(4), 'ai-subject': () => { if (window.__rmbgOpen) window.__rmbgOpen(); } });
+/* v261 · «Mejorar con IA»: para fotos malas (borrosas, con ruido, con cuadritos de JPEG, pequeñas).
+   Usa el mismo modelo de Ampliar (Real-ESRGAN, que está entrenado para limpiar fotos estropeadas): la foto se pasa por la IA
+   y se devuelve a su tamaño (o al doble si es pequeña), mezclada con la original según la fuerza. Nada sale del equipo. */
+AIL.enhancePlan = (W, H) => { const L = Math.max(W, H), work = Math.min(1, 1400 / L), outL = Math.min(6000, L < 1500 ? L * 2 : L); return { k: work, ow: Math.round(W * outL / L), oh: Math.round(H * outL / L), tiles: Math.ceil(W * work / 104) * Math.ceil(H * work / 104) }; };
+AIL.enhance = async (src, mix, onp) => {
+  const P = AIL.enhancePlan(src.width, src.height); let s = src;
+  if (P.k < .999) { s = ailCanvas(Math.round(src.width * P.k), Math.round(src.height * P.k)); const x = s.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, s.width, s.height); }
+  const up = await AIL.upscale(s, 4, onp), out = ailCanvas(P.ow, P.oh), ox = out.getContext('2d', { willReadFrequently: true });
+  ox.imageSmoothingQuality = 'high'; ox.drawImage(src, 0, 0, P.ow, P.oh); /* la original de base */
+  ox.globalAlpha = Math.max(0, Math.min(1, mix)); ox.drawImage(up, 0, 0, P.ow, P.oh); ox.globalAlpha = 1; /* la versión de la IA encima, con la fuerza elegida */
+  return out;
+};
+let AIL_ENH = 75;
+async function ailEnhance() {
+  const o = ailPhoto(); if (!o) return toast('Elige primero la foto que quieres mejorar'); await AIL.scan(); if (!AIL.ok('esrgan')) return ailInstallDlg(); if (AIL.busy) return toast('Espera: la IA está trabajando');
+  const src = await ailPhotoCanvas(o), P = AIL.enhancePlan(src.width, src.height), secs = Math.max(3, Math.round(P.tiles * (AIL.gpu === false ? 3 : .65)));
+  const F = [[50, 'Suave'], [75, 'Normal'], [100, 'Fuerte']];
+  const EN = document.documentElement.lang === 'en', T = secs > 90 ? Math.round(secs / 60) + ' min' : secs + ' s', big = P.ow > src.width;
+  const body = EN
+    ? `<p style="margin:0 0 8px">For photos the sliders can't fix: the AI removes <b>noise</b>, <b>blur</b> and compression <b>blocks</b>, and restores edges.</p><p class="hint" style="margin:0 0 8px">Photo: ${src.width} × ${src.height} px → becomes <b>${P.ow} × ${P.oh} px</b>${big ? ' (double, prints better)' : ''}. Takes about <b>${T}</b>. ⌘Z undoes it.</p>`
+    : `<p style="margin:0 0 8px">Para fotos que no se arreglan con los ajustes: la IA quita el <b>ruido</b>, lo <b>borroso</b> y los <b>cuadritos</b> de la compresión, y recupera bordes.</p><p class="hint" style="margin:0 0 8px">Foto: ${src.width} × ${src.height} px → queda de <b>${P.ow} × ${P.oh} px</b>${big ? ' (el doble, para imprimir mejor)' : ''}. Tarda unos <b>${T}</b>. ⌘Z la devuelve.</p>`;
+  const ok = await new Promise(res => window.PLG_dlg('Mejorar foto con IA', body + `<div class="row" style="gap:6px;align-items:center"><span class="hint">Fuerza</span>${F.map(([v, l]) => `<label style="display:flex;gap:4px;align-items:center"><input type="radio" name="aienh" value="${v}" ${v === AIL_ENH ? 'checked' : ''}>${l}</label>`).join('')}</div>`, { ok: 'Mejorar', onOk: m => { const r = m.querySelector('input[name=aienh]:checked'); AIL_ENH = r ? +r.value : 75; res(true); }, onOpen: m => m.addEventListener('click', e => { if (e.target === m || (e.target.closest('[data-dl]') || {}).dataset?.dl === 'cancel') res(false); }) }));
+  if (!ok) return;
+  AIL.busy = true; const t0 = performance.now(); let last = 0; toast('Mejorando con IA…');
+  try { const out = await AIL.enhance(src, AIL_ENH / 100, p => { const n = Math.round(p * 100); if (n >= last + 10) { last = n; toast((document.documentElement.lang === 'en' ? 'Enhancing with AI… ' : 'Mejorando con IA… ') + n + ' %'); } }); ailSetPhoto(top(o.id) || o, out, 'Mejorar con IA'); toast(document.documentElement.lang === 'en' ? `Photo enhanced (${Math.round((performance.now() - t0) / 1000)} s) · ⌘Z undoes it` : `Foto mejorada (${Math.round((performance.now() - t0) / 1000)} s) · ⌘Z la devuelve`); }
+  catch (e) { console.error(e); toast('La IA no pudo: ' + (e.message || e)); } finally { AIL.busy = false; }
+}
+Object.assign(ACT, { 'ai-install': ailInstallDlg, 'ai-erase': async () => { await AIL.scan(); if (!AIL.ok('lama')) return ailInstallDlg(); setTool('aierase'); toast(XT.aierase.tip); }, 'ai-enhance': ailEnhance, 'ai-up2': () => ailUpscale(2), 'ai-up4': () => ailUpscale(4), 'ai-subject': () => { if (window.__rmbgOpen) window.__rmbgOpen(); } });
 /* ---- sección en la pestaña IA ---- */
 {
   const _ap = aigPanel;
@@ -24450,7 +24489,7 @@ Object.assign(ACT, { 'ai-install': ailInstallDlg, 'ai-erase': async () => { awai
     try {
       const inst = AIL.installed(), b = (a, l, t) => `<button class="btn" data-ail="${a}" title="${t}" style="flex:1">${l}</button>`;
       const h = `<div class="sec" id="ail-sec"><div class="sh"><b>IA en tu Mac</b></div>` + (inst
-        ? `<p class="hint" style="margin:2px 0 6px">✓ Instalada · sin internet · tus fotos no salen del equipo${AIL.gpu === false ? ' · sin tarjeta gráfica: más lenta' : ''}</p><div class="row">${b('ai-erase', 'Quitar objetos', 'Pinta encima de lo que sobra en la foto y suelta')}${b('ai-subject', 'Quitar fondo', 'Recorta el sujeto de la foto elegida con IA')}</div><div class="row">${b('ai-up2', 'Ampliar ×2', 'El doble de resolución con IA')}${b('ai-up4', 'Ampliar ×4', 'Cuatro veces la resolución con IA')}</div><p class="hint">Las máscaras «Sujeto» y «Fondo» de Develop también usan la IA.</p>`
+        ? `<p class="hint" style="margin:2px 0 6px">✓ Instalada · sin internet · tus fotos no salen del equipo${AIL.gpu === false ? ' · sin tarjeta gráfica: más lenta' : ''}</p><div class="row">${b('ai-erase', 'Quitar objetos', 'Pinta encima de lo que sobra en la foto y suelta')}${b('ai-subject', 'Quitar fondo', 'Recorta el sujeto de la foto elegida con IA')}</div><div class="row">${b('ai-enhance', 'Mejorar foto', 'Para fotos malas: quita ruido, borroso y cuadritos con IA')}</div><div class="row">${b('ai-up2', 'Ampliar ×2', 'El doble de resolución con IA')}${b('ai-up4', 'Ampliar ×4', 'Cuatro veces la resolución con IA')}</div><p class="hint">Las máscaras «Sujeto» y «Fondo» de Develop también usan la IA.</p>`
         : `<p class="hint" style="margin:2px 0 6px">Quitar objetos, recortar el sujeto y ampliar fotos con IA, en tu Mac, gratis y sin internet (como Affinity).</p><div class="row"><button class="btn pri" data-ail="ai-install" style="flex:1">Instalar IA (${AIL.missingMB() || 395} MB)…</button></div>`) + `</div>` + `<div class="sec" id="ail-txt"><div class="sh"><b>Texto</b></div><div class="row">${b('txt-spell', 'Revisar ortografía', 'Busca palabras mal escritas en todo el documento')}${b('txt-match', 'Igualar estilos', 'Iguala nombres de platos, precios y descripciones al estilo que más se repite')}</div></div>`;
       body.insertAdjacentHTML('afterbegin', h);
     } catch (e) { console.error(e); }
@@ -25877,6 +25916,9 @@ window.__regresion = async function () {
         undo(); const b1 = findDeep(S.objs, a1.id), deshace = !!b1 && !b1.adj;
         S.objs = S.objs.filter(o => ![ref.id, a1.id, a2.id].includes(o.id)); S.sel = []; commit(); render();
         chk('Mismo tono que esta foto: las demás se acercan al tono de la referencia con curvas lisas, conservan los retoques y ⌘Z lo deshace', cerca && conserva && hist && deshace, JSON.stringify({ R: R.map(Math.round), A1: A1.map(Math.round), A2: A2.map(Math.round), conserva, hist, deshace })); }
+      { /* v261: «Mejorar con IA»: botón en Arreglo rápido, menú Foto y pestaña IA; foto pequeña sale al doble, grande igual */
+        const p1 = __ail.enhancePlan(800, 600), p2 = __ail.enhancePlan(4000, 3000), btn = /ai-enhance/.test(window.fixRapidoHtml ? fixRapidoHtml() : '');
+        chk('Mejorar con IA: existe la acción, el botón en Arreglo rápido y el plan de tamaño (pequeña ×2, grande igual, trabajo ≤1400 px)', !!ACT['ai-enhance'] && btn && p1.ow === 1600 && p1.oh === 1200 && p2.ow === 4000 && Math.round(4000 * p2.k) === 1400, JSON.stringify({ p1, p2, btn })); }
       { /* v260: la IA de «Sujeto» no se lanza sola fuera de Develop ni para fotos que no editas (en v259 congelaba el programa al abrir) */
         const m0 = S.mode, sel0 = S.sel.slice(), fake = { key: 'x|nofoto', cv: null, W: 1, H: 1 };
         let lay = true; try { setMode('maqueta'); lay = __mq.kickOK(fake); } finally { }
