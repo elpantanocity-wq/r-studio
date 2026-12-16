@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v263</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v264</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -4154,10 +4154,13 @@ $('#tabbody').addEventListener('drop', e => {
 S.shut = new Set();
 /* v219: miniatura de cada página guardada hasta que cambia el documento (Páginas se redibujaba entera en cada clic: ~300 ms en el menú) */
 const PGT_C = new Map(); let PGT_K = null;
+/* v264: las miniaturas de Páginas llevaban las fotos ENTERAS en el HTML (≈270 MB con el menú Mezcalito → 7,5 s al volver a Layout);
+   ahora, como Capas (v259), enlace corto a la copia reducida y sin máscaras */
+function pgThumbSvg(p, i) { const _su = SCREENURL, _th = THUMBING; SCREENURL = true; THUMBING = true; try { return svgDoc(p, pageItemsC(i), { thumb: true, idp: 't' + i }); } finally { SCREENURL = _su; THUMBING = _th; } }
 function pgThumb(p, i) {
-  const hk = H.a[H.i], live = hk == null || miLive(); if (live) return svgDoc(p, pageItemsC(i), { thumb: true, idp: 't' + i });
+  const hk = H.a[H.i], live = hk == null || miLive(); if (live) return pgThumbSvg(p, i);
   if (PGT_K !== hk) { PGT_C.clear(); PGT_K = hk; }
-  const k = [i, p.id, p.x, p.y, p.w, p.h, p.bg, p.mid || ''].join('|'); let v = PGT_C.get(k); if (v == null) { v = svgDoc(p, pageItemsC(i), { thumb: true, idp: 't' + i }); PGT_C.set(k, v); } return v;
+  const k = [i, p.id, p.x, p.y, p.w, p.h, p.bg, p.mid || ''].join('|'); let v = PGT_C.get(k); if (v == null) { v = pgThumbSvg(p, i); PGT_C.set(k, v); } return v;
 }
 function pagesPanel(body) {
   const cur = S.pages[S.pg], idx = S.pages.map((p, i) => [p, i]), regs = idx.filter(([p]) => !p.master), mas = idx.filter(([p]) => p.master);
@@ -4829,7 +4832,7 @@ function allowPanel(body, key, emptyHtml) {
 }
 function navPanel(body) {
   const p = S.pages[Math.max(0, S.pg)], one = selObjs().length === 1 && selObjs()[0].type === 'image' ? selObjs()[0] : null;
-  let th = ''; try { th = svgDoc(p, pageItemsC(S.pg), { thumb: true, idp: 'nv' }); } catch (e) { }
+  let th = ''; const _su = SCREENURL, _tg = THUMBING; SCREENURL = true; THUMBING = true; /* v264: sin las fotos enteras en el HTML */ try { th = svgDoc(p, pageItemsC(S.pg), { thumb: true, idp: 'nv' }); } catch (e) { } finally { SCREENURL = _su; THUMBING = _tg; }
   body.innerHTML = `<div class="sec"><h4>Navegador</h4><div class="navbox" id="navbox" title="Clic para centrar la vista aquí">${th}</div><div class="row"><span class="lbl">Zoom</span><input type="range" id="nav-z" min="5" max="800" value="${Math.round(S.zoom * 100)}" style="flex:1"><output id="nav-zo">${Math.round(S.zoom * 100)}%</output></div><div class="row">${btn('nav-fit', 'Ajustar')}${btn('nav-100', '100%')}</div></div>` +
     `<div class="sec"><h4>Histograma</h4>${one ? '<canvas id="hist" width="240" height="70" style="width:100%;height:70px;background:#0d0f13;border-radius:6px;display:block"></canvas>' : '<p class="hint">Selecciona una foto para ver su histograma.</p>'}</div>`;
   if (one) drawHist(one);
@@ -4999,7 +5002,7 @@ function menuDefs() {
   const M = S.mode, tabsOf = MODETABS[M].map(([t, l]) => I(l, { tab: t, chkTab: t }));
   const toolsOf = m => MODES[m][1].map(k => I(TOOLNAME(k), { t: k }, TOOLKEY(k)));
   return [
-    ['Archivo', [I('Nuevo documento', { c: '#b-new' }), I('Abrir…', { c: '#b-open' }, 'SVG, imagen, proyecto o IDML'), I('Documentos recientes…', { fn: 'recover' }), I('Guardar', { fn: 'save' }, 'Ctrl+S'), I('Guardar como…', { fn: 'saveas' }, 'Ctrl+Shift+S'), I('Importar varias fotos…', { a: 'ph-import' }), I('Cargar el cartel de ejemplo', { c: '#b-sample' }), I('Configuración del documento…', { a: 'doc-setup' }), I('Nueva página…', { a: 'pg-new' }), I('Tamaño de la página…', { a: 'pg-size' }), I('Tamaño del documento…', { a: 'doc-size' }), I('Páginas enfrentadas (pliegos)…', { a: 'pg-facing' }), SEP,
+    ['Archivo', [I('Nuevo documento', { c: '#b-new' }), I('Abrir…', { c: '#b-open' }, 'SVG, imagen, proyecto o IDML'), I('Documentos recientes…', { fn: 'recover' }), I('Guardar', { fn: 'save' }, 'Ctrl+S'), I('Guardar como…', { fn: 'saveas' }, 'Ctrl+Shift+S'), I('Importar varias fotos…', { a: 'ph-import' }), I('Fotos vinculadas o incrustadas…', { a: 'lnk-mgr' }, 'Vincular las fotos a archivos en una carpeta (el documento va más ligero) o meterlas en el documento'), I('Cargar el cartel de ejemplo', { c: '#b-sample' }), I('Configuración del documento…', { a: 'doc-setup' }), I('Nueva página…', { a: 'pg-new' }), I('Tamaño de la página…', { a: 'pg-size' }), I('Tamaño del documento…', { a: 'doc-size' }), I('Páginas enfrentadas (pliegos)…', { a: 'pg-facing' }), SEP,
       I('Exportar…', { a: 'export-dlg' }, '⌥⇧⌘S'), I('Exportar', { sub: [I('SVG de la página', { a: 'exp-svg' }), I('PNG de la página (2×)', { a: 'exp-png' }), I('JPEG', { a: 'exp-jpg' }), I('WebP', { a: 'exp-webp' }), I('PDF vectorial', { a: 'exp-pdf' }), I('PDF para imprenta: marcas, sangrado, pliegos…', { a: 'pdf-opts' }), I('PDF como imagen', { a: 'exp-pdfi' }), I('Proyecto editable (.json)', { a: 'exp-json' }), I('InDesign / Affinity (.idml)', { a: 'exp-idml' })] }), I('Exportar selección…', { a: 'exp-sel' })]],
     ['Edición', [I('Deshacer', { fn: 'undo' }, 'Ctrl+Z'), I('Rehacer', { fn: 'redo' }, 'Ctrl+Shift+Z'), SEP, I('Cortar', { fn: 'cut' }), I('Copiar', { fn: 'copy' }, 'Ctrl+C'), I('Pegar', { fn: 'paste' }, 'Ctrl+V'), I('Duplicar', { a: 'dup' }, 'Ctrl+J'), I('Borrar', { a: 'del' }, 'Supr'), SEP, I('Buscar y reemplazar…', { a: 'find-replace' }, 'Ctrl+H'), I('Seleccionar todo', { fn: 'selall' }, 'Ctrl+A'), I('Deseleccionar', { fn: 'desel' }, 'Ctrl+D'), SEP, I('Historial de cambios…', { tab: 'hist' })]],
     ['Ver', [I('Ajustar página', { a: 'zfit' }, '0'), I('Zoom 100%', { fn: 'z100' }, '1'), I('Zoom 200%', { fn: 'z200' }, '2'), I('Zoom 400%', { fn: 'z400' }, '3'), I('Acercar', { a: 'zin' }, 'Ctrl++'), I('Alejar', { a: 'zout' }, 'Ctrl+−'), I('Zoom a la selección', { a: 'zoom-sel' }), SEP,
@@ -5021,7 +5024,7 @@ function menuDefs() {
     ['Selección', [I('Todo', { a: 'sel-all' }), I('Ninguna', { a: 'sel-none' }), I('Invertir', { a: 'sel-inv' }, 'Ctrl+Shift+I'), SEP, I('Ampliar', { a: 'sel-grow' }), I('Reducir', { a: 'sel-shrink' }), I('Calar (suavizar borde)', { a: 'sel-feather' }), SEP, I('Rellenar con el color', { a: 'sel-fill' }), I('Borrar contenido', { a: 'sel-clear' }), I('Pasar a capa nueva', { a: 'sel-layer' }), I('Convertir en trazado', { a: 'sel-path' }), SEP,
       I('Máscara de capa', { sub: [I('Añadir máscara', { a: 'pm-add' }), I('Desde la selección', { a: 'pm-sel' }), I('Invertir máscara', { a: 'pm-inv' }), I('Pintar en la máscara', { a: 'pm-edit' }), I('Borrar máscara', { a: 'pm-del' })] }), SEP,
       I('Gama de colores…', { a: 'sel-range' }), I('Rellenar según contenido…', { a: 'px-contentfill' }), SEP, I('Marco rectangular', { t: 'selrect' }, 'M'), I('Marco elíptico', { t: 'selell' }, 'M↺'), I('Lazo', { t: 'lasso' }, 'L'), I('Varita mágica', { t: 'wand' }, 'W')]],
-    ['Foto', [I('Mejorar con IA…', { a: 'ai-enhance' }), I('Quitar fondo…', { a: 'rmbg' }), I('Vectorizar logo…', { a: 'trace-run' }), I('Niveles…', { a: 'px-levels' }), I('Mismo tono que esta foto (a todas)', { a: 'tono-all' }), I('Filtros avanzados', { sub: [I('Desenfoque', { sub: [I('Caja…', { a: 'px-adj-blurbox' }), I('Zoom…', { a: 'px-adj-blurzoom' }), I('Giro…', { a: 'px-adj-blurspin' }), I('Tilt-Shift…', { a: 'px-adj-tilt' }), I('Iris…', { a: 'px-adj-iris' }), I('Superficie (bilateral)…', { a: 'px-adj-surface' })] }), I('Distorsionar', { sub: [I('Remolino…', { a: 'px-adj-twirl' }), I('Esférico / Pellizco…', { a: 'px-adj-sphere' }), I('Ola…', { a: 'px-adj-wave' }), I('Ondas concéntricas…', { a: 'px-adj-ripple' })] }), I('Estilizar', { sub: [I('Pintura al óleo…', { a: 'px-adj-oil' }), I('Semitono de color…', { a: 'px-adj-halftone' })] }), I('Render', { sub: [I('Nubes…', { a: 'px-adj-clouds' }), I('Destello de lente…', { a: 'px-adj-flare' }), I('Grano de película…', { a: 'px-adj-grain' }), I('Aberración cromática…', { a: 'px-adj-chroma' })] }), I('Detalle', { sub: [I('Claridad…', { a: 'px-adj-clarity' }), I('Perspectiva / Distorsión…', { a: 'px-adj-persp' }), I('Enfoque suave…', { a: 'px-adj-sharp' }), I('Reducir ruido (bordes)…', { a: 'px-adj-reducenoise' }), I('Temperatura / Tinte…', { a: 'px-adj-temp' })] })] }), I('Ajustes', { sub: [I('Curvas…', { a: 'px-curves' }), I('Tono / Saturación…', { a: 'px-adj-huesat' }), I('Vibrance…', { a: 'px-adj-vibr' }), I('Exposición…', { a: 'px-adj-expo' }), I('Sombras / Luces…', { a: 'px-adj-shadhi' }), I('Equilibrio de color…', { a: 'px-adj-colbal' }), I('Filtro de foto…', { a: 'px-adj-photof' }), I('Mezclador de canales…', { a: 'px-adj-chmix' }), I('Blanco y negro (por colores)…', { a: 'px-adj-bw' }), I('Color selectivo…', { a: 'px-adj-selcol' }), SEP, I('Desaturar', { a: 'px-adj-desat' }), I('Ecualizar…', { a: 'px-adj-equal' }), I('Intercambiar canales…', { a: 'px-adj-invclr' })] }), SEP, I('Ajuste automático', { a: 'adj-auto' }), I('Girar 90° a la izquierda', { a: 'photo-rotl' }), I('Girar 90° a la derecha', { a: 'photo-rotr' }), I('Voltear foto horizontalmente', { a: 'photo-fliph' }), I('Voltear foto verticalmente', { a: 'photo-flipv' }), I('Guardar instantánea', { a: 'snap-save' }), I('Sincronizar ajustes con todas', { a: 'adj-sync-all' }), I('Sincronizar ajustes con la selección', { a: 'adj-sync-sel' }), I('Restablecer ajustes', { a: 'adj-reset' }), I('Copiar ajustes', { a: 'adj-copy' }), I('Pegar ajustes', { a: 'adj-paste' }), I('Copia virtual', { a: 'adj-vcopy' }), SEP,
+    ['Foto', [I('Mejorar con IA…', { a: 'ai-enhance' }), I('Fotos vinculadas o incrustadas…', { a: 'lnk-mgr' }), I('Quitar fondo…', { a: 'rmbg' }), I('Vectorizar logo…', { a: 'trace-run' }), I('Niveles…', { a: 'px-levels' }), I('Mismo tono que esta foto (a todas)', { a: 'tono-all' }), I('Filtros avanzados', { sub: [I('Desenfoque', { sub: [I('Caja…', { a: 'px-adj-blurbox' }), I('Zoom…', { a: 'px-adj-blurzoom' }), I('Giro…', { a: 'px-adj-blurspin' }), I('Tilt-Shift…', { a: 'px-adj-tilt' }), I('Iris…', { a: 'px-adj-iris' }), I('Superficie (bilateral)…', { a: 'px-adj-surface' })] }), I('Distorsionar', { sub: [I('Remolino…', { a: 'px-adj-twirl' }), I('Esférico / Pellizco…', { a: 'px-adj-sphere' }), I('Ola…', { a: 'px-adj-wave' }), I('Ondas concéntricas…', { a: 'px-adj-ripple' })] }), I('Estilizar', { sub: [I('Pintura al óleo…', { a: 'px-adj-oil' }), I('Semitono de color…', { a: 'px-adj-halftone' })] }), I('Render', { sub: [I('Nubes…', { a: 'px-adj-clouds' }), I('Destello de lente…', { a: 'px-adj-flare' }), I('Grano de película…', { a: 'px-adj-grain' }), I('Aberración cromática…', { a: 'px-adj-chroma' })] }), I('Detalle', { sub: [I('Claridad…', { a: 'px-adj-clarity' }), I('Perspectiva / Distorsión…', { a: 'px-adj-persp' }), I('Enfoque suave…', { a: 'px-adj-sharp' }), I('Reducir ruido (bordes)…', { a: 'px-adj-reducenoise' }), I('Temperatura / Tinte…', { a: 'px-adj-temp' })] })] }), I('Ajustes', { sub: [I('Curvas…', { a: 'px-curves' }), I('Tono / Saturación…', { a: 'px-adj-huesat' }), I('Vibrance…', { a: 'px-adj-vibr' }), I('Exposición…', { a: 'px-adj-expo' }), I('Sombras / Luces…', { a: 'px-adj-shadhi' }), I('Equilibrio de color…', { a: 'px-adj-colbal' }), I('Filtro de foto…', { a: 'px-adj-photof' }), I('Mezclador de canales…', { a: 'px-adj-chmix' }), I('Blanco y negro (por colores)…', { a: 'px-adj-bw' }), I('Color selectivo…', { a: 'px-adj-selcol' }), SEP, I('Desaturar', { a: 'px-adj-desat' }), I('Ecualizar…', { a: 'px-adj-equal' }), I('Intercambiar canales…', { a: 'px-adj-invclr' })] }), SEP, I('Ajuste automático', { a: 'adj-auto' }), I('Girar 90° a la izquierda', { a: 'photo-rotl' }), I('Girar 90° a la derecha', { a: 'photo-rotr' }), I('Voltear foto horizontalmente', { a: 'photo-fliph' }), I('Voltear foto verticalmente', { a: 'photo-flipv' }), I('Guardar instantánea', { a: 'snap-save' }), I('Sincronizar ajustes con todas', { a: 'adj-sync-all' }), I('Sincronizar ajustes con la selección', { a: 'adj-sync-sel' }), I('Restablecer ajustes', { a: 'adj-reset' }), I('Copiar ajustes', { a: 'adj-copy' }), I('Pegar ajustes', { a: 'adj-paste' }), I('Copia virtual', { a: 'adj-vcopy' }), SEP,
       I('Estilos de revelado', { sub: [['Vívido'], ['Cálido'], ['Frío'], ['Cine'], ['B/N'], ['Desvaído']].map(([n]) => I(n, { a: 'adj-pre', n })) }), SEP,
       I('Recortar', { t: 'crop' }, 'C'), I('Enderezar', { t: 'straighten' }, 'R'), I('Balance de blancos', { t: 'wb' }, 'W'), SEP,
       I('Filtros de píxeles', { sub: FXMENU.map(([k, l]) => I(l, { fx: k })) })]],
@@ -5966,8 +5969,8 @@ function mqSvg(o, defs, tr) {
     if (typeof RT !== 'undefined' && RT.active && RT.active(o.adj)) ['dehaze', 'sharp', 'nr', 'nrc'].forEach(k => { A[k] = (m.adj && +m.adj[k]) || 0; });
     defs.push(`<mask id="${mid}" maskUnits="userSpaceOnUse" x="-100000" y="-100000" width="200000" height="200000" style="mask-type:luminance"><image href="${SCREENURL ? mqBlobUrl(e) : e.url}" x="${f(g.x0)}" y="${f(g.y0)}" width="${f(g.W)}" height="${f(g.H)}" preserveAspectRatio="none"${g.it}/></mask>`);
     defs.push(`<clipPath id="${cid}"><rect x="${f(x)}" y="${f(y)}" width="${f(o.w)}" height="${f(o.h)}"/></clipPath>`);
-    const fid = adjFilter(Object.assign({}, o, { id: o.id + '_' + m.id, adj: A }), defs);
-    out += `<g${tr} pointer-events="none"${o.op < 1 ? ` opacity="${o.op}"` : ''}><g mask="url(#${mid})"><g clip-path="url(#${cid})"><g filter="url(#${fid})"><image href="${mqHslHref(o, m)}" x="${f(g.x0)}" y="${f(g.y0)}" width="${f(g.W)}" height="${f(g.H)}" preserveAspectRatio="none"${g.it}/></g></g></g></g>`;
+    const fid = adjFilter(Object.assign({}, o, { id: o.id + '_' + m.id, adj: A }), defs); /* v264: en pantalla la foto de dentro de la máscara va por enlace corto (antes la foto entera: 52 MB de HTML con el menú) */
+    out += `<g${tr} pointer-events="none"${o.op < 1 ? ` opacity="${o.op}"` : ''}><g mask="url(#${mid})"><g clip-path="url(#${cid})"><g filter="url(#${fid})"><image href="${SCREENURL ? screenHref(mqHslHref(o, m), Math.max(g.W, g.H) * (S.zoom || 1) * (window.devicePixelRatio || 1)) : mqHslHref(o, m)}" x="${f(g.x0)}" y="${f(g.y0)}" width="${f(g.W)}" height="${f(g.H)}" preserveAspectRatio="none"${g.it}/></g></g></g></g>`;
   }
   if (need) mqKick(o);
   return out;
@@ -6685,6 +6688,8 @@ Colores normales ⇒ Normal colours
 Quitar lo oscuro ⇒ Remove darkness
 Mejorar con IA… ⇒ Enhance with AI…
 ✦ Mejorar con IA… ⇒ ✦ Enhance with AI…
+Fotos vinculadas o incrustadas… ⇒ Linked or embedded photos…
+Vincular las fotos a archivos en una carpeta (el documento va más ligero) o meterlas en el documento ⇒ Link photos to files in a folder (lighter document) or keep them inside the document
 Mejorar foto ⇒ Enhance photo
 Mejorar foto con IA ⇒ Enhance photo with AI
 Mejorar ⇒ Enhance
@@ -14311,6 +14316,213 @@ async function lkSyncAll() { /* publica todos los documentos abiertos y pone al 
   if (chip) chip.onclick = async () => { const s = await lkSummary(); if (s.state === 'outdated') { const r = await lkSync(true); if (!r.n) cnOpen('links'); } else cnOpen('links'); };
 }
 window.__lka = { sync: lkSync, syncAll: lkSyncAll, auto: lkAuto, set: lkAutoSet, done: LKA_DONE };
+/* ============================================================
+   v264 · Fotos vinculadas o incrustadas (como el Administrador de recursos de Affinity)
+   Usuario: «el programa se está alentando; la mejor opción es tener imágenes con link y también tenerlas en el documento
+   como hace Affinity, pero poder elegir guardar todas las imágenes en una carpeta destinada».
+   Medido en su menú: 43 fotos = 360 MB dentro del documento (muchas de 5500×3700 px colocadas a ~600 pt) → ~1,4 GB de memoria.
+   · Incrustada (como hasta ahora): la foto completa vive dentro del documento.
+   · Vinculada: el archivo ORIGINAL completo queda en la carpeta de fotos (o donde lo elijas) y el documento solo lleva
+     una copia ligera a la resolución que pide la imprenta al tamaño colocado (≈330 ppp, mínimo 2400 px de lado). Los ajustes
+     de Develop, máscaras y recortes no cambian (no dependen de los píxeles). «Incrustar» vuelve a meter la foto completa del archivo.
+   · «Juntar todas en la carpeta…»: copia TODAS las fotos (incrustadas y vinculadas) a una carpeta y las vincula ahí.
+   · Fotos nuevas: «Incrustar» o «Vincular» (se guardan solas en la carpeta de fotos al colocarlas).
+   Solo en la app de Mac (necesita leer y escribir archivos). Todo se puede deshacer con ⌘Z.
+   ============================================================ */
+{
+  const EN = () => document.documentElement.lang === 'en';
+  const T = (es, en) => EN() ? en : es;
+  const N = () => { try { const n = window.__rsNatTest || window.rsNative; return n && typeof n.write === 'function' && typeof n.readImage === 'function' && typeof n.exists === 'function' ? n : null; } catch (e) { return null; } };
+  const DIR_K = 'rs-photodir', MODE_K = 'rs-photomode';
+  const lsG = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+  const lsS = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { } };
+  const lnkDir = () => lsG(DIR_K), lnkSetDir = d => lsS(DIR_K, d);
+  const lnkMode = () => lsG(MODE_K) === 'link' ? 'link' : 'embed', lnkSetMode = m => lsS(MODE_K, m === 'link' ? 'link' : '');
+  const MIME_EXT = { 'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/tiff': 'tif', 'image/bmp': 'bmp' };
+  const EXT_MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', tif: 'image/tiff', tiff: 'image/tiff', bmp: 'image/bmp' };
+  const mimeOf = h => { const m = /^data:([^;,]+)[;,]/.exec(h || ''); return m ? m[1].toLowerCase() : ''; };
+  const base64 = h => /^data:[^,]*;base64,/.test(h || '');
+  const pJoin = (d, n) => String(d).replace(/\/+$/, '') + '/' + n, pBase = p => String(p).split('/').pop(), pDir = p => String(p).replace(/\/[^/]*$/, '') || '/';
+  const pretty = d => typeof prettyDir === 'function' ? prettyDir(d) : d;
+  const fmtMB = n => (n / 1e6).toFixed(n < 1e7 ? 1 : 0).replace('.', EN() ? '.' : ',') + ' MB';
+  /* fotos del documento que se pueden vincular (no capas de píxeles ni dibujos SVG) */
+  const photos = () => allImages().filter(o => !isRas(o) && typeof o.href === 'string' && o.href.startsWith('data:image/') && !/svg/.test(mimeOf(o.href)));
+  const isLinked = o => !!(o && o.link && o.link.p);
+  const safeName = s => (String(s || '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[\/\\:*?"<>|\u0000-\u001f]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 60)) || 'foto';
+  const toBytes = async h => new Uint8Array(await (await fetch(h)).arrayBuffer());
+  const toDataURL = (bytes, mime) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(new Blob([bytes], { type: mime })); });
+  const same = (a, b) => { if (!a || !b || a.length !== b.length) return false; for (let i = 0; i < a.length; i += 997) if (a[i] !== b[i]) return false; return a[a.length - 1] === b[b.length - 1]; };
+  /* escribe los bytes en la carpeta con un nombre libre; si ya hay un archivo igual, se usa ese */
+  async function writeUnique(dir, name, ext, bytes) {
+    const n = N(); for (let i = 1; i < 500; i++) {
+      const p = pJoin(dir, name + (i > 1 ? '-' + i : '') + '.' + ext);
+      if (!(await n.exists(p))) { await n.write(p, bytes); return p; }
+      try { const old = await n.readImage(p); if (old && same(new Uint8Array(old), bytes)) return p; } catch (e) { }
+    }
+    throw new Error('sin nombre libre');
+  }
+  /* lado mayor que pide la imprenta para el tamaño colocado (≈330 ppp; puntos → pulgadas /72) */
+  const needPx = list => Math.max(2400, ...list.map(o => Math.ceil(Math.max(Math.abs(o.w) || 0, Math.abs(o.h) || 0) / 72 * 330)));
+  /* copia ligera para el documento: si la foto ya es pequeña se deja igual */
+  async function workCopy(href, need) {
+    const bl = await (await fetch(href)).blob(), bm = await createImageBitmap(bl), W = bm.width, Hh = bm.height, M = Math.max(W, Hh);
+    if (M <= need * 1.15) { bm.close(); return { href, w: W, h: Hh, full: true }; }
+    const k = need / M, w = Math.max(1, Math.round(W * k)), hh = Math.max(1, Math.round(Hh * k)), cv = mkCanvas(w, hh), cx = cv.getContext('2d');
+    cx.imageSmoothingQuality = 'high'; cx.drawImage(bm, 0, 0, w, hh); bm.close();
+    let alpha = false; if (!/jpe?g/.test(bl.type)) { const s = mkCanvas(48, 48), sx = s.getContext('2d'); sx.drawImage(cv, 0, 0, 48, 48); const d = sx.getImageData(0, 0, 48, 48).data; for (let i = 3; i < d.length; i += 4) if (d[i] < 250) { alpha = true; break; } }
+    return { href: alpha ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', .92), w, h: hh, full: false };
+  }
+  const groupBy = (list, key) => { const m = new Map(); for (const o of list) { const k = key(o); if (!m.has(k)) m.set(k, []); m.get(k).push(o); } return m; };
+  const setHref = (o, h) => { o.href = h; try { if (typeof RAS !== 'undefined' && RAS.has(o.id)) RAS.delete(o.id); } catch (e) { } };
+  const done = label => { S.lastLabel = label; commit(); render(); buildPanel(); };
+  async function askDir() { const n = N(); if (!n || !n.pickDir) return ''; const p = await n.pickDir(lnkDir()); if (p) lnkSetDir(p); return p || ''; }
+  /* ---- Vincular: la foto completa se guarda como archivo; en el documento queda la copia ligera ---- */
+  async function lnkLink(list, dir, quiet) {
+    const n = N(); if (!n) { toast(T('Vincular fotos solo funciona en la app de Mac', 'Linking photos only works in the Mac app')); return 0; }
+    list = (list || photos()).filter(o => !isLinked(o) && base64(o.href)); if (!list.length) return 0;
+    dir = dir || lnkDir() || await askDir(); if (!dir) return 0;
+    let k = 0, fail = 0; const groups = groupBy(list, o => o.href);
+    for (const [href, objs] of groups) {
+      try {
+        const mime = mimeOf(href), ext = MIME_EXT[mime] || 'png', bytes = await toBytes(href);
+        const p = await writeUnique(dir, safeName(objs[0].name), ext, bytes), im = await workCopy(href, needPx(objs));
+        const nat = await createImageBitmap(new Blob([bytes], { type: mime })), lk = { p, w: nat.width, h: nat.height, b: bytes.length }; nat.close();
+        for (const o of objs) { o.link = Object.assign({}, lk); if (!im.full) setHref(o, im.href); AUTO_SKIP.add(pxKey(o.href)); }
+        k += objs.length;
+      } catch (e) { console.error(e); fail++; }
+    }
+    if (k) done(T('Vincular fotos', 'Link photos'));
+    if (!quiet || fail) toast((k ? T(`${k} foto${k === 1 ? '' : 's'} vinculada${k === 1 ? '' : 's'} en ${pretty(dir)}`, `${k} photo${k === 1 ? '' : 's'} linked in ${pretty(dir)}`) : '') + (fail ? T(` · ${fail} no se pudieron guardar`, ` · ${fail} could not be saved`) : ''));
+    return k;
+  }
+  /* lee el archivo vinculado (Uint8Array) o null si falta */
+  async function readLinked(p) { const n = N(); if (!n) return null; try { const b = await n.readImage(p); return b ? new Uint8Array(b) : null; } catch (e) { return null; } }
+  const extMime = p => EXT_MIME[(String(p).split('.').pop() || '').toLowerCase()] || 'image/jpeg';
+  /* ---- Incrustar: vuelve a meter la foto completa del archivo ---- */
+  async function lnkEmbed(list, quiet) {
+    if (!N()) { toast(T('Incrustar fotos vinculadas solo funciona en la app de Mac', 'Embedding linked photos only works in the Mac app')); return 0; }
+    list = (list || photos()).filter(isLinked); if (!list.length) return 0;
+    let k = 0; const miss = [];
+    for (const [p, objs] of groupBy(list, o => o.link.p)) {
+      const b = await readLinked(p); if (!b) { miss.push(pBase(p)); continue; }
+      try { const h = await toDataURL(b, extMime(p)); for (const o of objs) { setHref(o, h); delete o.link; AUTO_SKIP.add(pxKey(h)); } k += objs.length; } catch (e) { miss.push(pBase(p)); }
+    }
+    if (k) done(T('Incrustar fotos', 'Embed photos'));
+    if (!quiet || miss.length) toast((k ? T(`${k} foto${k === 1 ? '' : 's'} incrustada${k === 1 ? '' : 's'} en el documento`, `${k} photo${k === 1 ? '' : 's'} embedded in the document`) : '') + (miss.length ? T(` · falta el archivo: ${miss.slice(0, 3).join(', ')}`, ` · file missing: ${miss.slice(0, 3).join(', ')}`) : ''));
+    return k;
+  }
+  /* ---- Actualizar desde el archivo (lo cambiaste fuera, o agrandaste la foto y necesita más resolución) ---- */
+  async function lnkRefresh(list, quiet) {
+    list = (list || photos()).filter(isLinked); let k = 0; const miss = [];
+    for (const [p, objs] of groupBy(list, o => o.link.p)) {
+      const b = await readLinked(p); if (!b) { miss.push(pBase(p)); continue; }
+      try { const full = await toDataURL(b, extMime(p)), im = await workCopy(full, needPx(objs)), nat = await createImageBitmap(new Blob([b], { type: extMime(p) }));
+        for (const o of objs) { setHref(o, im.href); o.link = { p, w: nat.width, h: nat.height, b: b.length }; } nat.close(); k += objs.length; } catch (e) { miss.push(pBase(p)); }
+    }
+    if (k) done(T('Actualizar fotos vinculadas', 'Update linked photos'));
+    if (!quiet || miss.length) toast((k ? T(`${k} foto${k === 1 ? '' : 's'} al día con su archivo`, `${k} photo${k === 1 ? '' : 's'} updated from file`) : '') + (miss.length ? T(` · falta: ${miss.slice(0, 3).join(', ')}`, ` · missing: ${miss.slice(0, 3).join(', ')}`) : ''));
+    return k;
+  }
+  /* ---- Cambiar el archivo de una foto (o encontrar uno que falta) ---- */
+  async function lnkReplace(o) {
+    const n = N(); if (!n || !n.openDialog || !o) return 0;
+    const r = await n.openDialog(isLinked(o) ? pDir(o.link.p) : lnkDir()); const f = r && r.find(x => /\.(jpe?g|png|gif|webp|bmp)$/i.test(x.name)); if (!f) { if (r && r.length) toast(T('Elige un archivo de imagen (JPG, PNG, WebP…)', 'Choose an image file (JPG, PNG, WebP…)')); return 0; }
+    const b = new Uint8Array(f.data), objs = isLinked(o) ? photos().filter(x => isLinked(x) && x.link.p === o.link.p) : photos().filter(x => x.href === o.href);
+    const full = await toDataURL(b, extMime(f.path)), im = await workCopy(full, needPx(objs)), nat = await createImageBitmap(new Blob([b], { type: extMime(f.path) }));
+    for (const x of objs) { setHref(x, im.href); x.link = { p: f.path, w: nat.width, h: nat.height, b: b.length }; } nat.close();
+    done(T('Cambiar archivo de la foto', 'Relink photo')); return objs.length;
+  }
+  /* ---- Juntar todas en una carpeta: copia todas (incrustadas y vinculadas) y las vincula ahí ---- */
+  async function lnkCollect(dir) {
+    const n = N(); if (!n) { toast(T('Solo funciona en la app de Mac', 'Only works in the Mac app')); return 0; }
+    dir = dir || await askDir(); if (!dir) return 0;
+    let k = 0; const miss = [];
+    for (const [p, objs] of groupBy(photos().filter(o => isLinked(o) && pDir(o.link.p) !== String(dir).replace(/\/+$/, '')), o => o.link.p)) {
+      const b = await readLinked(p); if (!b) { miss.push(pBase(p)); continue; }
+      const ext = (pBase(p).split('.').pop() || 'jpg').toLowerCase(), np = await writeUnique(dir, safeName(pBase(p)), ext, b);
+      for (const o of objs) o.link = Object.assign({}, o.link, { p: np }); k += objs.length;
+    }
+    if (k) done(T('Juntar fotos en la carpeta', 'Collect photos in folder'));
+    k += await lnkLink(null, dir, true);
+    toast(T(`Todas las fotos están en ${pretty(dir)}`, `All photos are in ${pretty(dir)}`) + (miss.length ? T(` · falta: ${miss.slice(0, 3).join(', ')}`, ` · missing: ${miss.slice(0, 3).join(', ')}`) : ''));
+    return k;
+  }
+  /* ---- Fotos nuevas en modo «Vincular»: se guardan solas en la carpeta de fotos ---- */
+  const AUTO_SKIP = new Set(); let autoT = 0, autoBusy = false;
+  async function autoLink() {
+    if (autoBusy || lnkMode() !== 'link' || !lnkDir() || !N() || S.drag || S.editing) return 0;
+    const list = photos().filter(o => !isLinked(o) && base64(o.href) && o.href.length > 150000 && !AUTO_SKIP.has(pxKey(o.href))); if (!list.length) return 0;
+    if (!(await N().dirOk(lnkDir()))) return 0;
+    autoBusy = true; try { list.forEach(o => AUTO_SKIP.add(pxKey(o.href))); return await lnkLink(list, lnkDir(), false); } finally { autoBusy = false; }
+  }
+  { const _c = commit; commit = function () { const r = _c.apply(this, arguments); if (lnkMode() === 'link') { clearTimeout(autoT); autoT = setTimeout(() => { const go = () => autoLink().catch(e => console.error(e)); if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 3000 }); else go(); }, 900); } return r; }; }
+  /* ---- Administrador de fotos ---- */
+  let EXISTS = new Map();
+  async function checkFiles() { const n = N(); EXISTS = new Map(); if (!n) return; for (const o of photos().filter(isLinked)) if (!EXISTS.has(o.link.p)) { try { EXISTS.set(o.link.p, !!(await n.exists(o.link.p))); } catch (e) { EXISTS.set(o.link.p, false); } } }
+  const effPpi = o => { const px = isLinked(o) ? Math.max(o.link.w, o.link.h) : 0, pt = Math.max(Math.abs(o.w) || 0, Math.abs(o.h) || 0); return pt ? Math.round((px || 0) / (pt / 72)) : 0; };
+  function thumbSrc(h) { try { const s0 = SCREENURL; SCREENURL = true; try { return screenHref(h, 64); } finally { SCREENURL = s0; } } catch (e) { return h; } }
+  function rowsHtml() {
+    const L = photos(); if (!L.length) return `<p class="hint" style="margin:8px 0">${T('Este documento no tiene fotos.', 'This document has no photos.')}</p>`;
+    const seen = new Set(); let out = '';
+    for (const o of L) {
+      const key = isLinked(o) ? 'l:' + o.link.p : 'e:' + pxKey(o.href); if (seen.has(key)) continue; seen.add(key);
+      const lk = isLinked(o), ok = !lk || EXISTS.get(o.link.p) !== false;
+      const st = !lk ? `<span class="lk-st">${T('Incrustada', 'Embedded')} · ${fmtMB(o.href.length * .75)}</span>`
+        : ok ? `<span class="lk-st lk-ok" title="${esc(o.link.p)}">🔗 ${esc(pBase(o.link.p))} · ${o.link.w}×${o.link.h}</span>`
+          : `<span class="lk-st lk-miss" title="${esc(o.link.p)}">⚠ ${T('Falta el archivo', 'File missing')}: ${esc(pBase(o.link.p))}</span>`;
+      const b = (a, t, tt) => `<button class="btn" type="button" data-lk="${a}" data-id="${o.id}" title="${esc(tt || '')}">${t}</button>`;
+      const btns = (lk ? (ok ? b('embed', T('Incrustar', 'Embed'), T('Meter la foto completa dentro del documento', 'Put the full photo inside the document')) + b('refresh', '↻', T('Actualizar desde el archivo', 'Update from file')) + b('reveal', T('Finder', 'Finder'), T('Mostrar en Finder', 'Show in Finder')) : '') + b('replace', ok ? T('Cambiar…', 'Replace…') : T('Buscar…', 'Locate…'), T('Elegir otro archivo para esta foto', 'Choose another file for this photo'))
+        : b('link', T('Vincular', 'Link'), T('Guardar la foto en la carpeta y dejar en el documento una copia ligera', 'Save the photo in the folder and keep a light copy in the document')));
+      out += `<div class="lk-row" data-row="${o.id}"><img class="lk-th" src="${esc(thumbSrc(o.href))}" alt=""><div class="lk-tx"><b>${esc(o.name || T('Foto', 'Photo'))}</b>${st}</div><div class="lk-bt">${btns}</div></div>`;
+    }
+    return out;
+  }
+  function sumText() {
+    const L = photos(), lk = L.filter(isLinked), seen = new Set(); let emb = 0, inDoc = 0;
+    for (const o of L) { const k = pxKey(o.href); if (seen.has(k)) continue; seen.add(k); inDoc += o.href.length * .75; if (!isLinked(o)) emb++; }
+    const miss = lk.filter(o => EXISTS.get(o.link.p) === false).length;
+    return T(`${L.length} foto${L.length === 1 ? '' : 's'} · ${lk.length} vinculada${lk.length === 1 ? '' : 's'} · ${L.length - lk.length} incrustada${L.length - lk.length === 1 ? '' : 's'} · ${fmtMB(inDoc)} dentro del documento`, `${L.length} photo${L.length === 1 ? '' : 's'} · ${lk.length} linked · ${L.length - lk.length} embedded · ${fmtMB(inDoc)} inside the document`) + (miss ? T(` · ⚠ ${miss} con el archivo perdido`, ` · ⚠ ${miss} with missing file`) : '');
+  }
+  async function lnkManager() {
+    await checkFiles();
+    const nat = !!N(), dir = lnkDir(), mode = lnkMode();
+    const css = `<style>#dlg13 .lk-list{max-height:min(52vh,460px);overflow:auto;border:1px solid var(--line);border-radius:6px;margin:6px 0}#dlg13 .lk-row{display:flex;gap:8px;align-items:center;padding:5px 6px;border-bottom:1px solid var(--line)}#dlg13 .lk-row:last-child{border-bottom:0}#dlg13 .lk-th{width:44px;height:44px;object-fit:cover;border-radius:4px;background:var(--field);flex:none}#dlg13 .lk-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}#dlg13 .lk-tx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#dlg13 .lk-st{font-size:11px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#dlg13 .lk-ok{opacity:.9}#dlg13 .lk-miss{color:#e5534b;opacity:1}#dlg13 .lk-bt{display:flex;gap:4px;flex:none}#dlg13 .lk-bt .btn{padding:3px 8px;font-size:12px}#dlg13 .lk-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 6px}#dlg13 .lk-all{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}</style>`;
+    const topH = nat ? `<div class="lk-top"><span>${T('Carpeta de fotos', 'Photos folder')}:</span><b id="lk-dir" title="${esc(dir)}">${dir ? esc(pretty(dir)) : T('(sin elegir)', '(not chosen)')}</b><button class="btn" type="button" data-lk="dir">${T('Elegir…', 'Choose…')}</button></div>
+      <div class="lk-top"><span>${T('Fotos nuevas', 'New photos')}:</span><label><input type="radio" name="lk-mode" value="embed"${mode === 'embed' ? ' checked' : ''}> ${T('Incrustar en el documento', 'Embed in the document')}</label><label><input type="radio" name="lk-mode" value="link"${mode === 'link' ? ' checked' : ''}> ${T('Vincular (guardarlas en la carpeta)', 'Link (save them in the folder)')}</label></div>`
+      : `<p class="hint" style="margin:0 0 6px">${T('Vincular fotos a archivos solo funciona en la app de Mac. Aquí puedes ver cuáles están vinculadas.', 'Linking photos to files only works in the Mac app. Here you can see which ones are linked.')}</p>`;
+    const help = `<p class="hint" style="margin:0 0 6px">${T('<b>Vinculada</b>: el original completo queda como archivo en la carpeta y el documento lleva solo una copia ligera con la resolución que pide la imprenta (≈330 ppp al tamaño colocado) — el programa va más rápido. <b>Incrustada</b>: la foto completa va dentro del documento.', '<b>Linked</b>: the full original stays as a file in the folder and the document keeps only a light copy at print resolution (≈330 ppi at placed size) — the app runs faster. <b>Embedded</b>: the full photo lives inside the document.')}</p>`;
+    const all = nat ? `<div class="lk-all"><button class="btn" type="button" data-lk="link-all">🔗 ${T('Vincular todas', 'Link all')}</button><button class="btn" type="button" data-lk="embed-all">${T('Incrustar todas', 'Embed all')}</button><button class="btn" type="button" data-lk="collect">📁 ${T('Juntar todas en una carpeta…', 'Collect all in a folder…')}</button><button class="btn" type="button" data-lk="refresh-all">↻ ${T('Actualizar vinculadas', 'Update linked')}</button></div>` : '';
+    const body = () => `<p class="hint" id="lk-sum" style="margin:0 0 4px">${sumText()}</p><div class="lk-list">${rowsHtml()}</div>`;
+    let busy = false;
+    const m = window.PLG_dlg(T('Fotos vinculadas o incrustadas', 'Linked or embedded photos'), css + help + topH + `<div id="lk-body">${body()}</div>` + all, {
+      w: 640, noOk: true, cancel: T('Cerrar', 'Close'),
+      onChange: (mm, e) => { if (e.target.name === 'lk-mode') { lnkSetMode(e.target.value); if (e.target.value === 'link' && !lnkDir()) pickDirUI(mm); else if (e.target.value === 'link') autoLink(); } },
+      onClick: async (e, mm) => {
+        const b = e.target.closest('[data-lk]'); if (!b || busy) return; const a = b.dataset.lk, o = b.dataset.id ? top(b.dataset.id) || allImages().find(x => String(x.id) === b.dataset.id) : null;
+        busy = true; mm.style.cursor = 'progress'; mm.querySelectorAll('[data-lk]').forEach(x => x.disabled = true);
+        try {
+          if (a === 'dir') await pickDirUI(mm);
+          else if (a === 'link') await lnkLink(groupOf(o));
+          else if (a === 'embed') await lnkEmbed(groupOf(o));
+          else if (a === 'refresh') await lnkRefresh(groupOf(o));
+          else if (a === 'reveal') { const n = N(); if (n && n.reveal && isLinked(o)) n.reveal(o.link.p); }
+          else if (a === 'replace') await lnkReplace(o);
+          else if (a === 'link-all') await lnkLink(null);
+          else if (a === 'embed-all') await lnkEmbed(null);
+          else if (a === 'refresh-all') await lnkRefresh(null);
+          else if (a === 'collect') await lnkCollect();
+          await checkFiles(); const bd = mm.querySelector('#lk-body'); if (bd) bd.innerHTML = body();
+        } catch (x) { console.error(x); toast(T('No se pudo', 'Could not do it') + ' (' + ((x && x.message) || 'error') + ')'); }
+        finally { busy = false; mm.style.cursor = ''; mm.querySelectorAll('[data-lk]').forEach(x => x.disabled = false); }
+      }
+    });
+    return m;
+  }
+  const groupOf = o => !o ? [] : isLinked(o) ? photos().filter(x => isLinked(x) && x.link.p === o.link.p) : photos().filter(x => !isLinked(x) && x.href === o.href);
+  async function pickDirUI(mm) { const p = await askDir(); const el = mm && mm.querySelector('#lk-dir'); if (p && el) { el.textContent = pretty(p); el.title = p; } if (p && lnkMode() === 'link') autoLink(); return p; }
+  Object.assign(ACT, { 'lnk-mgr': () => lnkManager(), 'lnk-all': () => lnkLink(null), 'lnk-embed-all': () => lnkEmbed(null), 'lnk-collect': () => lnkCollect() });
+  window.__lnk = { photos, isLinked, link: lnkLink, embed: lnkEmbed, refresh: lnkRefresh, replace: lnkReplace, collect: lnkCollect, manager: lnkManager, autoLink, workCopy, needPx, mode: lnkMode, setMode: lnkSetMode, dir: lnkDir, setDir: lnkSetDir, skip: AUTO_SKIP, sum: sumText };
+}
 /* ============ Barra superior pulida: módulos con icono y color propio (como las «personas» de Affinity), acciones con icono y jerarquía clara ============
    Solo cambia el aspecto: los mismos botones, los mismos atajos (F1–F4) y las mismas funciones. */
 {
@@ -26059,6 +26271,31 @@ window.__regresion = async function () {
         undo(); const b1 = findDeep(S.objs, a1.id), deshace = !!b1 && !b1.adj;
         S.objs = S.objs.filter(o => ![ref.id, a1.id, a2.id].includes(o.id)); S.sel = []; commit(); render();
         chk('Mismo tono que esta foto: las demás se acercan al tono de la referencia con curvas lisas, conservan los retoques y ⌘Z lo deshace', cerca && conserva && hist && deshace, JSON.stringify({ R: R.map(Math.round), A1: A1.map(Math.round), A2: A2.map(Math.round), conserva, hist, deshace })); }
+      { /* v264: el panel de Páginas y el Navegador ya no llevan las fotos enteras (con el menú: ≈270 MB → 7,5 s al volver a Layout) */
+        const c = mkCanvas(900, 700), x = c.getContext('2d'); for (let i = 0; i < 9000; i++) { x.fillStyle = `rgb(${Math.random() * 255 | 0},${Math.random() * 255 | 0},90)`; x.fillRect(Math.random() * 900, Math.random() * 700, 6, 6); }
+        const h = c.toDataURL('image/jpeg', .95), p = S.pages[S.pg], o = mk('image', { href: h, cx: p.x + 50, cy: p.y + 50, w: 90, h: 70, rot: 0 }); S.objs.push(o); commit();
+        const t1 = pgThumb(p, S.pg); let nb = document.createElement('div'); try { navPanel(nb); } catch (e) { }
+        S.objs = S.objs.filter(q => q.id !== o.id); commit();
+        chk('Rapidez: las miniaturas de Páginas y el Navegador no llevan la foto entera', t1.length < h.length / 4 && nb.innerHTML.length < h.length / 4 && /blob:/.test(t1), JSON.stringify({ pg: Math.round(t1.length / 1024), nav: Math.round(nb.innerHTML.length / 1024), foto: Math.round(h.length / 1024) })); }
+      { /* v264: fotos vinculadas o incrustadas: vincular guarda el original en la carpeta y deja una copia ligera; incrustar lo devuelve completo; ⌘Z */
+        const FS = new Map(), nat0 = window.__rsNatTest, mode0 = __lnk.mode(), dir0 = __lnk.dir();
+        window.__rsNatTest = { exists: async p => FS.has(p), dirOk: async () => true, write: async (p, d) => { FS.set(p, new Uint8Array(d)); return true; }, readImage: async p => FS.get(p) || null, saveDialog: async () => null, pickDir: async () => '/prueba/fotos' };
+        let r = {}; const c = mkCanvas(4000, 3000), x = c.getContext('2d'); x.fillStyle = '#c84'; x.fillRect(0, 0, 4000, 3000); x.fillStyle = '#248'; x.fillRect(800, 600, 1600, 1200);
+        const h = c.toDataURL('image/jpeg', .9), o = mk('image', { href: h, name: 'Taco al pastor.jpg', cx: 100, cy: 100, w: 300, h: 225, rot: 0 }), o2 = mk('image', { href: h, name: 'copia', cx: 300, cy: 100, w: 100, h: 75, rot: 0 });
+        S.objs.push(o, o2); commit(); const i0 = H.i;
+        try {
+          __lnk.setDir('/prueba/fotos'); __lnk.setMode('');
+          const n = await __lnk.link([o, o2], '/prueba/fotos', true), a = findDeep(S.objs, o.id), b = findDeep(S.objs, o2.id);
+          const file = FS.get('/prueba/fotos/Taco al pastor.jpg'), im = await loadImg(a.href);
+          r.vinc = n === 2 && FS.size === 1 && !!file && file.length === (await (await fetch(h)).arrayBuffer()).byteLength && a.link.p === '/prueba/fotos/Taco al pastor.jpg' && a.link.w === 4000 && b.link.p === a.link.p && b.href === a.href;
+          r.ligera = im.naturalWidth === 2400 && im.naturalHeight === 1800 && a.href.length < h.length; r.kb = [Math.round(h.length / 1024), Math.round(a.href.length / 1024)];
+          const e = await __lnk.embed([a, b], true), a2 = findDeep(S.objs, o.id); r.incr = e === 2 && !a2.link && a2.href.length > 1000 && (await loadImg(a2.href)).naturalWidth === 4000;
+          undo(); const a3 = findDeep(S.objs, o.id); r.deshace = !!(a3 && a3.link && a3.link.p);
+          FS.clear(); await __lnk.refresh([a3], true); r.falta = !!findDeep(S.objs, o.id).link;
+          const m = await __lnk.manager(); r.dlg = !!(m && m.querySelector('.lk-row') && /⚠/.test(m.innerHTML)); if (m) m.close();
+        } catch (er) { r.err = String(er); }
+        finally { window.__rsNatTest = nat0; __lnk.setMode(mode0); __lnk.setDir(dir0); H.i = i0; S.objs = S.objs.filter(q => q.id !== o.id && q.id !== o2.id); S.sel = []; commit(); render(); }
+        chk('Fotos vinculadas: vincular guarda el original en la carpeta (una vez) y deja una copia ligera; incrustar lo devuelve completo; ⌘Z; avisa si falta el archivo', r.vinc && r.ligera && r.incr && r.deshace && r.falta && r.dlg, JSON.stringify(r)); }
       { /* v263: editar con ChatGPT (tu suscripción): la foto vuelve con la misma forma que la original, sin inflarla */
         const src = mkCanvas(3000, 2000), im = mkCanvas(1024, 1024), f = __ail.fitShape(im, src), g = __ail.fitShape(mkCanvas(1536, 1024), mkCanvas(800, 600));
         chk('Mejorar con IA: la foto editada por ChatGPT/Gemini vuelve con la forma de la original y sin inflar', f.width === 1024 && Math.abs(f.height - 683) <= 1 && g.width === 800 && g.height === 600 && typeof __ail.subStart === 'function', JSON.stringify({ f: [f.width, f.height], g: [g.width, g.height] })); }
