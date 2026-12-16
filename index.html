@@ -350,7 +350,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v259</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v260</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -5808,19 +5808,28 @@ function mqObj(s, box, ai) {
 /* v255: si falta el resultado de la IA (al mover las esquinas del recuadro o al abrir el archivo) se calcula en segundo plano y se vuelve a dibujar */
 const MQ_AIT = new Map(); let MQ_AILAST = '';
 function mqObjKick(s, c, key) {
-  if (!(window.__ail && __ail.ok('isnet'))) return; MQ_AILAST = key; if (MQ_AIT.has(key)) return;
+  if (!(window.__ail && __ail.ok('isnet')) || !mqAutoOK(s)) return; MQ_AILAST = key; if (MQ_AIT.has(key)) return;
   MQ_AIT.set(key, setTimeout(async () => { if (MQ_AILAST !== key) { MQ_AIT.delete(key); return; } const ok = await mqObjAI(s, c); MQ_AIT.delete(key); if (ok) { MQR.clear(); render(); } }, 350));
 }
 /* v258: Sujeto/Fondo hechos con la IA: al reabrir o si salieron de la caché se vuelven a calcular con la IA (antes caían al corte por grafo y el borde cambiaba) */
 const MQ_SUBJ_TRY = new Set();
+/* v260: la IA sola (sin que la pidas) solo trabaja con la foto que editas en Develop, una vez por foto y de una en una.
+   En v258 se lanzaba para TODAS las fotos con «Sujeto» (también en Layout) y se reintentaba cada 5 s: con varias fotos el programa se quedaba congelado. */
+const mqAutoOK = s => { if (S.mode !== 'revelado') return false; const o = mqPhoto(); return !!o && mqSrcKey(o.href) === s.key; };
+let MQ_AIQ = Promise.resolve();
 function mqSubjKick(s, key) {
-  if (!(window.__ail && __ail.ok('isnet')) || MQ_SUBJ_TRY.has(key)) return; MQ_SUBJ_TRY.add(key);
-  setTimeout(async () => { try { const a = await __ail.subject(s.cv, s.W, s.H); a.ai = 1; MQC.set(key, a); MQR.clear(); render(); } catch (e) { console.error(e); } finally { setTimeout(() => MQ_SUBJ_TRY.delete(key), 5000); } }, 200);
+  if (!(window.__ail && __ail.ok('isnet')) || MQ_SUBJ_TRY.has(key) || !mqAutoOK(s)) return; MQ_SUBJ_TRY.add(key);
+  MQ_AIQ = MQ_AIQ.then(() => new Promise(r => setTimeout(r, 250))).then(async () => { if (!mqAutoOK(s)) { MQ_SUBJ_TRY.delete(key); return; } try { const a = await __ail.subject(s.cv, s.W, s.H); a.ai = 1; mqCset(key, a); MQR.clear(); render(); } catch (e) { console.error(e); } });
+}
+/* v260: los resultados de la IA no se tiran de la caché (antes salían y se volvían a calcular una y otra vez) */
+function mqCset(key, r) {
+  if (MQC.size > 30) { let k0 = null, n = 0; for (const [k, v] of MQC) { if (v && v.ai) n++; else if (k0 == null) k0 = k; } if (k0 != null) MQC.delete(k0); else if (n > 80) MQC.delete(MQC.keys().next().value); }
+  MQC.set(key, r);
 }
 async function mqObjAI(s, c) { /* con la IA instalada: precalcula el objeto del recuadro con ISNet + GrabCut y lo deja en la caché */
   if (!(window.__ail && __ail.ok('isnet'))) return false;
   const key = s.key + '|obj|' + [c.x1, c.y1, c.x2, c.y2].map(v => v.toFixed(3)).join(','), r0 = MQC.get(key); if (r0 && r0.ai) return true;
-  try { const C = mqObjCrop(s, c), a = await __ail.subject(C.cv, C.cw, C.ch), r = mqObj(s, Object.assign({}, c, { __crop: C }), a); if (!r) return false; r.ai = 1; MQC.set(key, r); return true; } catch (e) { console.error(e); return false; }
+  try { const C = mqObjCrop(s, c), a = await __ail.subject(C.cv, C.cw, C.ch), r = mqObj(s, Object.assign({}, c, { __crop: C }), a); if (!r) return false; r.ai = 1; mqCset(key, r); return true; } catch (e) { console.error(e); return false; }
 }
 function mqSky(s) {
   const sm = mqSmall(s, 200), w = sm.w, h = sm.h, N = w * h, lab = mqLab(sm.d, w, h), d = sm.d;
@@ -5872,7 +5881,7 @@ function mqCompAlpha(c, s) {
     const key = s.key + '|' + c.t + '|' + (c.t === 'obj' ? [c.x1, c.y1, c.x2, c.y2].map(v => v.toFixed(3)).join(',') : ''); let r = MQC.get(key);
     if ((!r || !r.ai) && c.t === 'obj') mqObjKick(s, c, key);
     if ((!r || !r.ai) && c.t === 'subj') mqSubjKick(s, key);
-    if (!r) { r = c.t === 'subj' ? (mqGrab(s, null) || mqSegment(s, null, true)) : c.t === 'sky' ? mqSky(s) : (mqObj(s, c) || mqGrab(s, c) || mqSegment(s, c, false)); if (MQC.size > 30) MQC.delete(MQC.keys().next().value); MQC.set(key, r); }
+    if (!r) { r = c.t === 'subj' ? (mqGrab(s, null) || mqSegment(s, null, true)) : c.t === 'sky' ? mqSky(s) : (mqObj(s, c) || mqGrab(s, c) || mqSegment(s, c, false)); mqCset(key, r); }
     return r;
   }
   return a;
@@ -5945,6 +5954,8 @@ function mqHslHref(o, m) {
 function mqSvg(o, defs, tr) {
   const ms = o.masks; if (!ms || !ms.length || S.ba === o.id || THUMBING) return '';
   const sk = mqSrcKey(o.href), s = MQSRC.get(sk);
+  /* v260: al editar esta foto en Develop, su «Sujeto» se rehace con la IA (una vez) si estaba hecho con el corte rápido */
+  if (s && S.mode === 'revelado' && ms.some(m => (m.comps || []).some(c => c.t === 'subj'))) { const kk = s.key + '|subj|', r = MQC.get(kk); if (!(r && r.ai)) mqSubjKick(s, kk); }
   const g = mqGeom(o), x = o.cx - o.w / 2, y = o.cy - o.h / 2; let out = '', need = false;
   for (const m of ms) {
     if (m.vis === 0 || !mqHasAdj(m)) continue;
@@ -5976,7 +5987,7 @@ async function mqAutoComp(o, t, op, inv, target) { // sujeto / cielo / fondo
   if (t !== 'sky') { toast(t === 'bg' ? 'Buscando el fondo…' : 'Buscando el sujeto…'); await new Promise(r => { requestAnimationFrame(() => setTimeout(r, 30)); setTimeout(r, 120); }); /* nunca espera más (con la ventana tapada no hay fotogramas) */ }
   const s = await mqLoad(o.href); const c = mqNewComp(t === 'bg' ? 'subj' : t, op, { inv: t === 'bg' ? 1 : 0 });
   /* v186 · con la IA instalada, el sujeto lo encuentra la IA (ISNet) en vez del corte por grafo */
-  if (t !== 'sky' && window.__ail && __ail.ok('isnet')) { const k = s.key + '|subj|'; if (!MQC.has(k) || !MQC.get(k).ai) { try { const a = await __ail.subject(s.cv, s.W, s.H); a.ai = 1; MQC.set(k, a); } catch (e) { console.error(e); } } }
+  if (t !== 'sky' && window.__ail && __ail.ok('isnet')) { const k = s.key + '|subj|'; if (!MQC.has(k) || !MQC.get(k).ai) { try { const a = await __ail.subject(s.cv, s.W, s.H); a.ai = 1; mqCset(k, a); } catch (e) { console.error(e); } } }
   const a = mqCompAlpha(c, s); let cnt = 0; for (let i = 0; i < a.length; i += 7) cnt += a[i] > .5 ? 1 : 0;
   if (cnt < a.length / 7 * .004) { toast(t === 'sky' ? 'No encontré cielo en esta foto' : 'No pude distinguir un sujeto claro en esta foto'); return; }
   if (target) { target.comps.push(c); S.mk.ci = target.comps.length - 1; } else mqAddMask(o, c, t === 'sky' ? 'Cielo' : t === 'bg' ? 'Fondo' : 'Sujeto');
@@ -6198,7 +6209,7 @@ function mqOverlay() {
   return h;
 }
 window.__mq = { get S() { return S.mk; }, MQR, MQSRC, entry: (id, mid) => { const o = top(id), m = mqMask(o, mid), s = MQSRC.get(mqSrcKey(o.href)); return s && m ? mqEntry(o, m, s) : null; }, load: id => mqLoad(top(id).href), W2N: mqW2N, N2W: mqN2W, geom: mqGeom, cmd: mqCmd, handles: (id, c) => mqHandles(top(id), c) };
-Object.assign(window.__mq, { load: mqLoad, alpha: mqCompAlpha, MQC, obj: mqObj, objAI: mqObjAI, grab: mqGrab });
+window.__mqCset = mqCset; Object.assign(window.__mq, { kickOK: mqAutoOK, subjTry: MQ_SUBJ_TRY, load: mqLoad, alpha: mqCompAlpha, MQC, obj: mqObj, objAI: mqObjAI, grab: mqGrab });
 /* ================= IDIOMA (ES / EN) =================
    La interfaz está escrita en español. El traductor recorre el DOM (texto, title, placeholder, aria-label)
    y sustituye con un diccionario; guarda el original para poder volver. El contenido del documento
@@ -17006,7 +17017,7 @@ async function lzMatte(o, L) { /* alfa del sujeto (1 = nítido) al tamaño de la
   if (L.f && L.f !== 'auto' && Array.isArray(o.masks)) { const m = o.masks.find(x => x.id === L.f); if (m) { const e = mqEntry(o, m, s); return { a: e.a, W: s.W, H: s.H }; } }
   const k = s.key + '|lzsubj'; if (LZ_MT.has(k)) return LZ_MT.get(k);
   const mk = s.key + '|subj|';
-  if (window.__ail && __ail.ok && __ail.ok('isnet') && (!MQC.has(mk) || !MQC.get(mk).ai)) { try { const a = await __ail.subject(s.cv, s.W, s.H); a.ai = 1; MQC.set(mk, a); } catch (e) { console.error(e); } }
+  if (window.__ail && __ail.ok && __ail.ok('isnet') && (!MQC.has(mk) || !MQC.get(mk).ai)) { try { const a = await __ail.subject(s.cv, s.W, s.H); a.ai = 1; (window.__mqCset || ((k, v) => MQC.set(k, v)))(mk, a); } catch (e) { console.error(e); } }
   let a = null; try { a = mqCompAlpha(mqNewComp('subj', 'a'), s); } catch (e) { a = null; }
   const r = { a: a || new Float32Array(s.W * s.H), W: s.W, H: s.H }; LZ_MT.set(k, r); return r;
 }
@@ -25866,6 +25877,11 @@ window.__regresion = async function () {
         undo(); const b1 = findDeep(S.objs, a1.id), deshace = !!b1 && !b1.adj;
         S.objs = S.objs.filter(o => ![ref.id, a1.id, a2.id].includes(o.id)); S.sel = []; commit(); render();
         chk('Mismo tono que esta foto: las demás se acercan al tono de la referencia con curvas lisas, conservan los retoques y ⌘Z lo deshace', cerca && conserva && hist && deshace, JSON.stringify({ R: R.map(Math.round), A1: A1.map(Math.round), A2: A2.map(Math.round), conserva, hist, deshace })); }
+      { /* v260: la IA de «Sujeto» no se lanza sola fuera de Develop ni para fotos que no editas (en v259 congelaba el programa al abrir) */
+        const m0 = S.mode, sel0 = S.sel.slice(), fake = { key: 'x|nofoto', cv: null, W: 1, H: 1 };
+        let lay = true; try { setMode('maqueta'); lay = __mq.kickOK(fake); } finally { }
+        let rev = true; try { setMode('revelado'); S.sel = []; rev = __mq.kickOK(fake); } finally { S.sel = sel0; setMode(m0); }
+        chk('IA de Sujeto: no trabaja sola en Layout ni con fotos que no editas (no congela)', lay === false && rev === false, JSON.stringify({ lay, rev })); }
       { /* v259: rapidez: el panel de Capas ya no lleva las fotos enteras (antes ≈20 MB con el menú) y la caché de fotos no compara la foto entera */
         const c = mkCanvas(900, 700), x = c.getContext('2d'); for (let i = 0; i < 9000; i++) { x.fillStyle = `rgb(${Math.random() * 255 | 0},${Math.random() * 255 | 0},90)`; x.fillRect(Math.random() * 900, Math.random() * 700, 6, 6); }
         const h = c.toDataURL('image/jpeg', .95), o = mk('image', { href: h, cx: 50, cy: 50, w: 90, h: 70, rot: 0 }); S.objs.push(o); const keepTab = S.tab; S.tab = 'layers'; buildPanel(); await wait(50);
