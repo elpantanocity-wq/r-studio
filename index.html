@@ -73,6 +73,7 @@ ul.hist{list-style:none;margin:6px 0 0;padding:0}.hrow{display:flex;justify-cont
 .stp{display:flex;flex-direction:column;align-self:stretch;border-left:1px solid var(--line);margin-left:2px}.stp button{flex:1;width:20px;border:0;background:var(--chrome-2);color:var(--ink-2);font-size:7px;line-height:1;padding:0}.stp button+button{border-top:1px solid var(--line)}.stp button:hover{background:var(--accent);color:var(--accent-ink)}
 .dd{border:0;background:var(--chrome-2);color:var(--ink-2);align-self:stretch;padding:0 6px;border-left:1px solid var(--line)}.dd:hover{color:var(--ink)}
 .tgl{height:28px;min-width:34px;padding:0 8px;border:1px solid var(--line);background:var(--chrome-2);border-radius:6px;color:var(--ink);display:inline-flex;align-items:center;justify-content:center}.tgl svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.tgl.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tgl.mixed{box-shadow:inset 0 -3px 0 var(--accent,#5bc0de)}
 #ddmenu{position:fixed;z-index:80;background:var(--chrome);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.35);padding:4px;max-height:260px;overflow:auto;display:flex;flex-direction:column;min-width:70px}#ddmenu button{border:0;background:none;text-align:left;padding:4px 10px;border-radius:5px;font:12px var(--mono)}#ddmenu button:hover{background:var(--accent);color:var(--accent-ink)}
 
 .menubar{display:flex;gap:0;align-items:center}.mb{position:relative}.mbt{border:0;background:none;padding:5px 9px;border-radius:6px;color:var(--ink);font:500 13px var(--ui)}.mbt:hover,.mb.open .mbt{background:var(--chrome-2)}
@@ -350,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v266</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v268</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -662,7 +663,7 @@ function tokenize(o, n, N) { if (o.type === 'text') o.text = String(o.text).repl
 function masterItems(p) {
   const m0 = masterOf(p); if (!m0) return []; const ml = fcSide(p) === 'L' ? msLeftOf(m0) : null, m = ml || m0, mi = S.pages.indexOf(m), dx = p.x - m.x, dy = p.y - m.y, n = pageNumber(p), N = regPages().length;
   const flip = !ml && fcMirror() && fcSide(p) === 'L', AL = { left: 'right', right: 'left' };
-  return S.objs.filter(o => !o.hidden && pageOf(o) === mi).map(o => {
+  return S.objs.filter(o => !o.hidden && (!o.mpx || msShowsOn(o, p)) && pageOf(o) === mi).map(o => {
     const c = cloneFast(o); mv(c, dx, dy); tokenize(c, n, N); /* v156: antes clone (JSON): copiaba las fotos enteras en cada fotograma */
     if (flip) { if (c.type === 'text' && AL[c.align]) c.align = AL[c.align]; const b = bb(c); mv(c, 2 * (p.x + p.w / 2 - (b.x + b.w / 2)), 0); } /* en las páginas izquierdas la maestra va en espejo: el número de página queda por fuera */
     return c;
@@ -3826,6 +3827,7 @@ function propsPanel(body) {
   if (S.tool === 'node' && one && one.type === 'path') h += sec('Nodos', `<div class="row">${btn('node-corner', 'Esquina')}${btn('node-smooth', 'Suave')}${btn('node-del', 'Eliminar')}${btn('node-close', 'Cerrar / abrir')}</div><div class="row">${btn('np-out', 'Sacar como objeto')}${btn('np-split', 'Cada parte por separado')}</div><p class="hint">Clic dentro de una letra o forma la elige entera: arrástrala para moverla (Shift suma más partes; un recuadro en vacío elige varios nodos; flechas la mueven; Supr la borra). «Sacar como objeto» la deja aparte para girarla, escalarla o cambiarle el color. Arrastra nodos y tiradores. Doble clic en el trazado añade un nodo. Alt al arrastrar un tirador lo separa.</p>`); /* v238 */
   h += fsPanel();
   h += sec('Info', `<div id="inf-b" class="inf"></div>`);
+  if (typeof msWhereSec === 'function') h += msWhereSec(sel);
   h += sec('Alinear', `<div class="row"><div class="seg"><button data-a="at-sel" class="${S.alignPage ? '' : 'on'}">Selección</button><button data-a="at-page" class="${S.alignPage ? 'on' : ''}">Página</button></div></div><div class="ibgrid">${ib('al-l', 'Izquierda', '⇤')}${ib('al-c', 'Centro horizontal', '↔')}${ib('al-r', 'Derecha', '⇥')}${ib('al-t', 'Arriba', '⤒')}${ib('al-m', 'Centro vertical', '↕')}${ib('al-b', 'Abajo', '⤓')}</div><div class="grid2" style="margin-top:6px"><button class="btn" data-a="al-dh" title="Distribuir horizontal">⋯ Distribuir H</button><button class="btn" data-a="al-dv" title="Distribuir vertical">⋮ Distribuir V</button></div><button class="btn" data-a="al-dlg" style="margin-top:6px;width:100%" title="Alineación, distribución e igualar tamaños">Alineación avanzada…</button>`);
   h += sec('Posición y tamaño', `<div class="grid2">${nf('X', 'x')}${nf('Y', 'y')}${nf('An', 'w', { min: 1 })}${nf('Al', 'h', { min: 1 })}${one && ['rect', 'ellipse', 'image', 'text'].includes(one.type) ? nf('°', 'rot') : ''}${one && one.type === 'rect' ? nf('Rd', 'rx', { min: 0 }) : ''}</div>`);
   if (canFill) {
@@ -4009,7 +4011,7 @@ function styleAction(a) {
     if (a === 'st-solid') { if (o.stroke === 'none') { o.stroke = '#14213d'; if (!o.sw) o.sw = 2; } }
     if (o.type === 'text') {
       if (a === 'tx-ul') o.ul = o.ul === 1 ? 0 : 1; if (a === 'tx-st') o.st = o.st === 1 ? 0 : 1; if (a === 'tx-caps') o.caps = o.caps ? 0 : 1; if (a === 'tx-ul2') o.ul = o.ul === 2 ? 0 : 2; if (a === 'tx-st2') o.st = o.st === 2 ? 0 : 2; if (a === 'tx-nodeco') { o.ul = 0; o.st = 0; }
-      if (a === 'tx-bold') o.fw = o.fw >= 700 ? 400 : 700; if (a === 'tx-it') o.it = o.it ? 0 : 1;
+      if (a === 'tx-bold') { const r = txBoldFlip(o.font, o.fw); if (r.stuck) txBoldStuck(o.font); o.font = r.font; o.fw = r.fw; } if (a === 'tx-it') o.it = o.it ? 0 : 1;
       if (a.startsWith('tx-') && ['left', 'center', 'right', 'justify'].includes(a.slice(3))) o.align = a.slice(3);
       if (a === 'tx-frame' && !o.frame) { delete o.noAutoFrame; o.frame = true; o.w = Math.max(o.w, 60); o.pad = 0; o.va = 'top'; o.align = o.align || 'left'; }
       if (a === 'tx-art' && o.frame) { o.frame = false; o.noAutoFrame = 1; }
@@ -5011,7 +5013,7 @@ function menuDefs() {
     ['Ver', [I('Ajustar página', { a: 'zfit' }, '0'), I('Zoom 100%', { fn: 'z100' }, '1'), I('Zoom 200%', { fn: 'z200' }, '2'), I('Zoom 400%', { fn: 'z400' }, '3'), I('Acercar', { a: 'zin' }, 'Ctrl++'), I('Alejar', { a: 'zout' }, 'Ctrl+−'), I('Zoom a la selección', { a: 'zoom-sel' }), SEP,
       I('Reglas', { chk: '#c-rul' }), I('Regla en píxeles', { fn: 'rulerPx' }), I('Regla a escala real (unidad del plano)', { fn: 'rulerReal' }), I('Guías', { chk: '#c-gd' }), I('Filetes de párrafo', { chk: '#c-prl' }), I('Revisar ortografía al escribir', { chk: '#c-spell' }), I('Herramientas en dos columnas', { chk: '#c-rail2' }), I('Cuadrícula', { chk: '#c-grid' }), I('Imán', { chk: '#c-snap' }), I('Opciones de imán…', { fn: 'snapOpts' }), I('Paletas de color…', { fn: 'palMgr' }), I('Vista previa (sin reglas ni guías)', { fn: 'preview' }, 'Ctrl+Mayús+P'), I('Márgenes y guías…', { a: 'margins' }), I('Borrar guías de la página', { a: 'gd-clear' }), I('Cuadrícula de línea base…', { a: 'baseline' }), SEP,
       I('Antes / después de la foto', { a: 'adj-ba' }, '\\'), I('Tema claro / oscuro', { fn: 'theme' }), I('Color de cada espacio…', { a: 'ui-colors' }), I('Buscar comando…', { a: 'cmd-search' }, 'Ctrl+K'), I('Medidor de fluidez', { a: 'fps-meter' }), I('Vista de contorno', { a: 'vec-outline' }, 'Ctrl+Y'), SEP, I('Ocultar / mostrar paneles', { a: 'ui-panels' }, 'Tab'), I('Modo concentración (solo el lienzo)', { a: 'ui-focus' }, '⇧Tab')]],
-    ['Insertar', [I('Página nueva', { a: 'pg-add' }), I('Duplicar página', { a: 'pg-dup' }), I('Borrar página', { a: 'pg-del' }), I('Quitar copias repetidas de la maestra', { a: 'ms-dedupe' }), SEP, I('Marco de texto', { t: 'text' }, 'T'), I('Texto artístico', { t: 'textart' }), I('Tabla', { t: 'table' }), I('Tabla desde datos (CSV)…', { a: 'tb-data' }), I('Código QR…', { a: 'qr-new' }), I('Nota al pie…', { a: 'fn-manager' }, 'Ctrl+Alt+F'), I('Tabla de contenidos…', { a: 'toc-open' }), I('Actualizar tabla de contenidos', { a: 'toc-update' }), I('Índice analítico…', { a: 'idx-open' }), I('Actualizar índice', { a: 'idx-update' }), I('Combinar datos (CSV)…', { a: 'dm-open' }), I('Colocar varias imágenes…', { a: 'mi-open' }), SEP,
+    ['Insertar', [I('Página nueva', { a: 'pg-add' }), I('Duplicar página', { a: 'pg-dup' }), I('Borrar página', { a: 'pg-del' }), I('Quitar copias repetidas de la maestra', { a: 'ms-dedupe' }), I('Lo de la maestra: en qué páginas sale…', { a: 'ms-where' }), SEP, I('Marco de texto', { t: 'text' }, 'T'), I('Texto artístico', { t: 'textart' }), I('Tabla', { t: 'table' }), I('Tabla desde datos (CSV)…', { a: 'tb-data' }), I('Código QR…', { a: 'qr-new' }), I('Nota al pie…', { a: 'fn-manager' }, 'Ctrl+Alt+F'), I('Tabla de contenidos…', { a: 'toc-open' }), I('Actualizar tabla de contenidos', { a: 'toc-update' }), I('Índice analítico…', { a: 'idx-open' }), I('Actualizar índice', { a: 'idx-update' }), I('Combinar datos (CSV)…', { a: 'dm-open' }), I('Colocar varias imágenes…', { a: 'mi-open' }), SEP,
       I('Colocar imagen en la página…', { fn: 'placeImg' }), I('Varias fotos…', { a: 'ph-import' }), I('Capa de píxeles', { a: 'ras-new' }), I('Capa de ajuste (no destructiva)', { a: 'adjl-new' }), I('Editar capa de ajuste…', { a: 'adjl-edit' }), I('Capa vectorial', { a: 'lay-new' })]],
     ['Formato', [I('Texto', { sub: [I('Negrita', { a: 'tx-bold' }), I('Cursiva', { a: 'tx-it' }), I('Subrayado', { a: 'tx-ul' }), I('Tachado', { a: 'tx-st' }), I('Mayúsculas', { a: 'tx-caps' }), I('Capitular…', { a: 'tx-dropcap' }), SEP, I('Alinear a la izquierda', { a: 'tx-left' }), I('Centrar', { a: 'tx-center' }), I('Alinear a la derecha', { a: 'tx-right' }), I('Justificar', { a: 'tx-justify' }), SEP, I('Convertir en marco', { a: 'tx-frame' }), I('Convertir en artístico', { a: 'tx-art' }), I('Ajustar altura al texto', { a: 'tx-fit' }), I('Cortar enlace al marco siguiente', { a: 'tx-unlink' }), I('Evitar viudas y huérfanas', { a: 'tx-wo' }), SEP, I('Precios con puntos guía', { a: 'tx-prices' }), I('Puntos guía: puntos', { a: 'tx-ldr-dots' }), I('Puntos guía: solo alinear', { a: 'tx-ldr-none' }), I('Puntos guía: puntos sueltos (borrar uno por uno)', { a: 'tx-ldr-loose' }), SEP, I('Lista con viñetas', { a: 'tx-list-bullet' }, 'Ctrl+Mayús+8'), I('Lista numerada', { a: 'tx-list-num' }, 'Ctrl+Mayús+7'), I('Lista con letras', { a: 'tx-list-alpha' }), I('Aumentar nivel de lista', { a: 'tx-list-in' }), I('Reducir nivel de lista', { a: 'tx-list-out' }), I('Quitar lista', { a: 'tx-list-none' })] }),
       I('Estilos de texto…', { a: 'tx-styles' }), I('Estilos de letras…', { a: 'chs-open' }), I('Ajuste de texto…', { a: 'tw-open' }), I('Iconos…', { a: 'icons-pal' }), I('Crear icono con la selección', { a: 'icon-from-sel' }), I('Tabla', { sub: [I('Añadir fila arriba', { a: 'tb-row-above' }), I('Añadir fila abajo', { a: 'tb-row-below' }), I('Añadir columna a la izquierda', { a: 'tb-col-left' }), I('Añadir columna a la derecha', { a: 'tb-col-right' }), SEP, I('Eliminar fila', { a: 'tb-row-del' }), I('Eliminar columna', { a: 'tb-col-del' }), SEP, I('Combinar celdas', { a: 'tb-merge' }), I('Dividir celda', { a: 'tb-split' }), SEP, I('Igualar columnas', { a: 'tb-eq-cols' }), I('Igualar filas', { a: 'tb-eq-rows' }), SEP, I('Convertir en tabla editable', { a: 'tb-convert' }), I('Tabla desde datos (CSV)…', { a: 'tb-data' })] }), I('Panel de texto y estilos…', { tab: 'text' }),
@@ -6695,6 +6697,17 @@ Mejorar con IA… ⇒ Enhance with AI…
 Fotos vinculadas o incrustadas… ⇒ Linked or embedded photos…
 Quitar copias repetidas de la maestra ⇒ Remove duplicated master copies
 Quitar copias ⇒ Remove copies
+En qué páginas sale ⇒ Pages it appears on
+En qué páginas sale… ⇒ Pages it appears on…
+Lo de la maestra: en qué páginas sale… ⇒ Master item: pages it appears on…
+Elegir páginas… ⇒ Choose pages…
+Solo la 1ª ⇒ Only the 1st
+Solo la última ⇒ Only the last
+— varias — ⇒ — mixed —
+Las letras elegidas tienen tamaños distintos: escribe uno para igualarlas ⇒ The selected letters have different sizes: type one to make them match
+Las letras elegidas tienen espaciados distintos: escribe uno para igualarlas ⇒ The selected letters have different spacing: type one to make them match
+Las páginas nuevas que uses con esta maestra lo reciben también. Los cambios que hagas a este objeto en la maestra siguen saliendo en todas las marcadas. ⇒ New pages that use this master get it too. Changes you make to this object on the master still show on every checked page.
+Elige primero algo que esté en una página maestra ⇒ First select something on a master page
 Vincular las fotos a archivos en una carpeta (el documento va más ligero) o meterlas en el documento ⇒ Link photos to files in a folder (lighter document) or keep them inside the document
 Mejorar foto ⇒ Enhance photo
 Mejorar foto con IA ⇒ Enhance photo with AI
@@ -10903,6 +10916,7 @@ function ctxItems(o) {
     out.push(t.length > 1 ? I('Agrupar', { a: 'group' }, 'Ctrl+G') : one && one.type === 'group' ? I('Desagrupar', { a: 'ungroup' }, 'Ctrl+Shift+G') : null);
     if (t.length > 1 || (one && one.type === 'group')) out.push(SEP);
     out.push(I('Voltear horizontalmente', { a: 'flip-h' }), I('Voltear verticalmente', { a: 'flip-v' }), SEP, I(t.every(x => x.locked) ? 'Desbloquear' : 'Bloquear', { fn: 'lockSel' }), I('Ocultar', { fn: 'hideSel' }));
+    if (typeof msSelOnMaster === 'function' && msSelOnMaster().length === t.length) out.push(SEP, I('En qué páginas sale…', { a: 'ms-where' }));
   } else out.push(I('Pegar', { fn: 'paste' }, 'Ctrl+V'), I('Seleccionar todo', { fn: 'selall' }, 'Ctrl+A'), SEP, I('Ajustar página', { a: 'zfit' }, '0'), I('Zoom 100%', { fn: 'z100' }, '1'));
   return out.filter(Boolean);
 }
@@ -10939,7 +10953,7 @@ function txBarHtml(f) {
   const col = typeof f.fill === 'string' && /^#[0-9a-f]{6}$/i.test(f.fill) ? f.fill : '#14213d';
   return `<span class="txbar-in"><select data-txb="style" title="Estilo de texto" aria-label="Estilo de texto" style="max-width:120px"><option value="">— Estilo —</option>${Object.keys(S.styles).map(n => `<option value="${n}" ${n === f.style ? 'selected' : ''}>${n}</option>`).join('')}<option value="__manage">Administrar estilos…</option></select><select data-txb="font" title="Fuente" aria-label="Fuente" style="max-width:170px">${fontOpts(f.font)}</select><button class="tgl ${isFav ? 'on' : ''}" data-txb-fav title="${isFav ? 'Quitar de favoritas' : 'Añadir a favoritas'}" aria-label="Favorita">${isFav ? '★' : '☆'}</button>` +
     `<input type="number" data-txb="fs" min="1" max="999" step="0.5" value="${pxToPt(f.fs, f)}" title="Tamaño (pt)" aria-label="Tamaño en puntos" style="width:58px">` +
-    tgl('tx-bold', '<b>B</b>', 'Negrita', f.fw >= 700) + tgl('tx-it', '<i>I</i>', 'Cursiva', !!f.it) + tgl('tx-ul', '<u>U</u>', 'Subrayado', f.ul === 1 || f.ul === true) + tgl('tx-upper', 'AA', 'MAYÚSCULAS (activar/desactivar)', (f.cs || (f.caps ? 'upper' : '')) === 'upper') +
+    tgl('tx-bold', '<b>B</b>', 'Negrita', isBoldTxt(f.fw, f.font)) + tgl('tx-it', '<i>I</i>', 'Cursiva', !!f.it) + tgl('tx-ul', '<u>U</u>', 'Subrayado', f.ul === 1 || f.ul === true) + tgl('tx-upper', 'AA', 'MAYÚSCULAS (activar/desactivar)', (f.cs || (f.caps ? 'upper' : '')) === 'upper') +
     `<select data-txb="cs" title="Mayúsculas y minúsculas" aria-label="Mayúsculas y minúsculas" style="max-width:96px">${[['', 'Aa Normal'], ['upper', 'AA MAYÚSCULAS'], ['lower', 'aa minúsculas'], ['title', 'Aa Título Cada Palabra'], ['sentence', 'Aa Solo la primera en mayúscula'], ['headline', 'Aa Título en MAYÚSCULAS, resto en minúsculas'], ['small', 'ᴀᴀ Versalitas']].map(([v, l]) => `<option value="${v}" ${v === (f.cs || (f.caps ? 'upper' : '')) ? 'selected' : ''}>${l}</option>`).join('')}</select>` +
     `<i class="sepv"></i>` + tgl('tx-left', TI.L, 'Alinear a la izquierda', f.align === 'left') + tgl('tx-center', TI.M, 'Centrar', f.align === 'center') + tgl('tx-right', TI.R, 'Alinear a la derecha', f.align === 'right') + tgl('tx-justify', TI.J, 'Justificar', f.align === 'justify') + tgl('tx-hyph', 'a‑b', 'Guionado automático (corta palabras al final de línea)', !!(f.frame ? chainHead(f).hy : f.hy)) + `<select data-txb="hl" title="Idioma del guionado" aria-label="Idioma del guionado" style="max-width:54px"><option value="es" ${((f.frame ? chainHead(f).hl : f.hl) || 'es') === 'es' ? 'selected' : ''}>ES</option><option value="en" ${((f.frame ? chainHead(f).hl : f.hl) || 'es') === 'en' ? 'selected' : ''}>EN</option></select>` +
     `<i class="sepv"></i><input type="color" data-txb="fill" value="${col}" title="Color del texto" aria-label="Color del texto"></span>`;
@@ -12976,7 +12990,7 @@ function applyDefStyle(o) { /* textos nuevos nacen con el estilo favorito */
       const b = e.target.closest('#tsn-bar [data-a], #tsn-bar [data-txb-fav]'); if (!b) return; e.stopPropagation(); e.preventDefault();
       const st = S.styles[cur]; if (!st) return; const a = b.dataset.a;
       if (b.hasAttribute('data-txb-fav')) { toggleFav(st.font); return redraw(); }
-      if (a === 'tx-bold') st.fw = st.fw >= 700 ? 400 : 700; else if (a === 'tx-it') st.it = st.it ? 0 : 1; else if (a === 'tx-ul') st.ul = st.ul ? 0 : 1;
+      if (a === 'tx-bold') { const r = txBoldFlip(st.font, st.fw); if (st.font) st.font = r.font; st.fw = r.fw; } else if (a === 'tx-it') st.it = st.it ? 0 : 1; else if (a === 'tx-ul') st.ul = st.ul ? 0 : 1;
       else if (a === 'tx-upper') { const on = (st.cs || (st.caps ? 'upper' : '')) === 'upper'; st.cs = on ? '' : 'upper'; st.caps = on ? 0 : 1; }
       else if (/^tx-(left|center|right|justify)$/.test(a)) st.align = a.slice(3);
       else if (a === 'tx-hyph') { st.hy = st.hy ? 0 : 1; if (!st.hl) st.hl = 'es'; } else return;
@@ -15794,6 +15808,68 @@ try { document.fonts.addEventListener('loadingdone', () => { miDirty(); PGT_C.cl
   ACT['ms-dedupe'] = () => msDedupe(false);
   window.__msd = { dupes: msDupes, dedupe: msDedupe, check, seen: SEEN };
 }
+/* ============================================================
+   v267 · Lo de la maestra: elegir en qué páginas sale cada cosa
+   Usuario: «en master page quiero la opción de poder aplicar lo mismo a ciertas páginas o a todas».
+   Antes todo lo de una maestra salía en TODAS las páginas que la usan. Ahora cada objeto de la maestra puede salir
+   en todas (como siempre) o solo en las que elijas: impares, pares, todas menos la 1ª, un rango (2-5, 8) o a mano.
+   Se guarda en el objeto como la lista de páginas donde NO sale (o.mpx = ids de página): así una página nueva
+   lo recibe como las demás, y reordenar páginas no lo descoloca.
+   Dónde: Propiedades › «En qué páginas sale» (con algo de la maestra elegido), clic derecho, y Modificar.
+   ============================================================ */
+function msShowsOn(o, p) { return !(o && o.mpx && p && o.mpx.includes(p.id)); }
+const msSelOnMaster = () => selObjs().filter(o => { const pi = pageOf(o); return pi >= 0 && S.pages[pi].master; });
+const msUsers = m => { const root = msParent(m) || m; return regPages().filter(p => p.mid === root.id && (!msIsLeft(m) || fcSide(p) === 'L') && (msIsLeft(m) || !msLeftOf(root) || fcSide(p) !== 'L')); };
+function msWhereText(o, users) {
+  const on = users.filter(p => msShowsOn(o, p));
+  if (on.length === users.length) return 'todas';
+  if (!on.length) return 'ninguna';
+  const ns = on.map(pageNumber).sort((a, b) => a - b), out = [];
+  for (let i = 0; i < ns.length; i++) { let j = i; while (j + 1 < ns.length && ns[j + 1] === ns[j] + 1) j++; out.push(j > i ? ns[i] + '-' + ns[j] : '' + ns[i]); i = j; }
+  return out.join(', ');
+}
+function msWhereSec(sel) {
+  const t = msSelOnMaster(); if (!t.length || t.length !== sel.length) return '';
+  const m = S.pages[pageOf(t[0])], users = msUsers(m), w = msWhereText(t[0], users);
+  return sec('En qué páginas sale', `<p class="hint" style="margin:0 0 6px">Esto está en la maestra «${esc(pageLabel(msParent(m) || m))}». Sale en: <b>${esc(w === 'todas' ? 'todas sus páginas (' + users.length + ')' : w === 'ninguna' ? 'ninguna página' : 'páginas ' + w)}</b></p><div class="row"><button class="btn" data-a="ms-where" style="width:100%">Elegir páginas…</button></div>`);
+}
+(function () {
+  function dlg() {
+    const t = msSelOnMaster(); if (!t.length) return toast('Elige primero algo que esté en una página maestra');
+    const m = S.pages[pageOf(t[0])], users = msUsers(m);
+    if (!users.length) return toast('Ninguna página usa esta maestra todavía: aplícala con «Aplicar maestra a varias páginas…»');
+    const on = new Set(users.filter(p => t.some(o => msShowsOn(o, p))).map(p => p.id));
+    const nm = t.length === 1 ? '«' + msName(t[0]) + '»' : t.length + ' objetos';
+    const html = () => `<p class="hint" style="margin:0 0 8px">${esc(nm)} de la maestra «${esc(pageLabel(msParent(m) || m))}»: marca las páginas donde debe salir.</p>` +
+      `<div class="seg" style="margin-bottom:6px;flex-wrap:wrap"><button type="button" data-mw="all">Todas</button><button type="button" data-mw="odd">Impares</button><button type="button" data-mw="even">Pares</button><button type="button" data-mw="not1">Todas menos la 1ª</button><button type="button" data-mw="first">Solo la 1ª</button><button type="button" data-mw="last">Solo la última</button><button type="button" data-mw="none">Ninguna</button></div>` +
+      `<label class="mg-f" style="margin:0 0 6px"><span>Rango (ej. 1-3, 5, 8-10)</span><input type="text" id="mw-rng" placeholder="escribe y pulsa Enter"></label>` +
+      `<div style="max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px;display:grid;grid-template-columns:minmax(0,1fr);gap:2px">${users.map(p => `<label style="display:flex;gap:8px;align-items:center;padding:3px 6px;border-radius:6px;min-width:0"><input type="checkbox" data-mwp="${p.id}" ${on.has(p.id) ? 'checked' : ''} style="flex:none"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${pageNumber(p)}. ${esc(pageLabel(p))}</span></label>`).join('')}</div>` +
+      `<p class="hint" style="margin:8px 0 0">Las páginas nuevas que uses con esta maestra lo reciben también. Los cambios que hagas a este objeto en la maestra siguen saliendo en todas las marcadas.</p>`;
+    const d = window.PLG_dlg('En qué páginas sale', html(), {
+      w: 520, ok: 'Aplicar', onOk: () => {
+        const off = users.filter(p => !on.has(p.id)).map(p => p.id), uid = new Set(users.map(p => p.id));
+        t.forEach(o => { const keep = (o.mpx || []).filter(id => !uid.has(id) && S.pages.some(p => p.id === id)), nx = keep.concat(off); if (nx.length) o.mpx = nx; else delete o.mpx; });
+        S.lastLabel = 'En qué páginas sale'; miDirty(); commit(); buildPanel(); render();
+        toast(nm + ' sale ahora en ' + (on.size === users.length ? 'todas las páginas de la maestra (' + users.length + ')' : on.size + ' de ' + users.length + ' páginas'));
+      }
+    });
+    const redraw = () => { d.querySelector('.dl-body').innerHTML = html(); };
+    const setBy = f => { on.clear(); const L = users.length; users.forEach((p, k) => { if (f(pageNumber(p), k, L)) on.add(p.id); }); redraw(); };
+    const parse = s => { const r = new Set(); String(s).split(/[,;\s]+/).filter(Boolean).forEach(x => { const q = x.match(/^(\d+)(?:-(\d+))?$/); if (!q) return; let a = +q[1], b = q[2] ? +q[2] : a; if (a > b) [a, b] = [b, a]; for (let i = a; i <= b; i++) r.add(i); }); return r; };
+    d.addEventListener('click', e => {
+      const b = e.target.closest('[data-mw]'); if (!b) return; const a = b.dataset.mw;
+      setBy(a === 'all' ? () => true : a === 'odd' ? n => n % 2 === 1 : a === 'even' ? n => n % 2 === 0 : a === 'not1' ? (n, k) => k > 0 : a === 'first' ? (n, k) => k === 0 : a === 'last' ? (n, k, L) => k === L - 1 : () => false);
+    });
+    d.addEventListener('change', e => {
+      const x = e.target;
+      if (x.dataset.mwp) { x.checked ? on.add(x.dataset.mwp) : on.delete(x.dataset.mwp); }
+      else if (x.id === 'mw-rng') { const s = parse(x.value); if (s.size) setBy(n => s.has(n)); }
+    });
+    d.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'mw-rng') { e.stopPropagation(); e.preventDefault(); e.target.dispatchEvent(new Event('change', { bubbles: true })); } }, true);
+    return d;
+  }
+  ACT['ms-where'] = dlg; window.__msw = { dlg, shows: msShowsOn, users: msUsers, text: msWhereText };
+})();
 /* ============ Páginas enfrentadas (pliegos) ============
    Para libros, revistas y folletos: las páginas se colocan de dos en dos, pegadas por el lomo (izquierda | derecha). La primera puede ir
    sola a la derecha (portada) o empezar ya en pliego. Los márgenes pasan a ser interior/exterior (las izquierdas van en espejo) y, si se
@@ -18441,13 +18517,16 @@ function rsPatch(sel, patch) {
 function rsToggle(k) {
   const sel = rsSel(); if (!sel) return; const h = sel.h, a = sel.a, b = sel.b;
   const eff = i => rsEff(h, i), idxs = a === b ? [Math.max(0, a - 1)] : Array.from({ length: b - a }, (_, i) => a + i), all = f => idxs.every(i => f(eff(i)));
-  if (k === 'w') rsPatch(sel, { w: all(q => q.w >= 600) ? 400 : 700 });
+  if (k === 'w') { /* v268: cuenta también la negrita del nombre (…-Bold) y usa la versión normal/negrita real si existe */
+    const e0 = eff(idxs[0]), on = all(q => isBoldTxt(q.w, q.f)), r = txBoldFlip(e0.f, on ? Math.max(700, e0.w) : Math.min(400, e0.w));
+    if (r.stuck) txBoldStuck(e0.f); rsPatch(sel, r.font !== e0.f ? { f: r.font === h.font ? null : r.font, w: r.fw } : { w: r.fw });
+  }
   else if (k === 'i') rsPatch(sel, { i: all(q => q.i) ? 0 : 1 });
   else if (k === 'u') rsPatch(sel, { u: all(q => q.u) ? null : 1 });
 }
 function rsFromBar(x) {
   const sel = rsSel(); if (!sel) return; const k = x.dataset.lb, v = x.value;
-  if (k === 'f') rsPatch(sel, { f: v === sel.h.font ? null : v });
+  if (k === 'f') { if (v === '') return; rsPatch(sel, { f: v === sel.h.font ? null : v }); }
   else if (k === 's') { const n = +v; if (n > 0) rsPatch(sel, { s: Math.max(1, ptToPx(n, sel.h)) }); }
   else if (k === 'c') rsPatch(sel, { c: v });
   else if (k === 'k') rsPatch(sel, { k: v === '' ? null : +v });
@@ -18460,12 +18539,47 @@ function rsBarSync() {
   const bar = rsBarEl(), h = rsHead(o), a = t.selectionStart, bb0 = t.selectionEnd, i0 = a === bb0 ? Math.max(0, a - 1) : a, e = rsEff(h, Math.min(i0, Math.max(0, String(h.text).length - 1)));
   if (!bar.querySelector('select').options.length) bar.querySelector('select').innerHTML = fontOpts(h.font);
   const set = (k, fn) => { const n = bar.querySelector(`[data-lb="${k}"]`); if (n && document.activeElement !== n) fn(n); };
-  set('f', n => { n.value = e.f; }); set('s', n => { n.value = Math.round(pxToPt(e.s, h) * 10) / 10; }); set('c', n => { n.value = /^#[0-9a-f]{6}$/i.test(e.c) ? e.c : '#000000'; }); set('k', n => { n.value = e.k || 0; });
-  [['w', e.w >= 600], ['i', e.i], ['u', e.u]].forEach(([k, on]) => { const n = bar.querySelector(`[data-lb="${k}"]`); n.classList.toggle('on', !!on); n.setAttribute('aria-pressed', !!on); });
+  /* v268: con varias letras elegidas se miran TODAS: si no coinciden, el campo queda en blanco («—», varias medidas) en vez de enseñar solo la primera */
+  const L = String(h.text).length, E = a === bb0 ? [e] : Array.from({ length: Math.min(bb0 - a, 4000) }, (_, j) => rsEff(h, Math.min(a + j, Math.max(0, L - 1)))), mix = f => E.some(q => f(q) !== f(e));
+  const mf = mix(q => q.f), ms = mix(q => Math.round(pxToPt(q.s, h) * 10)), mk = mix(q => +(q.k || 0));
+  set('f', n => { let v = n.querySelector('option[data-mix]'); if (mf) { if (!v) { v = document.createElement('option'); v.value = ''; v.dataset.mix = 1; v.textContent = '— varias —'; n.prepend(v); } n.value = ''; } else { if (v) v.remove(); n.value = e.f; } });
+  set('s', n => { n.value = ms ? '' : Math.round(pxToPt(e.s, h) * 10) / 10; n.placeholder = ms ? '—' : ''; n.title = ms ? 'Las letras elegidas tienen tamaños distintos: escribe uno para igualarlas' : 'Tamaño en puntos de las letras elegidas'; });
+  set('c', n => { n.value = /^#[0-9a-f]{6}$/i.test(e.c) ? e.c : '#000000'; });
+  set('k', n => { n.value = mk ? '' : (e.k || 0); n.placeholder = mk ? '—' : ''; n.title = mk ? 'Las letras elegidas tienen espaciados distintos: escribe uno para igualarlas' : 'Espaciado entre letras (px)'; });
+  [['w', E.every(q => isBoldTxt(q.w, q.f)), E.some(q => isBoldTxt(q.w, q.f))], ['i', E.every(q => q.i), E.some(q => q.i)], ['u', E.every(q => q.u), E.some(q => q.u)]].forEach(([k, on, some]) => { const n = bar.querySelector(`[data-lb="${k}"]`); n.classList.toggle('on', !!on); n.classList.toggle('mixed', !on && !!some); n.setAttribute('aria-pressed', on ? 'true' : some ? 'mixed' : 'false'); });
   bar.hidden = false;
   const r = cv.getBoundingClientRect(), P = w2s(o.cx - o.w / 2, o.cy - o.h / 2), bw = bar.offsetWidth || 420, bh = bar.offsetHeight || 36;
   bar.style.left = Math.max(8, Math.min(innerWidth - bw - 8, r.left + P[0])) + 'px'; bar.style.top = Math.max(r.top + 6, r.top + P[1] - bh - 10 - (o.frame ? 22 : 0)) + 'px'; /* v227: deja ver la regla de topes de tabulador */
 }
+/* ============================================================
+   v268 · La negrita se reconoce también por el nombre de la tipografía
+   Usuario: «a veces no reconoce el estado de las letras, por ejemplo esa letra es bold (DINCond-Bold) y el botón B no se marca;
+   también pasa con los espacios entre letras: las medidas son diferentes y no las marca».
+   - Antes B solo miraba el grosor (fw ≥ 600/700). Una tipografía cuyo nombre ya es negrita (…-Bold, …Black, …SemiBold) se veía
+     gruesa pero B salía apagado. Ahora cuenta el grosor del nombre.
+   - Al pulsar B en una tipografía negrita de nombre: si existe la versión normal (…-Regular, …-Medium, la familia sola) se cambia a ella;
+     al pulsar B en una normal: si existe su versión …-Bold se usa esa (negrita real, no inventada); si no, como antes (grosor 700).
+   ============================================================ */
+const FACE_RE = /^(.*?)([-_ ]?)(Thin|Hairline|ExtraLight|UltraLight|Light|Regular|Book|Roman|Normal|Medium|SemiBold|DemiBold|Demi|ExtraBold|UltraBold|Bold|Black|Heavy)?(Italic|Oblique)?$/i;
+function faceSplit(n) { n = String(n || ''); const m = n.match(FACE_RE) || []; return { base: m[1] || n, sep: m[2] || '', wt: m[3] || '', it: m[4] || '' }; }
+function faceW(n) { const f = faceSplit(n); return f.wt ? macfWeight(f.wt) : 0; }
+function isBoldTxt(fw, font) { return Math.max(+fw || 400, faceW(font)) >= 600; }
+function faceSib(n, bold) {
+  const f = faceSplit(n), L = typeof FONTS !== 'undefined' ? FONTS : [], seps = [...new Set([f.sep || '-', '-', ' ', ''])];
+  const wts = bold ? ['Bold', 'SemiBold', 'Semibold'] : /* Black/Heavy no: «Arial Black» no es la negrita de Arial */ ['Regular', '', 'Book', 'Roman', 'Normal', 'Medium'];
+  for (const w of wts) for (const s of seps) { const c = (w || f.it) ? f.base + s + w + f.it : f.base; if (c !== n && L.includes(c)) return c; }
+  return null;
+}
+/* lo que hace B sobre una tipografía y un grosor: devuelve la nueva pareja (stuck = sigue negrita porque no hay versión normal) */
+function txBoldFlip(font, fw) {
+  if (isBoldTxt(fw, font)) {
+    if (faceW(font) >= 600) { const s = faceSib(font, false); return s ? { font: s, fw: 400 } : { font, fw: 400, stuck: 1 }; }
+    return { font, fw: 400 };
+  }
+  const s = faceSib(font, true); return s ? { font: s, fw: 400 } : { font, fw: 700 };
+}
+const txBoldStuck = f => toast('«' + f + '» ya es una tipografía negrita y no hay su versión normal instalada: elige otra en la lista de fuentes');
+window.__bold = { faceSplit, faceW, isBoldTxt, faceSib, txBoldFlip };
 /* ============================================================
    v214 · Los textos artísticos vuelven a ajustarse a sus letras cuando termina de cargar la fuente
    Al abrir un documento, algunos textos se medían antes de que llegara su fuente (p. ej. Bebas Neue) y se quedaban con
@@ -23525,10 +23639,10 @@ function txaStrip(keys, objs) {
     if (AK[a] && !txcLetters()) { /* negrita/cursiva: decide por lo que se VE (si todo el texto ya está en negrita, la quita) */
       const L = selObjs().flatMap(leaves).filter(o => o.type === 'text');
       if (a === 'tx-bold' || a === 'tx-it') {
-        const k = a === 'tx-bold' ? 'w' : 'i', on = h => { const t = String(h.text); for (let i = 0; i < t.length; i++) { if (/\s/.test(t[i])) continue; const e = rsEff(h, i); if (k === 'w' ? !(e.w >= 700) : !e.i) return false; } return true; };
+        const k = a === 'tx-bold' ? 'w' : 'i', on = h => { const t = String(h.text); for (let i = 0; i < t.length; i++) { if (/\s/.test(t[i])) continue; const e = rsEff(h, i); if (k === 'w' ? !isBoldTxt(e.w, e.f) : !e.i) return false; } return true; };
         const heads = [...new Set(L.map(o => o.frame ? chainHead(o) : o))], all = heads.length && heads.every(on);
-        txaStrip([k]); heads.forEach(h => { if (k === 'w') h.fw = all ? 400 : 700; else h.it = all ? 0 : 1; });
-        L.forEach(o => { if (k === 'w') o.fw = heads[0].fw; else o.it = heads[0].it; tcache.delete(o.id); measureText(o, true); });
+        txaStrip([k]); heads.forEach(h => { if (k === 'w') { /* v268: la negrita del nombre (…-Bold) cuenta, y se usa la versión normal/negrita real si existe */ if (!all && faceW(h.font) >= 600) h.fw = 400; else { const r = txBoldFlip(h.font, all ? 700 : 400); if (r.stuck) txBoldStuck(h.font); h.font = r.font; h.fw = r.fw; } } else h.it = all ? 0 : 1; });
+        L.forEach(o => { const hh = o.frame ? chainHead(o) : o; if (k === 'w') { o.fw = hh.fw; o.font = hh.font; } else o.it = hh.it; tcache.delete(o.id); measureText(o, true); });
         S.lastLabel = k === 'w' ? 'Negrita' : 'Cursiva'; render(); commit(); buildPanel(); return;
       }
       txaStrip(AK[a]);
@@ -26462,6 +26576,33 @@ window.__regresion = async function () {
         undo(); const b1 = findDeep(S.objs, a1.id), deshace = !!b1 && !b1.adj;
         S.objs = S.objs.filter(o => ![ref.id, a1.id, a2.id].includes(o.id)); S.sel = []; commit(); render();
         chk('Mismo tono que esta foto: las demás se acercan al tono de la referencia con curvas lisas, conservan los retoques y ⌘Z lo deshace', cerca && conserva && hist && deshace, JSON.stringify({ R: R.map(Math.round), A1: A1.map(Math.round), A2: A2.map(Math.round), conserva, hist, deshace })); }
+      { /* v268: B reconoce la negrita del nombre (…-Bold) y la barra «Letras» marca las medidas distintas */
+        let r = {}; const F0 = FONTS.slice();
+        try {
+          FONTS.push('ZzPrueba-Bold', 'ZzPrueba-Regular', 'ZzSola-Black');
+          r.nombre = isBoldTxt(400, 'DINCond-Bold') && isBoldTxt(400, 'ZzSola-Black') && !isBoldTxt(400, 'Inter') && isBoldTxt(700, 'Inter') && !isBoldTxt(400, 'ZzPrueba-Regular');
+          const a = txBoldFlip('ZzPrueba-Bold', 400), b = txBoldFlip('ZzPrueba-Regular', 400), c = txBoldFlip('ZzSola-Black', 400), d = txBoldFlip('Inter', 400);
+          r.flip = a.font === 'ZzPrueba-Regular' && !isBoldTxt(a.fw, a.font) && b.font === 'ZzPrueba-Bold' && c.stuck === 1 && d.font === 'Inter' && d.fw === 700;
+          { const tx = mk('text', { text: 'CERVEZAS', cx: 0, cy: 0, w: 100, h: 30, fs: 30 }), $h = document.createElement('div'); tx.font = 'ZzPrueba-Bold'; tx.fw = 400; $h.innerHTML = txBarHtml(tx); const bt = $h.querySelector('[data-a="tx-bold"]'); r.barra = !!bt && bt.classList.contains('on') && /mixed/.test(window.__rs.rsBarSync.toString()); if (!r.barra) r.dbg = bt ? bt.outerHTML.slice(0, 160) : $h.innerHTML.slice(0, 200); }
+        } catch (e) { r.err = String(e); }
+        finally { FONTS.length = 0; FONTS.push(...F0); }
+        chk('Texto: B se marca con tipografías negritas de nombre (DINCond-Bold) y cambia a la versión normal/negrita real; «Letras» marca tamaños y espaciados distintos', r.nombre && r.flip && r.barra, JSON.stringify(r)); }
+      { /* v267: cada cosa de la maestra puede salir solo en ciertas páginas (o en todas); se guarda, una página nueva la recibe, ⌘Z */
+        const p0 = S.pages.slice(), o0 = S.objs.slice(), pg0 = S.pg, sel0 = S.sel.slice(); let r = {};
+        try {
+          const M = mkPage(400, 300, 'M'); M.master = true; M.x = 0; M.y = 1000; const P = [0, 1, 2].map(k => { const q = mkPage(400, 300, ''); q.x = k * 500; q.y = 0; q.mid = M.id; return q; });
+          S.pages = [...P, M]; const a = mk('rect', { cx: 100, cy: 1100, w: 50, h: 50, rot: 0 }), b = mk('rect', { cx: 300, cy: 1100, w: 50, h: 50, rot: 0 });
+          S.objs = [a, b]; commit(); S.sel = [a.id];
+          r.sec = /En qué páginas sale/.test(msWhereSec(selObjs())) && ctxItems(a).some(i => i && /en qué páginas/i.test(JSON.stringify(i)));
+          const d = ACT['ms-where'](); d.querySelector('[data-mw="not1"]').click(); d.querySelector('[data-dl="ok"]').click(); await wait(30);
+          const ids = k => masterItems(S.pages[k]).map(o => o.id);
+          r.hide = !ids(0).includes(a.id) && ids(1).includes(a.id) && ids(2).includes(a.id) && ids(0).includes(b.id);
+          r.saved = /"mpx"/.test(snapshot()) && msWhereText(top(a.id), msUsers(M)) === '2-3';
+          { const q = mkPage(400, 300, ''); q.x = 1500; q.y = 0; q.mid = M.id; S.pages.splice(3, 0, q); r.nueva = masterItems(q).some(o => o.id === a.id); S.pages.splice(3, 1); }
+          undo(); r.undo = ids(0).includes(a.id);
+        } catch (e) { r.err = String(e && e.stack || e); }
+        finally { { const g = document.getElementById('dlg13'); if (g) g.remove(); }; S.pages = p0; S.objs = o0; S.pg = pg0; S.sel = sel0; commit(); render(); buildPanel(); }
+        chk('Maestra: cada objeto puede salir solo en ciertas páginas (o en todas), desde Propiedades y clic derecho; se guarda, una página nueva lo recibe y ⌘Z', r.sec && r.hide && r.saved && r.nueva && r.undo, JSON.stringify(r)); }
       { /* v266: copias viejas encima de lo de la maestra (tapaban el texto de la maestra): se encuentran y se quitan; ⌘Z */
         const p0 = S.pages.slice(), o0 = S.objs.slice(), pg0 = S.pg; let r = {};
         try {
