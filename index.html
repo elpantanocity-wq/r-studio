@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v270</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v271</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -786,7 +786,7 @@ function fontAttr(o) { return `font-family:'${o.font}','RS Iconos',sans-serif;fo
 function caseTxt(o, s) { s = String(s); const c = o.cs || (o.caps ? 'upper' : ''); if (c === 'upper') return s.toUpperCase(); if (c === 'lower') return s.toLowerCase(); if (c === 'headline') { const L = s.split('\n'); return L.map((l, i) => (i === 0 || !L[i - 1].trim()) ? l.toUpperCase() : l.toLowerCase()).join('\n'); } if (c === 'sentence') return s.toLowerCase().replace(/(^\s*|[.!?¡¿]\s+)(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); if (c === 'title') return s.toLowerCase().replace(/(^|[\s\-–—(«"'])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); return s; }
 function textLayout(o) {
   if (o.frame) return flowFrame(o);
-  const RT = richPrep(o), key = [o.text, o.font, o.fs, o.fw, o.it, o.ls, o.lh, o.align, o.pal ? JSON.stringify(o.pal) : '', o.plh ? JSON.stringify(o.plh) : '', o.ppa ? JSON.stringify(o.ppa) : '', o.plv || 0, o.l1 || 0, o.caps, o.cs, o.hs, o.bs, o.flw || 0, o.hy ? 'h' + (o.hl || 'es') : '', o.ldr || '', o.ldv || 0, typeof tabSig === 'function' ? tabSig(o) : '', o.lst || 0, o.frame ? [o.w, o.h, o.va, o.pad, o.ind, o.pa].join(',') : '', RT ? RT.sig : ''].join('|'), c = tcache.get(o.id);
+  const RT = richPrep(o), key = [o.text, o.font, o.fs, o.fw, o.it, o.ls, o.lh, o.align, o.pal ? JSON.stringify(o.pal) : '', o.plh ? JSON.stringify(o.plh) : '', o.ppa ? JSON.stringify(o.ppa) : '', o.plv || 0, o.l1 || 0, o.elh == null ? '' : o.elh, o.caps, o.cs, o.hs, o.bs, o.flw || 0, o.hy ? 'h' + (o.hl || 'es') : '', o.ldr || '', o.ldv || 0, typeof tabSig === 'function' ? tabSig(o) : '', o.lst || 0, o.frame ? [o.w, o.h, o.va, o.pad, o.ind, o.pa].join(',') : '', RT ? RT.sig : ''].join('|'), c = tcache.get(o.id);
   if (c && c.key === key) return c.L;
   const m = $('#meas'); m.setAttribute('style', fontAttr(o));
   const hsf = (o.hs || 100) / 100, mw0 = RT ? RT.mw : (FA => t => t ? measW(FA, t) * hsf : 0)(m.getAttribute('style')), mw = t => tabMeasure(t, mw0, o);
@@ -810,7 +810,7 @@ function textLayout(o) {
     }
     lines.push({ t: cur, w: mw(cur), first, last: true, pi });
   });
-  const VAR = !!(RT || o.plh || o.ppa || o.l1 != null), PAO = []; let tops = null; if (VAR) { let acc = 0; lines.forEach((l, k) => { l.fm = RT ? RT.fmax(l.t) : o.fs; [l.B, l.up] = lineLead(o, l.pi, l.fm, k === 0); l.hh = l.B + l.up; }); tops = lines.map(l => { const t = acc; acc += l.hh; return t; }); } /* v115: con letras de distinto tamaño cada línea mide lo que su letra más grande · v170: interlineado propio por párrafo */
+  const VAR = !!(RT || o.plh || o.ppa || o.l1 != null || o.elh != null), PAO = []; let tops = null; if (VAR) { let acc = 0; lines.forEach((l, k) => { l.fm = RT ? RT.fmax(l.t) : o.fs; [l.B, l.up] = lineLead(o, l.pi, l.fm, k === 0); l.hh = l.B + l.up; }); tops = lines.map(l => { const t = acc; acc += l.hh; return t; }); } /* v115: con letras de distinto tamaño cada línea mide lo que su letra más grande · v170: interlineado propio por párrafo */
   { let acc = 0; const np0 = lines.length ? lines[lines.length - 1].pi + 1 : 1; for (let i = 0; i < np0; i++) { PAO.push(acc); acc += fr ? ppaOf(o, i) : 0; } } /* v170: espacio tras cada párrafo (propio o el del texto) */ /* v115: con letras de distinto tamaño cada línea mide lo que su letra más grande */
   const np = lines.length ? lines[lines.length - 1].pi + 1 : 1, H = (VAR ? lines.reduce((s, l) => s + l.hh, 0) : lines.length * lh) + (PAO[np - 1] || 0), maxW = Math.max(...lines.map(l => l.w), 0);
   const boxW = fr ? o.w : Math.max(maxW, 4), inner = fr ? Math.max(0, o.h - 2 * pad) : H;
@@ -916,7 +916,7 @@ function twFree(obs, x0, x1, y0, y1, minW) {
 }
 function flowFrame(o) {
   const head = chainHead(o), chain = chainOf(head), OBS = chain.some(f => f.rot) ? [] : twObs(chain);
-  const RT = richPrep(head), key = [OBS.map(q => q.sig).join(';'), RT ? RT.sig : '', head.text, head.font, head.fs, head.fw, head.it, head.ls, head.lh, head.align, head.pal ? JSON.stringify(head.pal) : '', head.plh ? JSON.stringify(head.plh) : '', head.ppa ? JSON.stringify(head.ppa) : '', head.plv || 0, head.l1 || 0, head.caps, head.cs, head.hs, head.bs, head.flw || 0, head.hy ? 'h' + (head.hl || 'es') : '', head.ldr || '', head.ldv || 0, typeof tabSig === 'function' ? tabSig(head) : '', head.lst || 0, head.wo || 0, head.ind || 0, head.pa || 0, chain.map(f => [f.id, f.w, f.h, f.pad || 0, f.cols || 1, f.gut || 0, f.va || ''].join(',')).join(';')].join('|');
+  const RT = richPrep(head), key = [OBS.map(q => q.sig).join(';'), RT ? RT.sig : '', head.text, head.font, head.fs, head.fw, head.it, head.ls, head.lh, head.align, head.pal ? JSON.stringify(head.pal) : '', head.plh ? JSON.stringify(head.plh) : '', head.ppa ? JSON.stringify(head.ppa) : '', head.plv || 0, head.l1 || 0, head.elh == null ? '' : head.elh, head.caps, head.cs, head.hs, head.bs, head.flw || 0, head.hy ? 'h' + (head.hl || 'es') : '', head.ldr || '', head.ldv || 0, typeof tabSig === 'function' ? tabSig(head) : '', head.lst || 0, head.wo || 0, head.ind || 0, head.pa || 0, chain.map(f => [f.id, f.w, f.h, f.pad || 0, f.cols || 1, f.gut || 0, f.va || ''].join(',')).join(';')].join('|');
   const c = tcache.get('F' + head.id); if (c && c.key === key) return c.map.get(o.id) || EMPTY_L;
   const m = $('#meas'); m.setAttribute('style', fontAttr(head));
   const hsf = (head.hs || 100) / 100, mw0 = RT ? RT.mw : (FA => t => t ? measW(FA, t) * hsf : 0)(m.getAttribute('style')), mw = t => tabMeasure(t, mw0, head);
@@ -4927,7 +4927,7 @@ function textSections(f) {
     sec('Primera línea', `<div class="row"><label class="nf" style="flex:1;min-width:0" title="Grosor de la primera línea (el título del texto)"><span>Grosor de letra</span><select data-k="flw" data-sync><option value="">Igual que el resto</option>${[[100, 'Fina'], [300, 'Ligera'], [400, 'Normal'], [500, 'Media'], [600, 'Seminegrita'], [700, 'Negrita'], [800, 'Extranegrita'], [900, 'Black']].map(([v, l]) => `<option value="${v}">${v} · ${l}</option>`).join('')}</select></label></div><p class="hint">Elige otro grosor solo para la primera línea (hasta el primer salto de línea), por ejemplo un título en negrita sobre el resto en normal.</p>`) +
     sec('Decoraciones', `<div class="row tx-deco">${tg('tx-ul', '<span class="dU">U</span>', 'Subrayado simple', f.ul === 1 || f.ul === true)}${tg('tx-ul2', '<span class="dU d2">U</span>', 'Subrayado doble', f.ul === 2)}${tg('tx-st', '<span class="dS">S</span>', 'Tachado simple', f.st === 1 || f.st === true)}${tg('tx-st2', '<span class="dS d2">S</span>', 'Tachado doble', f.st === 2)}<input type="color" data-k="dc" data-sync title="Color de la línea" aria-label="Color de la línea" style="width:34px;height:30px;padding:1px"><button class="tgl" data-a="tx-nodeco" title="Sin decoración" aria-label="Sin decoración">⌀</button></div>`) +
     sec('Posición y transformación', `<div class="grid2">${nfu(TI.track, 'lsm', 'Espaciado entre letras (‰ del tamaño)', '‰', { step: 5 })}${nfu('<i class="it">T</i>', 'sk', 'Ángulo de cursiva simulada (°)', '°', { step: 1, min: -60, max: 60 })}${nfu('<span class="bs">VA</span>', 'bs', 'Desplazamiento de línea base (px, + sube)', 'px', { step: .5 })}${nfu('<span class="hs">T↔</span>', 'hs', 'Escala horizontal (%)', '%', { min: 10, max: 400 })}${nfu(TI.lead, 'lead', 'Interlineado (pt)', 'pt', { step: .5, min: 1 })}${nfu('<span class="vs">T↕</span>', 'vs', 'Escala vertical (%)', '%', { min: 10, max: 400 })}</div><div class="row"><label class="nf" style="flex:1" title="Mayúsculas y minúsculas"><span class="ic">Aa</span><select data-k="cs" data-sync>${CS.map(([v, l]) => `<option value="${v}" ${v === cs ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>`) +
-    sec('Párrafo', `<div class="row">${tg('tx-left', TI.L, 'Alinear a la izquierda', f.align === 'left')}${tg('tx-center', TI.M, 'Centrar', f.align === 'center')}${tg('tx-right', TI.R, 'Alinear a la derecha', f.align === 'right')}${tg('tx-justify', TI.J, 'Justificar', f.align === 'justify')}</div>` +
+    sec('Párrafo', `<div class="row">${tg('tx-left', TI.L, 'Alinear a la izquierda', f.align === 'left')}${tg('tx-center', TI.M, 'Centrar', f.align === 'center')}${tg('tx-right', TI.R, 'Alinear a la derecha', f.align === 'right')}${tg('tx-justify', TI.J, 'Justificar', f.align === 'justify')}</div>` + (typeof elhRow === 'function' ? elhRow(f) : '') +
       (() => { const lc = lstCurrent(f.frame ? chainHead(f) : f), num = /[.)]$/.test(lc); return `<div class="row">${tg('tx-list-bullet', '<span class="noi18n">•≡</span>', 'Lista con viñetas (Cmd+Mayús+8)', !!lc && !num)}${tg('tx-list-num', '<span class="noi18n">1.≡</span>', 'Lista numerada (Cmd+Mayús+7)', num)}${tg('tx-list-out', '<span class="noi18n">⇤</span>', 'Reducir nivel de lista (Mayús+Tab)', false)}${tg('tx-list-in', '<span class="noi18n">⇥</span>', 'Aumentar nivel de lista (Tab)', false)}</div>`; })() +
       (f.frame ? `<div class="grid2">${nf('Col', 'cols', { min: 1, max: 8, tip: 'Número de columnas del marco' })}${nf('Med', 'gut', { min: 0, tip: 'Medianil: separación entre columnas' })}${nf('Mrg', 'pad', { min: 0, tip: 'Margen interior del marco' })}${nf('Sang', 'ind', { min: 0, tip: 'Sangría de la primera línea de cada párrafo' })}${nf('Tras ¶', 'pa', { min: 0, tip: 'Espacio después de cada párrafo' })}<label class="nf"><span>Alin.</span><select data-k="va" data-sync><option value="top">Arriba</option><option value="middle">Centro</option><option value="bottom">Abajo</option></select></label></div><div class="row"><button class="tgl ${chainHead(f).wo ? 'on' : ''}" data-a="tx-wo" style="flex:1;font-size:11.5px" title="Al pasar a otra columna o a otro marco, un párrafo no deja una sola línea a un lado: siempre van al menos dos juntas" aria-pressed="${!!chainHead(f).wo}">Sin viudas ni huérfanas</button></div><div class="row">${btn('tx-fit', 'Ajustar altura al texto')}${f.next ? btn('tx-unlink', 'Cortar enlace siguiente') : ''}</div><p class="hint">Arrastra los tiradores del marco: el texto se reajusta. El cuadro rojo + indica texto que no cabe: púlsalo y haz clic en otro marco para continuar.</p>` : ''));
 }
@@ -6709,6 +6709,11 @@ Lo de la maestra: en qué páginas sale… ⇒ Master item: pages it appears on�
 Elegir páginas… ⇒ Choose pages…
 Solo la 1ª ⇒ Only the 1st
 Solo la última ⇒ Only the last
+Líneas vacías ⇒ Empty lines
+Alto de las líneas vacías ⇒ Height of empty lines
+Alto de las líneas vacías (el hueco entre párrafos): 0 % = sin hueco · 100 % = una línea entera ⇒ Height of empty lines (the gap between paragraphs): 0 % = no gap · 100 % = a full line
+Alto de las líneas vacías en % ⇒ Height of empty lines in %
+Este texto no tiene líneas vacías: deja una línea en blanco entre párrafos y aquí ajustas su alto. ⇒ This text has no empty lines: leave a blank line between paragraphs and adjust its height here.
 Contorno de las letras elegidas ⇒ Outline of the selected letters
 Contorno (lineado) de las letras elegidas: color, grosor y opacidad ⇒ Outline of the selected letters: colour, thickness and opacity
 Contorno de las letras ⇒ Letter outline
@@ -23601,6 +23606,48 @@ function olSync(bar) {
 }
 window.__ol = { olOn, olSig, olPanel, olSync, olLevels, olMode };
 /* ============================================================
+   v271 · Alto de las líneas vacías (el hueco entre platos de un menú)
+   Usuario: «en texto, ¿puedes poner una opción para controlar el espacio entre texto, como donde está la línea verde?»
+   (la línea en blanco entre «COQUITO AZUL…» y «FANCY TEXANA…»).
+   - Texto › Párrafo › «Líneas vacías»: 0 % = sin hueco, 100 % = una línea entera (como siempre), hasta 200 %.
+   - Cambia de una vez TODOS los huecos del texto (todas sus líneas vacías); lo demás no se mueve.
+   - Se guarda en la cabeza de la cadena: elh = fracción de la línea (sin valor = 100 %). Sale igual en pantalla, PNG y PDF.
+   - Para un solo hueco: el cursor en esa línea vacía y cambia su interlineado (ya existía).
+   ============================================================ */
+const ELH_C = new Map();
+function elhEmpty(o) {
+  const t = String(o.text || ''); let r = ELH_C.get(t); if (r) return r;
+  r = new Set(); (typeof rsStrip === 'function' ? rsStrip(t) : t).split('\n').forEach((p, i) => { if (!p.replace(/[\s ]/g, '')) r.add(i); });
+  if (ELH_C.size > 300) ELH_C.clear(); ELH_C.set(t, r); return r;
+}
+{
+  const _ll = lineLead;
+  lineLead = function (o, pi, fm, top) {
+    const r = _ll.apply(this, arguments);
+    if (o.elh == null || top || !elhEmpty(o).has(pi)) return r;
+    return [r[0] * o.elh, r[1] * o.elh];
+  };
+}
+const elhHeads = () => [...new Set(selObjs().flatMap(leaves).filter(x => x.type === 'text').map(x => x.frame ? chainHead(x) : x))];
+function elhRow(f) {
+  const h = f.frame ? chainHead(f) : f, v = Math.round((h.elh == null ? 1 : h.elh) * 100), n = elhEmpty(h).size;
+  return `<div class="row" title="Alto de las líneas vacías (el hueco entre párrafos): 0 % = sin hueco · 100 % = una línea entera"><span class="lbl" style="width:78px">Líneas vacías</span><input type="range" data-elh min="0" max="200" step="5" value="${v}" style="flex:1" aria-label="Alto de las líneas vacías"><input type="number" data-elhn min="0" max="400" step="5" value="${v}" style="width:52px" aria-label="Alto de las líneas vacías en %"><span style="opacity:.7">%</span></div>` +
+    (n ? '' : `<p class="hint" style="margin-top:-2px">Este texto no tiene líneas vacías: deja una línea en blanco entre párrafos y aquí ajustas su alto.</p>`);
+}
+function elhSet(v) {
+  const H = elhHeads(); if (!H.length) return;
+  H.forEach(h => { if (Math.abs(v - 1) < 1e-6) delete h.elh; else h.elh = v; tcache.delete(h.id); tcache.delete('F' + h.id); (h.frame ? chainOf(h) : [h]).forEach(c => tcache.delete(c.id)); if (!h.frame) measureText(h, true); });
+  if (typeof S.tedPlace === 'function' && S.editing) S.tedPlace();
+  S.lastLabel = 'Alto de las líneas vacías'; render(); clearTimeout(elhSet.t); elhSet.t = setTimeout(commit, 400);
+}
+document.addEventListener('input', e => {
+  const t = e.target; if (!t || !t.dataset || (t.dataset.elh == null && t.dataset.elhn == null)) return;
+  const v = Math.max(0, Math.min(4, (+t.value || 0) / 100)), row = t.closest('.row');
+  if (row) row.querySelectorAll('[data-elh],[data-elhn]').forEach(n => { if (n !== t) n.value = Math.round(v * 100); });
+  elhSet(v);
+}, true);
+window.__elh = { elhEmpty, elhSet, elhRow };
+/* ============================================================
    v170 · Interlineado y espacio tras párrafo por párrafo (como Affinity)
    Con el texto en edición, cambiar el interlineado o el «espacio tras párrafo» afecta SOLO a los párrafos donde está
    el cursor o la selección; los demás no se mueven. Con el recuadro elegido (sin editar) cambia todo el texto y se
@@ -26771,6 +26818,20 @@ window.__regresion = async function () {
         undo(); const b1 = findDeep(S.objs, a1.id), deshace = !!b1 && !b1.adj;
         S.objs = S.objs.filter(o => ![ref.id, a1.id, a2.id].includes(o.id)); S.sel = []; commit(); render();
         chk('Mismo tono que esta foto: las demás se acercan al tono de la referencia con curvas lisas, conservan los retoques y ⌘Z lo deshace', cerca && conserva && hist && deshace, JSON.stringify({ R: R.map(Math.round), A1: A1.map(Math.round), A2: A2.map(Math.round), conserva, hist, deshace })); }
+      { /* v271: alto de las líneas vacías (hueco entre platos): mueve solo lo que va tras la línea vacía, en marco y en artístico */
+        const o0 = S.objs.slice(), sel0 = S.sel.slice(); let r = {};
+        try {
+          const tt = mkText(60, 60, 'COQUITO AZUL 26.99\ntequila blanco\n\nFANCY TEXANA 17.99\n1800 repo', { fs: 20, fill: '#000000', font: 'Inter', frame: true }); tt.w = 400; tt.h = 400; S.objs.push(tt); S.sel = [tt.id];
+          const ys = () => { tcache.clear(); const L = textLayout(tt); return L.runs.filter(q => q.t.trim()).map(q => Math.round(q.y)); };
+          const a = ys(); elhSet(0); const b = ys(); elhSet(.5); const c = ys(); elhSet(1); const d = ys();
+          const gap = a[2] - a[1]; r.v = [a, b, c];
+          r.cero = b[0] === a[0] && b[1] === a[1] && Math.abs((b[2] - b[1]) - gap / 2) < 2; /* sin la línea vacía, el hueco es el de una línea normal */
+          r.medio = Math.abs((c[2] - c[1]) - gap * .75) < 2; r.vuelve = JSON.stringify(d) === JSON.stringify(a) && tt.elh == null;
+          buildPanel(); r.panel = /data-elh/.test(elhRow(tt));
+          const t2 = mkText(60, 600, 'A\n\nB', { fs: 20, fill: '#000000', font: 'Inter' }); S.objs.push(t2); S.sel = [t2.id]; const y0 = (() => { tcache.clear(); measureText(t2, true); return t2.h; })(); elhSet(0); const y1 = (() => { tcache.clear(); measureText(t2, true); return t2.h; })(); r.art = y1 < y0 - 5;
+        } catch (e) { r.err = String(e && e.stack || e); }
+        finally { S.objs = o0; S.sel = sel0; tcache.clear(); render(); buildPanel(); }
+        chk('Texto › Párrafo › «Líneas vacías»: el hueco entre párrafos se ajusta (0-200 %) sin mover lo demás; marco y artístico', r.cero && r.medio && r.vuelve && r.panel && r.art, JSON.stringify(r)); }
       { /* v270: contorno (lineado) solo en las letras elegidas, con grosor y opacidad; pantalla, canvas, PDF/curvas y barra «Letras» */
         const o0 = S.objs.slice(); let r = {};
         try {
