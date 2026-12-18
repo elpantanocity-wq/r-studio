@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v268</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v269</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -6703,6 +6703,7 @@ Lo de la maestra: en qué páginas sale… ⇒ Master item: pages it appears on�
 Elegir páginas… ⇒ Choose pages…
 Solo la 1ª ⇒ Only the 1st
 Solo la última ⇒ Only the last
+Marco con foto: se recorta sin deformar la foto · con ⌘ apretado se escala todo ⇒ Photo frame: it crops without distorting the photo · hold ⌘ to scale everything
 — varias — ⇒ — mixed —
 Las letras elegidas tienen tamaños distintos: escribe uno para igualarlas ⇒ The selected letters have different sizes: type one to make them match
 Las letras elegidas tienen espaciados distintos: escribe uno para igualarlas ⇒ The selected letters have different spacing: type one to make them match
@@ -12911,6 +12912,51 @@ function pfOverlay() {
 { const _px = pxOverlay; pxOverlay = function () { return _px.apply(this, arguments) + (S.preview ? '' : pfOverlay()); }; }
 window.addEventListener('keydown', e => { if (e.key !== 'Escape' || S.editing) return; if (/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) return; const sel = selObjs(); if (sel.length === 1 && sel[0].pfi) { const fr = pfParent(sel[0].id); if (fr) { e.preventDefault(); e.stopPropagation(); S.sel = [fr.id]; buildPanel(); render(); } } }, true);
 window.__pf = { svg: () => svgDoc(S.pages[S.pg], pageItems(S.pg)), rot: (o, a, x, y) => rotAbout(o, a, x, y), scl: (o, a, b, x, y) => sc(o, a, b, x, y), pfNew, pfPlace, pfLayout, pfSetShape, pfWrapImages, pfTake, pfImg, PF_SHAPES, pfIsFrame };
+/* ============================================================
+   v269 · Marcos con foto: al cambiar el tamaño, el marco recorta y la foto NO se deforma (como Affinity)
+   Usuario: «en los marcos de fotos, cuando ajusto el tamaño, poder reducir el marco sin deformar la foto, como Affinity».
+   Las fotos que llegan de Affinity (y las que se meten en una forma con «Crear máscara») son un grupo: forma que recorta + foto.
+   Antes, al tirar de un tirador se estiraba el grupo entero y la foto con él. Ahora:
+   - Se cambia solo la forma (el marco). La foto se queda del mismo tamaño y en su sitio: lo que sobra queda recortado.
+   - Si la foto llenaba el marco y el marco crece más que ella, la foto crece lo justo (sin deformarse) para seguir llenándolo, y se corre para no dejar huecos.
+   - Con ⌘ (Cmd) apretado mientras tiras: se escala todo junto como antes.
+   Vale también para An/Al del panel. Los marcos de foto propios (herramienta Marco) ya funcionaban así.
+   ============================================================ */
+const pfcIsFrame = o => !!(o && o.type === 'group' && o.mask && !o.pf && o.children && o.children.length && o.children.some(c => c.type === 'image') && o.children.every(c => c.type === 'image' || c.ph));
+function pfcFix(o, o0) {
+  if (!pfcIsFrame(o) || !pfcIsFrame(o0)) return false;
+  const mb = bb(o.mask); if (!mb || !(mb.w > 0 && mb.h > 0)) return false;
+  o.children.forEach(c => {
+    const c0 = o0.children.find(q => q.id === c.id); if (!c0 || c.type !== 'image') return;
+    c.cx = c0.cx; c.cy = c0.cy; c.w = c0.w; c.h = c0.h; c.rot = c0.rot; if (c0.flipX != null) c.flipX = c0.flipX; if (c0.flipY != null) c.flipY = c0.flipY;
+    if (Math.abs(((c.rot || 0) % 360)) > .01) return; /* foto girada: se deja como estaba (sin deformar) */
+    const m0 = bb(o0.mask), cov = m0 && c.cx - c.w / 2 <= m0.x + 1 && c.cx + c.w / 2 >= m0.x + m0.w - 1 && c.cy - c.h / 2 <= m0.y + 1 && c.cy + c.h / 2 >= m0.y + m0.h - 1;
+    if (!cov) return; /* la foto no llenaba el marco (deja ver el fondo a propósito): se queda tal cual */
+    const k = Math.max(1, mb.w / c.w, mb.h / c.h); if (k > 1) { c.w *= k; c.h *= k; } /* el marco es más grande que la foto: crece lo justo */
+    c.cx = Math.min(mb.x + c.w / 2, Math.max(mb.x + mb.w - c.w / 2, c.cx)); c.cy = Math.min(mb.y + c.h / 2, Math.max(mb.y + mb.h - c.h / 2, c.cy)); /* se corre lo justo para no dejar huecos */
+  });
+  return true;
+}
+{
+  const _dr = doResize;
+  doResize = function (d, w, e) {
+    const r = _dr.apply(this, arguments);
+    if (!(e && (e.metaKey || e.ctrlKey))) {
+      let n = 0; d.ids.forEach((id, i) => { const o = top(id); if (o && pfcFix(o, d.orig[i])) n++; });
+      if (n && !S.pfcTold) { S.pfcTold = 1; toast('Marco con foto: se recorta sin deformar la foto · con ⌘ apretado se escala todo'); }
+    }
+    return r;
+  };
+  const _sp = setProp;
+  setProp = function (k, v) {
+    if (k !== 'w' && k !== 'h') return _sp.apply(this, arguments);
+    const before = selObjs().filter(pfcIsFrame).map(o => [o.id, cloneFast(o)]);
+    const r = _sp.apply(this, arguments);
+    if (before.length) { before.forEach(([id, o0]) => { const o = top(id); if (o) pfcFix(o, o0); }); render(); }
+    return r;
+  };
+}
+window.__pfc = { isFrame: pfcIsFrame, fix: pfcFix };
 /* ================= Al importar un SVG/imagen como página nueva: ofrecer ajustarla al tamaño del documento (escala uniforme, centrada, sin deformar) ================= */
 {
   const sizeDiffers = (a, b) => Math.abs(a.w - b.w) > 1 || Math.abs(a.h - b.h) > 1;
@@ -26576,6 +26622,20 @@ window.__regresion = async function () {
         undo(); const b1 = findDeep(S.objs, a1.id), deshace = !!b1 && !b1.adj;
         S.objs = S.objs.filter(o => ![ref.id, a1.id, a2.id].includes(o.id)); S.sel = []; commit(); render();
         chk('Mismo tono que esta foto: las demás se acercan al tono de la referencia con curvas lisas, conservan los retoques y ⌘Z lo deshace', cerca && conserva && hist && deshace, JSON.stringify({ R: R.map(Math.round), A1: A1.map(Math.round), A2: A2.map(Math.round), conserva, hist, deshace })); }
+      { /* v269: marco con foto (forma que recorta + foto, como llega de Affinity): cambiar el tamaño recorta, la foto no se deforma */
+        const o0 = S.objs.slice(), sel0 = S.sel.slice(); let r = {};
+        try {
+          const img = mk('image', { href: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', cx: 100, cy: 50, w: 200, h: 100, rot: 0 });
+          const g = mk('group', { children: [img], mask: mkRect(0, 0, 200, 100) }); S.objs.push(g);
+          r.es = pfcIsFrame(g);
+          let o = cloneFast(g); sc(g, .5, 1, 0, 0); pfcFix(g, o); const i1 = g.children[0], m1 = bb(g.mask);
+          r.chico = Math.round(m1.w) === 100 && i1.w === 200 && i1.h === 100 && i1.cx === 100;
+          o = cloneFast(g); sc(g, 6, 1, 0, 0); pfcFix(g, o); const i2 = g.children[0], m2 = bb(g.mask);
+          r.grande = Math.round(m2.w) === 600 && Math.abs(i2.w / i2.h - 2) < .01 && i2.w >= 599 && i2.cx - i2.w / 2 <= m2.x + .5 && i2.cx + i2.w / 2 >= m2.x + m2.w - .5;
+          S.sel = [g.id]; setProp('h', 50); const i3 = g.children[0]; r.panel = Math.round(bb(g.mask).h) === 50 && Math.abs(i3.w / i3.h - 2) < .01;
+        } catch (e) { r.err = String(e && e.stack || e); }
+        finally { S.objs = o0; S.sel = sel0; render(); buildPanel(); }
+        chk('Marco con foto (como Affinity): al cambiar el tamaño la forma recorta y la foto no se deforma; si el marco crece, la foto crece lo justo', r.es && r.chico && r.grande && r.panel, JSON.stringify(r)); }
       { /* v268: B reconoce la negrita del nombre (…-Bold) y la barra «Letras» marca las medidas distintas */
         let r = {}; const F0 = FONTS.slice();
         try {
