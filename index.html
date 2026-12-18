@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v271</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v273</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -1111,7 +1111,7 @@ function objSvgInner(o, defs, ex) {
     else tx = `<g${tr}${extra}${sty ? ` style="${sty}"` : ''}>` + L.runs.map(r => { const ax = left + r.x, ay = top + r.y; return `<text ${r.fw ? base.replace(/font-weight="[^"]*"/, `font-weight="${r.fw}"`) : base} x="${f(ax)}" y="${f(ay)}"${r.ld && T.ldc ? ` fill="${T.ldc}"` : ''} transform="translate(${f(ax)} ${f(ay)}) skewX(${f(-sk)}) scale(${hsf} ${vsf}) translate(${f(-ax)} ${f(-ay)})" style="white-space:pre${dsty}${fv}"${st}${r.ws ? ` word-spacing="${f(r.ws / hsf)}"` : ''}>${(RT ? rsSvg(RT, r.t) : esc(r.t)) || '&#160;'}</text>`; }).join('') + '</g>';
     return tx; };
     let tx = mkTx();
-    if (RT && typeof olLevels === 'function') { const lv = olLevels(T); if (lv) tx = lv.map(a => { olMode(a); try { return `<g data-olc="1" opacity="${a}" pointer-events="none">${mkTx().replace(/ data-id="[^"]*"/g, '')}</g>`; } finally { olMode(null); } }).join('') + tx; } /* v270: contorno de letras: copia debajo (todos los contornos detrás de todas las letras, opacidad sin manchas) */
+    if (RT && typeof olWrap === 'function') tx = olWrap(T, o, mkTx, tx, defs); /* v270/v272: contorno de letras: copias debajo (fuera) o encima (centro, dentro), con opacidad y difuminado */
     if (!o.frame) return tx;
     const cid = 'tc_' + o.id + '_' + Math.round(o.cx) + '_' + Math.round(o.cy); /* v266: con la posición: las copias de la maestra en cada página usaban el MISMO recorte (el de la 1.ª) y en las demás el texto quedaba recortado fuera */ const im = frameInk(T); defs.push(`<clipPath id="${cid}"${o.rot ? ` transform="rotate(${o.rot} ${f(o.cx)} ${f(o.cy)})"` : ''}><rect x="${f(left - im)}" y="${f(top - im * .5)}" width="${f(o.w + 2 * im)}" height="${f(o.h + im * .5)}"/></clipPath>`);
     const hit = (!ex && !o.locked) ? `<rect x="${f(left)}" y="${f(top)}" width="${f(o.w)}" height="${f(o.h)}" fill="#000" fill-opacity="0" stroke="none" pointer-events="all"${tr} data-id="${o.id}" data-hit="1"/>` : '';
@@ -1485,7 +1485,7 @@ function toPaths() {
   for (const o of selObjs()) {
     for (const l of leaves(o)) {
       if (l.type === 'text' && rsSplit(l).length > 1) { /* v115: letras de varios colores → un trazado por color, en un grupo */
-        const parts = rsSplit(l).map(q => { let s = textSubs(q); if (s && s.length && l.rot) { const tmp = { type: 'path', subs: s }; rotAbout(tmp, l.rot, l.cx, l.cy); s = tmp.subs; } return s && s.length ? mkPath(s, q.rsOl ? { fill: 'none', stroke: q.stroke, sw: q.sw, op: q.op, name: 'Contorno' } : { fill: q.fill, stroke: l.stroke, sw: l.sw }) : null; }).filter(Boolean);
+        const parts = rsSplit(l).map(q => { let s = textSubs(q); if (s && s.length && l.rot) { const tmp = { type: 'path', subs: s }; rotAbout(tmp, l.rot, l.cx, l.cy); s = tmp.subs; } return s && s.length ? mkPath(s, q.rsOl ? { fill: 'none', stroke: q.stroke, sw: q.sw, sal: q.sal || undefined, op: q.op, name: 'Contorno' } : { fill: q.fill, stroke: l.stroke, sw: l.sw }) : null; }).filter(Boolean);
         if (parts.length) { const g = mk('group', { children: parts, name: l.name }), keep = { id: l.id, name: l.name }, base = { op: l.op, blur: l.blur, shadow: l.shadow, fx: l.fx ? JSON.parse(JSON.stringify(l.fx)) : undefined, hidden: l.hidden, locked: l.locked }; Object.keys(l).forEach(k => delete l[k]); Object.assign(l, g, keep, base); n++; continue; }
       }
       let subs = l.type === 'text' ? textSubs(l) : toPathSubs(l); if (!subs || !subs.length || l.type === 'path') continue;
@@ -4485,8 +4485,7 @@ async function buildVectorPDF() {
       const fillOf = key => key === 'base' ? o.fill : key, solid = f => !f || f === 'none' || typeof f === 'string' || f.t === 'tex' || f.t === 'pat';
       const canE = q => PO.fe !== 'curves' && !sal && !o.sbk && solid(fillOf(q.key)) && PDFT.embeddable(q.F) && (!q.F.cff || +W.ver >= 1.6);
       const E = GL.filter(canE), C = GL.filter(q => !canE(q)), deco = PDFT.decoSubs(GL);
-      { /* v270: contorno propio de unas letras: trazo del doble de grosor debajo de la letra (queda por fuera) */ const og = new Map(); GL.forEach(q => { if (q.ol && !q.space) { if (!og.has(q.ol)) og.set(q.ol, []); og.get(q.ol).push(q); } });
-        og.forEach((gl, sig) => { const [c, w, a] = String(sig).split('|'), subs = PDFT.outline(gl); if (subs.length && +w > 0) out += pathPaint(Object.assign({}, o, { fill: 'none', stroke: c, sw: 2 * +w, op: (o.op == null ? 1 : o.op) * (+a), sal: null, sbk: 0, dash: null, sj: 'round' }), subs, blend); }); }
+      const OLP = (ph) => typeof olPdf === 'function' ? olPdf(GL, ph, (gl, q) => { const subs = PDFT.outline(gl); return subs.length ? pathPaint(Object.assign({}, o, { type: 'path', subs: subs.map(x => Object.assign({}, x, { closed: true })), fill: 'none', stroke: q.stroke, sw: q.sw, sal: q.sal, op: (o.op == null ? 1 : o.op) * q.op, sbk: 0, dash: null }), subs, blend) : ''; }) : ''; out += OLP('under'); /* v270/v272: contorno de letras (fuera: debajo) */
       if (E.length) { /* un solo bloque de texto, en el orden de lectura; el color cambia dentro */
         nEmb++; const opk = f => PO.opk && PO.cs === 'cmyk' && (isBlack(f) || ((!f || f === 'none') && isBlack(o.stroke)));
         out += 'q ' + frameClip(o) + (hasS ? strokeOps(o) : '') + 'BT\n'; let ck = null, i = 0;
@@ -4499,6 +4498,7 @@ async function buildVectorPDF() {
       groups.forEach((gl, key) => { const subs = PDFT.outline(gl); if (subs.length) out += pathPaint(Object.assign({}, o, { fill: fillOf(key) }), subs, blend); });
       const dg = new Map(); deco.forEach(d => { if (!dg.has(d.col)) dg.set(d.col, []); dg.get(d.col).push(d.sub); });
       dg.forEach((subs, col) => { out += pathPaint(Object.assign({}, o, { fill: fillOf(col), stroke: 'none' }), subs, blend); });
+      out += OLP('over'); /* v272: contorno al centro o por dentro: encima de las letras */
       if (!E.length && PO.txt !== 0) { const L = textLayout(o), T = o.frame ? chainHead(o) : o, left = o.cx - o.w / 2, top = o.cy - o.h / 2, r = rad(o.rot || 0), cs = Math.cos(r), sn = Math.sin(r); /* en curvas: capa de texto invisible para buscar y copiar */
         out += `q BT 3 Tr /F1 ${nn(T.fs)} Tf\n`; L.runs.forEach(rn => { if (!rn.t.trim()) return; const lx = left + rn.x - o.cx, ly = top + rn.y - o.cy, ax = o.cx + lx * cs - ly * sn, ay = o.cy + lx * sn + ly * cs; out += `${nn(cs)} ${nn(sn)} ${nn(sn)} ${nn(-cs)} ${nn(ax)} ${nn(ay)} Tm (${waText(T.caps ? rn.t.toUpperCase() : rn.t)}) Tj\n`; }); out += 'ET Q\n'; }
       return out;
@@ -6709,6 +6709,18 @@ Lo de la maestra: en qué páginas sale… ⇒ Master item: pages it appears on�
 Elegir páginas… ⇒ Choose pages…
 Solo la 1ª ⇒ Only the 1st
 Solo la última ⇒ Only the last
+Recuadro ⇒ Frame
+Contorno de letras ⇒ Letter outline
+Fuera ⇒ Outside
+Dentro ⇒ Inside
+Difuminado ⇒ Blur
+El contorno va por fuera de la letra (no se come el relleno) ⇒ The outline sits outside the letter (it does not eat the fill)
+Mitad por fuera y mitad sobre la letra ⇒ Half outside and half over the letter
+Solo por dentro de la letra ⇒ Only inside the letter
+Grosor 0 = sin contorno. Difuminado = borde suave. Baja la opacidad para desvanecerlo. ⇒ Thickness 0 = no outline. Blur = soft edge. Lower the opacity to fade it.
+Para todo el texto. Para solo unas letras: doble clic, elígelas y usa la «A» hueca de la barra «Letras». ⇒ For the whole text. For just some letters: double-click, select them and use the hollow «A» in the «Letters» bar.
+Contorno (lineado) de las letras elegidas: color, grosor, posición, difuminado y opacidad ⇒ Outline of the selected letters: colour, thickness, position, blur and opacity
+Difuminado del contorno ⇒ Outline blur
 Líneas vacías ⇒ Empty lines
 Alto de las líneas vacías ⇒ Height of empty lines
 Alto de las líneas vacías (el hueco entre párrafos): 0 % = sin hueco · 100 % = una línea entera ⇒ Height of empty lines (the gap between paragraphs): 0 % = no gap · 100 % = a full line
@@ -17622,6 +17634,38 @@ function ensureStyleCase() { try { Object.values(S.styles).forEach(st => { if (s
 document.addEventListener('pointerdown', ensureStyleCase, true);
 document.addEventListener('focusin', ensureStyleCase, true);
 { const _b2 = buildPanel; buildPanel = function () { ensureStyleCase(); return _b2.apply(this, arguments); }; }
+/* ============================================================
+   v273 · Al elegir algo en el lienzo salen SUS opciones (aunque el panel estuviera en Capas o Páginas)
+   Usuario: «cuando selecciono algo ya no aparece el panel de opciones; necesito que al seleccionar un recuadro aparezcan
+   las opciones de recuadro y texto, lo mismo las opciones de texto, y así todas».
+   - Clic en el lienzo con el panel en Capas o Páginas: se abre Texto (si todo lo elegido es texto) o Propiedades.
+     Elegir desde la lista de capas NO cambia de pestaña (para seguir ordenando capas).
+   - Texto tiene una subpestaña más, «Recuadro»: posición y tamaño, alinear, apariencia, organizar y ajuste de texto
+     del marco, sin salir de la pestaña Texto. (Color y Trazo del marco ya estaban en sus subpestañas.)
+   ============================================================ */
+let OAE_T = 0;
+document.addEventListener('pointerdown', e => { if (e.button === 0 && (e.target === cv || (cv && cv.contains && cv.contains(e.target)) || e.target.closest && e.target.closest('#ted'))) OAE_T = Date.now(); }, true);
+{
+  let lastKey = '';
+  const _bp = buildPanel;
+  buildPanel = function () {
+    try {
+      const key = S.sel.join(',');
+      if (key !== lastKey) {
+        lastKey = key;
+        const fresh = Date.now() - OAE_T < 1500; OAE_T = 0; /* el clic en el lienzo cuenta una sola vez */
+        if (S.sel.length && fresh && (S.tab === 'layers' || S.tab === 'pages') && (S.mode === 'maqueta' || S.mode === 'vector')) {
+          const all = selObjs(), lv = all.flatMap(leaves);
+          S.tab = lv.length && lv.every(x => x.type === 'text') && !all.some(o => typeof pfIsFrame === 'function' && pfIsFrame(o)) ? 'text' : 'props';
+        }
+      }
+    } catch (e) { }
+    return _bp.apply(this, arguments);
+  };
+}
+if (typeof TX_TABS !== 'undefined' && !TX_TABS.some(t => t[0] === 'box')) TX_TABS.push(['box', 'Recuadro']);
+if (typeof TXT_SECS !== 'undefined') TXT_SECS.box = ['Subpestañas', 'Info', 'Alinear', 'Posición y tamaño', 'Apariencia', 'Organizar', 'Ajuste de texto'];
+window.__oae = { touch: () => { OAE_T = Date.now(); } };
 /* v79: Ajuste de texto (Text Wrap): panel + diálogo flotante. El motor está en p3.js (flowFrame/twFree). */
 const TW_MODES = [
   ['none', 'Sin ajuste: el texto pasa por detrás/delante', '<svg viewBox="0 0 24 24"><path d="M3 5h18M3 9h18M3 15h18M3 19h18" /><rect x="9" y="10.5" width="6" height="3" fill="currentColor" stroke="none"/><path d="M3 12h18" /></svg>'],
@@ -23472,19 +23516,43 @@ window.__ple = { sel: pleSel };
 /* ============================================================
    v270 · Contorno (lineado) solo en las letras elegidas, con grosor y opacidad
    Usuario: «quiero poner un lineado a las letras que seleccione y tener control de desvanecerlo o engrosarlo».
-   - En la barra «Letras» (al elegir letras escribiendo): botón «◌ Contorno» → color, grosor y opacidad (desvanecer).
-   - El contorno va POR FUERA de la letra (no se come el relleno): se pinta debajo con el doble de grosor.
-   - Se guarda en el tramo de letras: ol = color, ow = grosor (px), oo = opacidad (0-1).
-   - Sale en pantalla, PNG/PDF imagen (canvas), PDF vectorial (letras reales y en curvas) y «Convertir en trazado».
+   v272 · Posición (por fuera, al centro o por dentro) y difuminado, también para el texto entero
+   Usuario: «en la opción de agregar lineado alrededor del texto, poder pasar la línea hacia fuera, hacia el centro o hacia dentro,
+   poder hacerla desvanecida y controlar la opacidad».
+   - Barra «Letras» (al elegir letras escribiendo): botón «A» hueca → color, grosor, posición, difuminado y opacidad.
+   - Texto › Trazo › «Contorno de letras»: lo mismo para el texto entero (con el recuadro elegido).
+   - Se guarda en el tramo de letras: ol = color, ow = grosor (px), oo = opacidad (0-1), oa = posición ('out' | 'center' | 'in'),
+     ob = difuminado (px).
+   - Fuera: debajo de todas las letras (no se come el relleno). Centro: encima, mitad sobre la letra. Dentro: encima, solo dentro de la letra.
+   - Sale en pantalla, PNG/PDF imagen (canvas), PDF vectorial (letras reales y en curvas; el difuminado se imita con varias pasadas) y «Convertir en trazado».
    ============================================================ */
-['ol', 'ow', 'oo'].forEach(k => { if (!RS_KEYS.includes(k)) RS_KEYS.push(k); });
+['ol', 'ow', 'oo', 'oa', 'ob'].forEach(k => { if (!RS_KEYS.includes(k)) RS_KEYS.push(k); });
 const olOn = st => !!(st && st.ol && +st.ow > 0);
-const olSig = st => st.ol + '|' + (+st.ow) + '|' + (st.oo == null ? 1 : +st.oo);
-/* en pantalla (SVG): el texto lleva una COPIA debajo con solo los contornos (una por opacidad, en un grupo con esa opacidad):
-   así todos los contornos quedan detrás de todas las letras y bajar la opacidad no deja manchas donde se tocan dos letras */
+const olA = st => (st && (st.oa === 'center' || st.oa === 'in')) ? st.oa : 'out';
+const olO = st => (st && st.oo != null) ? +st.oo : 1;
+const olB = st => Math.max(0, +(st && st.ob) || 0);
+const olSig = st => [st.ol, +st.ow, olO(st), olA(st), olB(st)].join('|');
+const olKey = st => [olO(st), olA(st), olB(st)].join('|'); /* lo que comparte una copia (grupo con opacidad, difuminado y recorte) */
+const olSW = st => olA(st) === 'center' ? +st.ow : 2 * st.ow; /* fuera y dentro: el doble, y la mitad queda tapada o recortada */
+/* en pantalla (SVG): copias del texto con solo los contornos. Fuera: debajo del texto; centro y dentro: encima (dentro, recortado a las letras).
+   Una copia por combinación de opacidad, posición y difuminado: así bajar la opacidad no deja manchas donde se tocan dos letras */
 let OL_MODE = null;
 function olMode(v) { OL_MODE = v; }
-function olLevels(T) { const v = [...new Set((T.rs || []).filter(olOn).map(s => s.oo == null ? 1 : +s.oo))]; return v.length ? v.sort((a, b) => a - b) : null; }
+function olLevels(T) { const v = [...new Set((T.rs || []).filter(olOn).map(olO))]; return v.length ? v.sort((a, b) => a - b) : null; } /* v270, se conserva (compatibilidad) */
+function olGroups(T) { const m = new Map(); (T.rs || []).filter(olOn).forEach(s => { const k = olKey(s); if (!m.has(k)) m.set(k, { k, a: olO(s), pos: olA(s), b: olB(s) }); }); return m.size ? [...m.values()] : null; }
+function olWrap(T, o, mkTx, tx, defs) {
+  const G = olGroups(T); if (!G) return tx; let under = '', over = '';
+  const uid = 'ol' + o.id + '_' + Math.round(o.cx) + '_' + Math.round(o.cy);
+  G.forEach((g, i) => {
+    olMode(g.k); let c; try { c = mkTx().replace(/ data-id="[^"]*"/g, ''); } finally { olMode(null); }
+    let at = '';
+    if (g.b > 0) { const id = uid + 'f' + i; defs.push(`<filter id="${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${+(g.b / 2).toFixed(2)}"/></filter>`); at += ` filter="url(#${id})"`; }
+    if (g.pos === 'in') { const id = uid + 'm' + i; defs.push(`<mask id="${id}" mask-type="alpha" maskUnits="userSpaceOnUse" x="-100000" y="-100000" width="200000" height="200000">${mkTx().replace(/ data-id="[^"]*"/g, '')}</mask>`); c = `<g mask="url(#${id})"><g${at}>${c}</g></g>`; at = ''; }
+    const el = `<g data-olc="1" opacity="${g.a}" pointer-events="none"${at}>${c}</g>`;
+    if (g.pos === 'out') under += el; else over += el;
+  });
+  return under + tx + over;
+}
 {
   const _sa = rsSpanAttrs;
   rsSpanAttrs = function (st) {
@@ -23497,36 +23565,38 @@ function olLevels(T) { const v = [...new Set((T.rs || []).filter(olOn).map(s => 
     if (OL_MODE == null) return _sv.apply(this, arguments);
     return RT.segs(t).map(s => {
       const st = s.k ? RT.sty[s.k] : null, g = st ? _sa(st).replace(/ fill="[^"]*"/, '') : '';
-      const on = olOn(st) && (st.oo == null ? 1 : +st.oo) === OL_MODE;
-      return `<tspan${g} fill="none"${on ? ` stroke="${st.ol}" stroke-width="${2 * st.ow}" stroke-linejoin="round"` : ' stroke="none"'}>${esc(s.t)}</tspan>`;
+      const on = olOn(st) && olKey(st) === OL_MODE;
+      return `<tspan${g} fill="none"${on ? ` stroke="${st.ol}" stroke-width="${olSW(st)}" stroke-linejoin="round"` : ' stroke="none"'}>${esc(s.t)}</tspan>`;
     }).join('');
   };
   const _ef = rsEff;
-  rsEff = function (h, i) { const e = _ef.apply(this, arguments), s = rsAt(h, i) || {}; e.ol = s.ol || null; e.ow = +s.ow || 0; e.oo = s.oo == null ? 1 : +s.oo; return e; };
+  rsEff = function (h, i) { const e = _ef.apply(this, arguments), s = rsAt(h, i) || {}; e.ol = s.ol || null; e.ow = +s.ow || 0; e.oo = olO(s); e.oa = olA(s); e.ob = olB(s); return e; };
 }
-/* dibujo en canvas: el de siempre + contorno por tramo; con only = 'ol:…' dibuja (en negro) solo las letras de ese contorno */
+/* dibujo en canvas: el de siempre + contornos; con only = 'ol:…' dibuja (en negro) solo las letras de ese contorno */
 rsDraw = function (ctx, RT, r, x, y, anc, fp, sp, lw, only) {
   const segs = RT.segs(r.t), ws = [], olPass = typeof only === 'string' && only.startsWith('ol:') ? only.slice(3) : null;
-  const font = k => { const q = RT.sts[k]; ctx.font = `${q.it ? 'italic ' : ''}${q.fw} ${q.fs}px '${q.font}', 'RS Iconos', sans-serif`; try { ctx.letterSpacing = (q.ls || 0) + 'px'; } catch (e) { } };
+  const fontOn = (c, k) => { const q = RT.sts[k]; c.font = `${q.it ? 'italic ' : ''}${q.fw} ${q.fs}px '${q.font}', 'RS Iconos', sans-serif`; try { c.letterSpacing = (q.ls || 0) + 'px'; } catch (e) { } };
+  const font = k => fontOn(ctx, k);
   let tot = 0; segs.forEach(s => { font(s.k); const w = ctx.measureText(s.t).width; ws.push(w); tot += w; });
   let cx = anc === 'middle' ? x - tot / 2 : anc === 'end' ? x - tot : x; const al = ctx.textAlign; ctx.textAlign = 'left';
-  if (olPass == null && only === undefined) { /* primero TODOS los contornos de la línea, debajo de las letras; con opacidad, en una capa aparte (sin manchas donde se tocan dos letras) */
-    const groups = new Map(); let xx = cx;
-    segs.forEach((s, i) => { const st = s.k ? RT.sty[s.k] : null; if (olOn(st)) { const a = st.oo == null ? 1 : +st.oo; if (!groups.has(a)) groups.set(a, []); groups.get(a).push([s, i, xx, st]); } xx += ws[i]; });
-    const fontOn = (c, k) => { const q = RT.sts[k]; c.font = `${q.it ? 'italic ' : ''}${q.fw} ${q.fs}px '${q.font}', 'RS Iconos', sans-serif`; try { c.letterSpacing = (q.ls || 0) + 'px'; } catch (e) { } };
-    groups.forEach((list, a) => {
-      const draw = c => list.forEach(([s, i, x1, st]) => { fontOn(c, s.k); c.strokeStyle = st.ol; c.lineWidth = 2 * st.ow; c.lineJoin = 'round'; c.strokeText(s.t, x1, y - (st.y || 0)); });
-      if (a >= 1 || typeof ctx.getTransform !== 'function') { ctx.save(); if (a < 1) ctx.globalAlpha *= a; draw(ctx); ctx.restore(); return; }
-      const T = ctx.getTransform(), mw = Math.max(...list.map(q => +q[3].ow)) * 2, fm = Math.max(...list.map(q => RT.sts[q[0].k].fs)), sy = Math.max(0, ...list.map(q => Math.abs(q[3].y || 0)));
-      const X0 = Math.min(...list.map(q => q[2])) - mw - fm * .5, X1 = Math.max(...list.map(q => q[2] + ws[q[1]])) + mw + fm * .5, Y0 = y - fm * 1.4 - mw - sy, Y1 = y + fm * .7 + mw + sy;
-      const P = [[X0, Y0], [X1, Y0], [X1, Y1], [X0, Y1]].map(([px, py]) => [T.a * px + T.c * py + T.e, T.b * px + T.d * py + T.f]), cw = ctx.canvas.width, ch = ctx.canvas.height;
-      const bx = Math.max(0, Math.floor(Math.min(...P.map(q => q[0])))), by = Math.max(0, Math.floor(Math.min(...P.map(q => q[1])))), W = Math.min(cw, Math.ceil(Math.max(...P.map(q => q[0])))) - bx, H = Math.min(ch, Math.ceil(Math.max(...P.map(q => q[1])))) - by;
-      if (!(W > 0 && H > 0)) return;
-      const Lc = document.createElement('canvas'); Lc.width = W; Lc.height = H; const lc = Lc.getContext('2d'); lc.setTransform(new DOMMatrix([1, 0, 0, 1, -bx, -by]).multiply(T)); lc.textBaseline = ctx.textBaseline; lc.textAlign = 'left'; try { lc.wordSpacing = ctx.wordSpacing; lc.fontVariantCaps = ctx.fontVariantCaps; } catch (e) { }
-      draw(lc); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha *= a; ctx.drawImage(Lc, bx, by); ctx.restore();
-    });
-  }
-  const x0 = cx;
+  const x0 = cx, groups = new Map();
+  if (olPass == null && only === undefined) { let xx = cx; segs.forEach((s, i) => { const st = s.k ? RT.sty[s.k] : null; if (olOn(st)) { const k = olKey(st); if (!groups.has(k)) groups.set(k, []); groups.get(k).push([s, i, xx, st]); } xx += ws[i]; }); }
+  const paint = (list) => { /* una combinación: capa aparte (opacidad sin manchas, difuminado, recorte por dentro) */
+    const st0 = list[0][3], a = olO(st0), pos = olA(st0), b = olB(st0);
+    const draw = (c, fill) => list.forEach(([s, i, x1, st]) => { fontOn(c, s.k); const yy = y - (st.y || 0); if (fill) { c.fillStyle = '#000'; c.fillText(s.t, x1, yy); } else { c.strokeStyle = st.ol; c.lineWidth = olSW(st); c.lineJoin = 'round'; c.strokeText(s.t, x1, yy); } });
+    if (a >= 1 && b <= 0 && pos !== 'in' || typeof ctx.getTransform !== 'function') { ctx.save(); if (a < 1) ctx.globalAlpha *= a; draw(ctx); ctx.restore(); return; }
+    const T = ctx.getTransform(), sc = Math.sqrt(Math.abs(T.a * T.d - T.b * T.c)) || 1, mw = Math.max(...list.map(q => olSW(q[3]))) + b * 3, fm = Math.max(...list.map(q => RT.sts[q[0].k].fs)), sy = Math.max(0, ...list.map(q => Math.abs(q[3].y || 0)));
+    const X0 = Math.min(...list.map(q => q[2])) - mw - fm * .5, X1 = Math.max(...list.map(q => q[2] + ws[q[1]])) + mw + fm * .5, Y0 = y - fm * 1.4 - mw - sy, Y1 = y + fm * .7 + mw + sy;
+    const P = [[X0, Y0], [X1, Y0], [X1, Y1], [X0, Y1]].map(([px, py]) => [T.a * px + T.c * py + T.e, T.b * px + T.d * py + T.f]), cw = ctx.canvas.width, ch = ctx.canvas.height;
+    const bx = Math.max(0, Math.floor(Math.min(...P.map(q => q[0])))), by = Math.max(0, Math.floor(Math.min(...P.map(q => q[1])))), W = Math.min(cw, Math.ceil(Math.max(...P.map(q => q[0])))) - bx, H = Math.min(ch, Math.ceil(Math.max(...P.map(q => q[1])))) - by;
+    if (!(W > 0 && H > 0)) return;
+    const Lc = document.createElement('canvas'); Lc.width = W; Lc.height = H; const lc = Lc.getContext('2d'); lc.setTransform(new DOMMatrix([1, 0, 0, 1, -bx, -by]).multiply(T)); lc.textBaseline = ctx.textBaseline; lc.textAlign = 'left'; try { lc.wordSpacing = ctx.wordSpacing; lc.fontVariantCaps = ctx.fontVariantCaps; } catch (e) { }
+    if (b > 0) lc.filter = `blur(${(b / 2 * sc).toFixed(2)}px)`;
+    draw(lc); lc.filter = 'none';
+    if (pos === 'in') { lc.globalCompositeOperation = 'destination-in'; draw(lc, true); lc.globalCompositeOperation = 'source-over'; }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha *= a; ctx.drawImage(Lc, bx, by); ctx.restore();
+  };
+  groups.forEach(list => { if (olA(list[0][3]) === 'out') paint(list); }); /* fuera: debajo de todas las letras */
   cx = x0;
   segs.forEach((s, i) => {
     font(s.k); const st = s.k ? RT.sty[s.k] : null, fc = st && st.c ? st.c : fp, yy = y - (st && st.y || 0);
@@ -23536,58 +23606,101 @@ rsDraw = function (ctx, RT, r, x, y, anc, fp, sp, lw, only) {
     if (fc) { ctx.fillStyle = fc; ctx.fillText(s.t, cx, yy); if (st && st.u && s.t.trim()) { const q = RT.sts[s.k], th = Math.max(1, q.fs * .06); ctx.fillRect(cx, yy + q.fs * .1, ws[i], th); } }
     cx += ws[i];
   });
+  groups.forEach(list => { if (olA(list[0][3]) !== 'out') paint(list); }); /* centro y dentro: encima */
   ctx.textAlign = al;
 };
-/* PDF / curvas: primero una pasada por cada contorno (trazo del doble de grosor, debajo), luego los colores de siempre */
+/* PDF / curvas: una pasada por contorno (fuera: antes de las letras; centro y dentro: después), con la posición del trazo de las formas */
 {
   const _sp = rsSplit;
   rsSplit = function (o) {
     if (o.type !== 'text') return [o]; const h = rsHead(o), ols = [...new Set((h.rs || []).filter(olOn).map(olSig))];
     if (!ols.length) return _sp.apply(this, arguments);
     const base = _sp.apply(this, arguments), cols = base.length > 1 ? base : [Object.assign({}, o, { rsOnly: null })];
-    const passes = ols.map(sig => { const [c, w, a] = sig.split('|'); return Object.assign({}, o, { rsOnly: 'ol:' + sig, rsOl: 1, fill: 'none', stroke: c, sw: 2 * +w, op: (o.op == null ? 1 : o.op) * +a, sal: null, sbk: 0, dash: null, sstyle: null }); });
-    return passes.concat(cols);
+    const pass = sig => { const [c, w, a, pos] = sig.split('|'); return Object.assign({}, o, { rsOnly: 'ol:' + sig, rsOl: 1, fill: 'none', stroke: c, sw: +w, sal: pos === 'center' ? null : pos, op: (o.op == null ? 1 : o.op) * +a, sbk: 0, dash: null, sstyle: null }); };
+    const out = ols.filter(s => s.split('|')[3] === 'out').map(pass), ovr = ols.filter(s => s.split('|')[3] !== 'out').map(pass);
+    return out.concat(cols, ovr);
   };
 }
-/* ----- barra «Letras»: botón y panelito del contorno ----- */
+/* PDF vectorial con letras reales: lo llama el exportador (textExact) con las letras que llevan contorno */
+function olPdf(GL, phase, paint) { /* phase 'under' | 'over'; paint(subsFn, {stroke, sw, sal, op}) */
+  const og = new Map(); GL.forEach(q => { if (q.ol && !q.space) { if (!og.has(q.ol)) og.set(q.ol, []); og.get(q.ol).push(q); } });
+  let out = '';
+  og.forEach((gl, sig) => {
+    const [c, w0, a0, pos0, b0] = String(sig).split('|'), pos = pos0 || 'out', w = +w0, a = +a0 || 0, b = +b0 || 0; if (!(w > 0)) return;
+    if ((pos === 'out') !== (phase === 'under')) return;
+    const sal = pos === 'center' ? null : (pos || 'out');
+    if (b <= 0) { out += paint(gl, { stroke: c, sw: w, sal, op: a }); return; }
+    const n = 6, al = 1 - Math.pow(1 - Math.min(.999, a), 1 / n); /* difuminado: capas cada vez más anchas y suaves */
+    for (let i = 0; i < n; i++) out += paint(gl, { stroke: c, sw: Math.max(.1, w - b / 2 + b * i / (n - 1)), sal, op: al });
+  });
+  return out;
+}
+/* ----- dónde se aplica: letras elegidas (escribiendo) o el texto entero (recuadro elegido) ----- */
+const olHeads = () => [...new Set(selObjs().flatMap(leaves).filter(x => x.type === 'text').map(x => x.frame ? chainHead(x) : x))];
+function olTarget() {
+  const s = S.editing && typeof rsSel === 'function' ? rsSel() : null; const t = $('#ted');
+  if (s && t && !t.hidden) return { kind: 'sel', s };
+  const H = olHeads(); return H.length ? { kind: 'all', H } : null;
+}
+function olEffs(T) {
+  const span = (h, a, b) => { const L = String(h.text).length; return a === b ? [rsEff(h, Math.max(0, Math.min(a - 1, L - 1)))] : Array.from({ length: Math.min(b - a, 4000) }, (_, j) => rsEff(h, Math.min(a + j, Math.max(0, L - 1)))); };
+  if (!T) return []; if (T.kind === 'sel') return span(T.s.h, T.s.a, T.s.b);
+  return T.H.flatMap(h => span(h, 0, String(h.text).length).filter((e, i) => String(h.text)[i] !== '\n'));
+}
+function olApply(patch) {
+  const T = olTarget(); if (!T) return;
+  if (T.kind === 'sel') { const s = T.s; if (s.a === s.b) { rsPatch(s, patch); return; } rsApply(s.h, s.a, s.b, patch); measureText(s.h, true); if (typeof S.tedPlace === 'function') S.tedPlace(); }
+  else T.H.forEach(h => { rsApply(h, 0, String(h.text).length, patch); measureText(h, true); });
+  S.lastLabel = 'Contorno de letras'; render(); clearTimeout(olApply.t); olApply.t = setTimeout(commit, 400);
+}
+/* ----- el panelito (mismo en la barra «Letras» y en Texto › Trazo) ----- */
+function olHtml(title) {
+  const seg = [['out', 'Fuera', 'El contorno va por fuera de la letra (no se come el relleno)'], ['center', 'Centro', 'Mitad por fuera y mitad sobre la letra'], ['in', 'Dentro', 'Solo por dentro de la letra']].map(([v, l, t]) => `<button type="button" data-ola="${v}" title="${t}">${l}</button>`).join('');
+  return (title ? `<b style="grid-column:1/-1">${title}</b>` : '') +
+    `<span>Color</span><input type="color" data-ol="ol" value="#000000" aria-label="Color del contorno" style="grid-column:2/-1;width:100%;height:24px">` +
+    `<span>Grosor</span><input type="range" data-ol="ow" min="0" max="20" step=".25" value="0" aria-label="Grosor del contorno"><input type="number" data-ol="own" min="0" max="200" step=".25" value="0" style="width:56px" aria-label="Grosor del contorno en px">` +
+    `<span>Posición</span><div class="seg" style="grid-column:2/-1">${seg}</div>` +
+    `<span>Difuminado</span><input type="range" data-ol="ob" min="0" max="20" step=".5" value="0" aria-label="Difuminado del contorno"><input type="number" data-ol="obn" min="0" max="100" step=".5" value="0" style="width:56px" aria-label="Difuminado del contorno en px">` +
+    `<span>Opacidad</span><input type="range" data-ol="oo" min="0" max="100" step="1" value="100" aria-label="Opacidad del contorno"><input type="number" data-ol="oon" min="0" max="100" step="1" value="100" style="width:56px" aria-label="Opacidad del contorno en %">` +
+    `<span class="hint" style="grid-column:1/-1;opacity:.75">Grosor 0 = sin contorno. Difuminado = borde suave. Baja la opacidad para desvanecerlo.</span>` +
+    `<button type="button" class="btn" data-ol="x" style="grid-column:1/-1">Quitar contorno</button>`;
+}
+function olWire(p) {
+  if (p.__olw) return; p.__olw = 1;
+  const val = k => p.querySelector(`[data-ol="${k}"]`);
+  const cur = () => { const w = +val('ow').value || 0, o = Math.max(0, Math.min(100, +val('oo').value)) / 100, b = Math.max(0, +val('ob').value || 0), a = (p.querySelector('[data-ola].on') || {}).dataset;
+    return w > 0 ? { ol: val('ol').value, ow: w, oo: o >= 1 ? null : o, oa: a && a.ola && a.ola !== 'out' ? a.ola : null, ob: b > 0 ? b : null } : { ol: null, ow: null, oo: null, oa: null, ob: null }; };
+  p.addEventListener('input', e => {
+    const k = e.target.dataset.ol; if (!k) return;
+    const pair = { own: 'ow', ow: 'own', oon: 'oo', oo: 'oon', obn: 'ob', ob: 'obn' }; if (pair[k]) val(pair[k]).value = e.target.value;
+    if (k === 'ol' && !(+val('ow').value > 0)) { val('ow').value = 2; val('own').value = 2; } /* elegir color ya pone un contorno */
+    olApply(cur());
+  });
+  p.addEventListener('click', e => {
+    const a = e.target.closest('[data-ola]'); if (a) { p.querySelectorAll('[data-ola]').forEach(n => n.classList.toggle('on', n === a)); if (!(+val('ow').value > 0)) { val('ow').value = 2; val('own').value = 2; } olApply(cur()); return; }
+    if (e.target.dataset.ol === 'x') { val('ow').value = 0; val('own').value = 0; olApply(cur()); olFill(p); }
+  });
+  p.addEventListener('mousedown', e => { if (e.target.tagName === 'BUTTON') e.preventDefault(); });
+}
+function olFill(p, E) {
+  E = E || olEffs(olTarget()); if (!p || !E.length || p.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+  const e = E.find(q => q.ol && q.ow > 0) || E[0], v = (k, x) => { const n = p.querySelector(`[data-ol="${k}"]`); if (n) n.value = x; };
+  v('ol', /^#[0-9a-f]{6}$/i.test(e.ol || '') ? e.ol : '#000000'); v('ow', e.ow || 0); v('own', e.ow || 0); v('oo', Math.round(e.oo * 100)); v('oon', Math.round(e.oo * 100)); v('ob', e.ob || 0); v('obn', e.ob || 0);
+  p.querySelectorAll('[data-ola]').forEach(n => n.classList.toggle('on', n.dataset.ola === (e.oa || 'out')));
+}
+/* barra «Letras» */
 function olPanel(bar) {
   let p = bar.querySelector('#lb-olp'); if (p) return p;
   p = document.createElement('div'); p.id = 'lb-olp'; p.hidden = true;
-  p.style.cssText = 'position:absolute;top:calc(100% + 6px);left:auto;right:0;z-index:2;display:grid;grid-template-columns:auto 1fr auto;gap:6px 8px;align-items:center;padding:10px;border-radius:8px;background:var(--chrome,#222);border:1px solid var(--line,#444);box-shadow:0 6px 20px rgba(0,0,0,.35);min-width:280px;font-size:12px';
-  p.innerHTML = `<b style="grid-column:1/-1">Contorno de las letras elegidas</b>` +
-    `<span>Color</span><input type="color" data-ol="ol" value="#000000" aria-label="Color del contorno" style="grid-column:2/-1;width:100%;height:24px">` +
-    `<span>Grosor</span><input type="range" data-ol="ow" min="0" max="20" step=".25" value="0" aria-label="Grosor del contorno"><input type="number" data-ol="own" min="0" max="200" step=".25" value="0" style="width:56px" aria-label="Grosor del contorno en px">` +
-    `<span>Opacidad</span><input type="range" data-ol="oo" min="0" max="100" step="1" value="100" aria-label="Opacidad del contorno"><input type="number" data-ol="oon" min="0" max="100" step="1" value="100" style="width:56px" aria-label="Opacidad del contorno en %">` +
-    `<span class="hint" style="grid-column:1/-1;opacity:.75">Grosor 0 = sin contorno. Baja la opacidad para desvanecerlo. Va por fuera de la letra.</span>` +
-    `<button type="button" class="btn" data-ol="x" style="grid-column:1/-1">Quitar contorno</button>`;
-  bar.style.position = bar.style.position || 'fixed'; bar.appendChild(p);
-  const val = k => p.querySelector(`[data-ol="${k}"]`);
-  const apply = () => {
-    const w = +val('ow').value || 0, o = Math.max(0, Math.min(100, +val('oo').value)) / 100;
-    const s = rsSel(); if (!s) return; const patch = w > 0 ? { ol: val('ol').value, ow: w, oo: o >= 1 ? null : o } : { ol: null, ow: null, oo: null };
-    if (s.a === s.b) { rsPatch(s, patch); return; }
-    rsApply(s.h, s.a, s.b, patch); measureText(s.h, true); if (typeof S.tedPlace === 'function') S.tedPlace(); S.lastLabel = 'Contorno de letras'; render();
-    clearTimeout(apply.t); apply.t = setTimeout(commit, 400);
-  };
-  p.addEventListener('input', e => {
-    const k = e.target.dataset.ol; if (!k) return;
-    if (k === 'own') val('ow').value = e.target.value; else if (k === 'ow') val('own').value = e.target.value;
-    if (k === 'oon') val('oo').value = e.target.value; else if (k === 'oo') val('oon').value = e.target.value;
-    if (k === 'ol' && !(+val('ow').value > 0)) { val('ow').value = 2; val('own').value = 2; } /* elegir color ya pone un contorno */
-    apply();
-  });
-  p.addEventListener('click', e => { if (e.target.dataset.ol === 'x') { val('ow').value = 0; val('own').value = 0; apply(); olSync(bar); } });
-  p.addEventListener('mousedown', e => { if (e.target.tagName === 'BUTTON') e.preventDefault(); });
-  return p;
+  p.style.cssText = 'position:absolute;top:calc(100% + 6px);left:auto;right:0;z-index:2;display:grid;grid-template-columns:auto 1fr auto;gap:6px 8px;align-items:center;padding:10px;border-radius:8px;background:var(--chrome,#222);border:1px solid var(--line,#444);box-shadow:0 6px 20px rgba(0,0,0,.35);min-width:300px;font-size:12px';
+  p.innerHTML = olHtml('Contorno de las letras elegidas');
+  bar.style.position = bar.style.position || 'fixed'; bar.appendChild(p); olWire(p); return p;
 }
 function olSync(bar) {
-  const btn = bar.querySelector('[data-lb="o"]'), s = rsSel(); if (!btn || !s) return;
-  const L = String(s.h.text).length, a = s.a, b = s.b, E = a === b ? [rsEff(s.h, Math.max(0, Math.min(a - 1, L - 1)))] : Array.from({ length: Math.min(b - a, 4000) }, (_, j) => rsEff(s.h, Math.min(a + j, Math.max(0, L - 1))));
-  const on = E.every(q => q.ol && q.ow > 0), some = E.some(q => q.ol && q.ow > 0);
+  const btn = bar.querySelector('[data-lb="o"]'), T = olTarget(); if (!btn || !T || T.kind !== 'sel') return;
+  const E = olEffs(T), on = E.every(q => q.ol && q.ow > 0), some = E.some(q => q.ol && q.ow > 0);
   btn.classList.toggle('on', on); btn.classList.toggle('mixed', !on && some); btn.setAttribute('aria-pressed', on ? 'true' : some ? 'mixed' : 'false');
-  const p = bar.querySelector('#lb-olp'); if (!p || p.hidden || p.contains(document.activeElement)) return;
-  const e = E.find(q => q.ol && q.ow > 0) || E[0], v = (k, x) => { const n = p.querySelector(`[data-ol="${k}"]`); if (n) n.value = x; };
-  v('ol', /^#[0-9a-f]{6}$/i.test(e.ol || '') ? e.ol : '#000000'); v('ow', e.ow || 0); v('own', e.ow || 0); v('oo', Math.round((e.oo == null ? 1 : e.oo) * 100)); v('oon', Math.round((e.oo == null ? 1 : e.oo) * 100));
+  const p = bar.querySelector('#lb-olp'); if (p && !p.hidden) olFill(p, E);
 }
 {
   const _be = rsBarEl;
@@ -23595,16 +23708,27 @@ function olSync(bar) {
     const had = !!document.getElementById('lbar'), b = _be.apply(this, arguments);
     if (!had || !b.querySelector('[data-lb="o"]')) {
       const k = b.querySelector('[data-lb="k"]'), btn = document.createElement('button'); btn.className = 'tgl'; btn.dataset.lb = 'o'; btn.type = 'button';
-      btn.title = 'Contorno (lineado) de las letras elegidas: color, grosor y opacidad'; btn.setAttribute('aria-label', 'Contorno de las letras'); btn.innerHTML = '<span style="-webkit-text-stroke:1.2px currentColor;color:transparent;font-weight:800">A</span>';
+      btn.title = 'Contorno (lineado) de las letras elegidas: color, grosor, posición, difuminado y opacidad'; btn.setAttribute('aria-label', 'Contorno de las letras'); btn.innerHTML = '<span style="-webkit-text-stroke:1.2px currentColor;color:transparent;font-weight:800">A</span>';
       (k ? k.after(btn) : b.appendChild(btn));
-      btn.addEventListener('click', e => { e.stopPropagation(); const p = olPanel(b); p.hidden = !p.hidden; if (!p.hidden) olSync(b); }, true);
+      btn.addEventListener('click', e => { e.stopPropagation(); const p = olPanel(b); p.hidden = !p.hidden; if (!p.hidden) olFill(p); }, true);
     }
     return b;
   };
   const _bs = rsBarSync;
   rsBarSync = function () { const r = _bs.apply(this, arguments); const b = document.getElementById('lbar'); if (b && !b.hidden) olSync(b); else if (b) { const p = b.querySelector('#lb-olp'); if (p) p.hidden = true; } return r; };
 }
-window.__ol = { olOn, olSig, olPanel, olSync, olLevels, olMode };
+/* Texto › Trazo: la misma caja para el texto entero */
+if (typeof TXT_SECS !== 'undefined' && TXT_SECS.stroke && !TXT_SECS.stroke.includes('Contorno de letras')) TXT_SECS.stroke.push('Contorno de letras');
+{
+  const _ts = textSections;
+  textSections = function (f) {
+    const h = _ts.apply(this, arguments);
+    return h + sec('Contorno de letras', `<div class="olbox" style="display:grid;grid-template-columns:auto 1fr auto;gap:6px 8px;align-items:center;font-size:12px">${olHtml('')}</div><p class="hint">Para todo el texto. Para solo unas letras: doble clic, elígelas y usa la «A» hueca de la barra «Letras».</p>`);
+  };
+  const _bp = buildPanel;
+  buildPanel = function () { const r = _bp.apply(this, arguments); try { document.querySelectorAll('#tabbody .olbox').forEach(p => { olWire(p); olFill(p); }); } catch (e) { } return r; };
+}
+window.__ol = { olOn, olSig, olPanel, olSync, olGroups, olMode, olWrap, olApply, olPdf };
 /* ============================================================
    v271 · Alto de las líneas vacías (el hueco entre platos de un menú)
    Usuario: «en texto, ¿puedes poner una opción para controlar el espacio entre texto, como donde está la línea verde?»
@@ -26818,6 +26942,34 @@ window.__regresion = async function () {
         undo(); const b1 = findDeep(S.objs, a1.id), deshace = !!b1 && !b1.adj;
         S.objs = S.objs.filter(o => ![ref.id, a1.id, a2.id].includes(o.id)); S.sel = []; commit(); render();
         chk('Mismo tono que esta foto: las demás se acercan al tono de la referencia con curvas lisas, conservan los retoques y ⌘Z lo deshace', cerca && conserva && hist && deshace, JSON.stringify({ R: R.map(Math.round), A1: A1.map(Math.round), A2: A2.map(Math.round), conserva, hist, deshace })); }
+      { /* v272: contorno de letras por fuera / al centro / por dentro, difuminado y opacidad; también para el texto entero (Texto › Trazo) */
+        const o0 = S.objs.slice(), sel0 = S.sel.slice(), tab0 = S.tab, tt0 = S.txTab; let r = {};
+        try {
+          const tt = mkText(60, 60, 'CERVEZAS draft', { fs: 40, fill: '#000000', font: 'Inter' }); S.objs.push(tt);
+          rsApply(tt, 0, 4, { ol: '#ff0000', ow: 3, oa: 'in', ob: 2 }); rsApply(tt, 4, 8, { ol: '#00ff00', ow: 2, oa: 'center' });
+          const sv = objSvg(tt, [], true), d = []; objSvg(tt, d, true); const iT = sv.indexOf('<text'), iIn = sv.indexOf('mask="url(#'), iC = sv.lastIndexOf('data-olc');
+          r.svg = iIn > iT && iC > iT && d.some(x => /<mask[^>]*mask-type="alpha"/.test(x)) && d.some(x => /feGaussianBlur/.test(x)) && /stroke="#00ff00" stroke-width="2"/.test(sv) && /stroke="#ff0000" stroke-width="6"/.test(sv);
+          const P = rsSplit(tt), k = P.findIndex(q => q.rsOnly === null); r.split = P.length === 3 && k === 0 && P.slice(1).every(q => q.rsOl) && P.some(q => q.sal === 'in' && q.sw === 3) && P.some(q => q.sal == null && q.rsOl && q.sw === 2);
+          const c = mkCanvas(400, 120), x = c.getContext('2d'); x.textBaseline = 'alphabetic'; const RT = richPrep(tt), L = textLayout(tt); L.runs.forEach(q => rsDraw(x, RT, q, 10 + q.x, 20 + q.y, L.anc, '#000', null, 0)); const px = x.getImageData(0, 0, 400, 120).data; let red = 0, grn = 0; for (let i = 0; i < px.length; i += 4) { if (px[i] > 120 && px[i + 1] < 90 && px[i + 3] > 40) red++; if (px[i + 1] > 120 && px[i] < 90 && px[i + 3] > 40) grn++; } r.canvas = red > 20 && grn > 20;
+          S.sel = [tt.id]; S.tab = 'text'; S.txTab = 'stroke'; buildPanel(); const box = document.querySelector('#tabbody .olbox'); r.caja = !!box;
+          if (box) { const w = box.querySelector('[data-ol="ow"]'); box.querySelector('[data-ola="out"]').click(); w.value = 5; w.dispatchEvent(new Event('input', { bubbles: true })); r.todo = (tt.rs || []).every(s => s.ow === 5 && !s.oa) && (tt.rs || []).length >= 1 && tt.rs[0].a === 0 && tt.rs[tt.rs.length - 1].b === tt.text.length; }
+        } catch (e) { r.err = String(e && e.stack || e); }
+        finally { S.objs = o0; S.sel = sel0; S.tab = tab0; S.txTab = tt0; tcache.clear(); render(); buildPanel(); }
+        chk('Contorno de letras: fuera / centro / dentro, difuminado y opacidad (pantalla, canvas, PDF/curvas) y para el texto entero en Texto › Trazo', r.svg && r.split && r.canvas && r.caja && r.todo, JSON.stringify(r)); }
+      { /* v273: elegir en el lienzo con el panel en Capas abre las opciones; desde la lista de capas se queda; subpestaña Recuadro */
+        const o0 = S.objs.slice(), sel0 = S.sel.slice(), tab0 = S.tab, tt0 = S.txTab, m0 = S.mode; let r = {};
+        try {
+          S.mode = 'maqueta';
+          const tt = mkText(60, 60, 'Hola', { fs: 20, fill: '#000000', font: 'Inter', frame: true }); tt.w = 200; tt.h = 80; const rc = mk('rect', { cx: 400, cy: 400, w: 100, h: 100 }); if (!S.objs.includes(rc)) S.objs.push(rc); S.objs.push(tt);
+          S.tab = 'layers'; S.sel = []; buildPanel(); __oae.touch(); S.sel = [tt.id]; buildPanel(); r.texto = S.tab;
+          S.tab = 'layers'; __oae.touch(); S.sel = [rc.id]; buildPanel(); r.forma = S.tab;
+          S.tab = 'pages'; __oae.touch(); S.sel = [tt.id]; buildPanel(); r.paginas = S.tab;
+          S.tab = 'layers'; S.sel = [rc.id]; buildPanel(); r.capas = S.tab; /* sin clic en el lienzo: se queda */
+          S.tab = 'text'; S.sel = [tt.id]; S.txTab = 'box'; buildPanel(); const tb = document.querySelector('#tabbody');
+          r.box = !!tb.querySelector('[data-txtab="box"]') && /Posición y tamaño|Position and size/.test(tb.textContent) && /Organizar|Arrange/.test(tb.textContent);
+        } catch (e) { r.err = String(e && e.stack || e); }
+        finally { S.objs = o0; S.sel = sel0; S.tab = tab0; S.txTab = tt0; S.mode = m0; render(); buildPanel(); }
+        chk('Al elegir en el lienzo salen sus opciones aunque el panel esté en Capas/Páginas; Texto › Recuadro', r.texto === 'text' && r.forma === 'props' && r.paginas === 'text' && r.capas === 'layers' && r.box, JSON.stringify(r)); }
       { /* v271: alto de las líneas vacías (hueco entre platos): mueve solo lo que va tras la línea vacía, en marco y en artístico */
         const o0 = S.objs.slice(), sel0 = S.sel.slice(); let r = {};
         try {
@@ -26836,8 +26988,8 @@ window.__regresion = async function () {
         const o0 = S.objs.slice(); let r = {};
         try {
           const tt = mkText(60, 60, 'CERVEZAS draft', { fs: 40, fill: '#000000', font: 'Inter' }); S.objs.push(tt); rsApply(tt, 0, 8, { ol: '#ff0000', ow: 3, oo: .5 });
-          const sv = objSvg(tt, [], true); r.svg = /<g data-olc="1" opacity="0.5"[^>]*>.*<tspan[^>]*fill="none" stroke="#ff0000" stroke-width="6"/.test(sv) && sv.indexOf('data-olc') < sv.lastIndexOf('<text') && /data-ol="#ff0000\|3\|0.5"/.test(sv);
-          const P = rsSplit(tt); r.split = P.length === 2 && P[0].rsOl === 1 && P[0].stroke === '#ff0000' && P[0].sw === 6 && Math.abs(P[0].op - .5) < 1e-6 && P[1].rsOnly === null;
+          const sv = objSvg(tt, [], true); r.svg = /<g data-olc="1" opacity="0.5"[^>]*>.*<tspan[^>]*fill="none" stroke="#ff0000" stroke-width="6"/.test(sv) && sv.indexOf('data-olc') < sv.lastIndexOf('<text') && /data-ol="#ff0000\|3\|0.5\|out\|0"/.test(sv);
+          const P = rsSplit(tt); r.split = P.length === 2 && P[0].rsOl === 1 && P[0].stroke === '#ff0000' && P[0].sw === 3 && P[0].sal === 'out' && Math.abs(P[0].op - .5) < 1e-6 && P[1].rsOnly === null;
           const sOl = textSubs(P[0]), sAll = textSubs(Object.assign({}, tt, { rsOnly: undefined })); r.curvas = sOl.length > 0 && sOl.length < sAll.length;
           openTextEdit(tt); const t = $('#ted'); t.setSelectionRange(9, 14); rsBarSync(); const bar = document.getElementById('lbar'), bt = bar && bar.querySelector('[data-lb="o"]');
           r.boton = !!bt && !bt.classList.contains('on'); bt.click(); const pp = bar.querySelector('#lb-olp'); r.panel = !!pp && !pp.hidden;
