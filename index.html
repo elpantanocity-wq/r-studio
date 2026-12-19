@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v276</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v277</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -6710,6 +6710,8 @@ Elegir páginas… ⇒ Choose pages…
 Solo la 1ª ⇒ Only the 1st
 Solo la última ⇒ Only the last
 Recuadro ⇒ Frame
+La memoria de R Studio está casi llena: guarda tu trabajo (⌘S) y cierra las pestañas que no uses ⇒ R Studio's memory is almost full: save your work (⌘S) and close the tabs you don't use
+R Studio se cerró de golpe y se recuperó solo: se abrió tu último guardado automático. Revisa el documento y guarda (⌘S). ⇒ R Studio closed unexpectedly and recovered by itself: your last autosave was opened. Check the document and save (⌘S).
 Guardando ⇒ Saving
 Preparando las fotos… ⇒ Preparing photos…
 Preparando las letras… ⇒ Preparing fonts…
@@ -16370,6 +16372,46 @@ let EXP_NAME = null, EXP_T = 0; /* nombre elegido en «Guardar como» para la ex
   };
   window.__fe = { on: false, checkMissing, missing, prep, payload, load, faces, single, FEM };
 })();
+/* ============================================================
+   v277 · Pantalla negra: recuperación y vigilante de memoria
+   Usuario: «a veces estoy dando clic y de repente se pone negra la pantalla del programa y ya no responde».
+   Los informes del Mac muestran 9 caídas de la página (Electron Helper Renderer) con el mismo punto: el corte por falta
+   de memoria. La app de Mac (main.js) ahora recarga la página sola y recupera el documento de la copia automática.
+   Aquí, en la página:
+   - Cada 15 s y en cada cambio se apunta (localStorage «rs-mem») la memoria usada y lo último que se hizo: tras una caída
+     se sabe qué la provocó («rs-crash-last»).
+   - Si la memoria pasa del 70 % del límite se vacían las memorias de ayuda (medidas de texto…) y se avisa una vez cada
+     5 min para guardar.
+   - Tras recuperarse, un aviso explica qué pasó.
+   ============================================================ */
+{
+  const KEY = 'rs-mem', MAXN = 80;
+  const mb = v => Math.round((v || 0) / 1048576);
+  const ring = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { return []; } };
+  let lastW = 0, warnAt = 0, errs = [];
+  function note(kind, force, lab) {
+    const now = Date.now(); if (!force && now - lastW < 2000) return; lastW = now;
+    const m = performance.memory || {};
+    const e = { t: new Date(now).toISOString().slice(11, 19), k: kind, heap: mb(m.usedJSHeapSize), lim: mb(m.jsHeapSizeLimit), a: String(lab || S.lastLabel || '').slice(0, 40), mode: S.mode, tab: S.tab, n: (S.objs || []).length, sel: (S.sel || []).length, pg: S.pg, docs: (typeof DOCS !== 'undefined' && DOCS.list) ? DOCS.list.length : 0 };
+    const r = ring(); r.push(e); while (r.length > MAXN) r.shift();
+    try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (x) { }
+    if (m.jsHeapSizeLimit && m.usedJSHeapSize > m.jsHeapSizeLimit * .7) {
+      try { tcache.clear(); } catch (x) { } try { MW_C.clear(); } catch (x) { }
+      if (now - warnAt > 300000) { warnAt = now; try { toast(trS('La memoria de R Studio está casi llena: guarda tu trabajo (⌘S) y cierra las pestañas que no uses')); clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').hidden = true; }, 10000); } catch (x) { } }
+    }
+  }
+  setInterval(() => { try { note('15s', true); } catch (e) { } }, 15000);
+  { const _c = commit; commit = function () { const lab = S.lastLabel; const r = _c.apply(this, arguments); try { note('cambio', false, lab); } catch (e) { } return r; }; }
+  window.addEventListener('error', ev => { errs.push((ev.message || '') + ' @' + (ev.lineno || '')); errs = errs.slice(-10); try { localStorage.setItem('rs-errs', JSON.stringify(errs)); } catch (e) { } });
+  window.addEventListener('unhandledrejection', ev => { errs.push('promesa: ' + String(ev.reason && (ev.reason.message || ev.reason)).slice(0, 160)); errs = errs.slice(-10); try { localStorage.setItem('rs-errs', JSON.stringify(errs)); } catch (e) { } });
+  /* la app de Mac llama a esto después de recargar tras una caída */
+  window.__rsRecovered = reason => {
+    try { localStorage.setItem('rs-crash-last', JSON.stringify({ reason, t: new Date().toISOString(), ring: ring(), errs: JSON.parse(localStorage.getItem('rs-errs') || '[]') })); } catch (e) { }
+    try { toast(trS('R Studio se cerró de golpe y se recuperó solo: se abrió tu último guardado automático. Revisa el documento y guarda (⌘S).')); clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').hidden = true; }, 12000); } catch (e) { }
+  };
+  window.__memlog = { ring, note, last: () => { try { return JSON.parse(localStorage.getItem('rs-crash-last') || 'null'); } catch (e) { return null; } } };
+  setTimeout(() => { try { note('inicio', true); } catch (e) { } }, 0);
+}
 /* ================= Vector estilo Inkscape: Efectos de trazado, Espiral, Editor XML ================= */
 (function () {
   const rng = seed => { let s = (seed | 0) || 1; return () => { s = (Math.imul(s, 1664525) + 1013904223) | 0; return (s >>> 0) / 4294967296; }; };
