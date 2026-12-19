@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v279</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v282</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -6710,6 +6710,13 @@ Elegir páginas… ⇒ Choose pages…
 Solo la 1ª ⇒ Only the 1st
 Solo la última ⇒ Only the last
 Recuadro ⇒ Frame
+Límites de la selección ⇒ Selection Bounds
+Pliego (página) ⇒ Spread
+Márgenes del pliego ⇒ Spread Margins
+Primero elegido ⇒ First Selected
+Último elegido ⇒ Last Selected
+Repartir horizontalmente ⇒ Space Evenly Horizontally
+Repartir verticalmente ⇒ Space Evenly Vertically
 Foto reemplazada ⇒ Photo replaced
 ⌘Z la devuelve · con ⌥ al soltar se coloca encima ⇒ ⌘Z brings it back · hold ⌥ while dropping to place it on top
 Abriendo un documento grande… ⇒ Opening a large document…
@@ -7539,18 +7546,18 @@ Vista previa (sin reglas ni guías) ⇒ Preview mode (no rulers or guides)
 Paletas de color… ⇒ Color palettes…
 Alineación ⇒ Alignment
 Alineación avanzada… ⇒ Advanced alignment…
-Alinear horizontalmente ⇒ Align horizontally
-Alinear verticalmente ⇒ Align vertically
+Alinear horizontalmente ⇒ Align Horizontally
+Alinear verticalmente ⇒ Align Vertically
 Alinear a ⇒ Align to
 Márgenes de la página ⇒ Page margins
-Distribuir automáticamente ⇒ Auto distribute
+Distribuir automáticamente ⇒ Auto Distribute
 Espaciado ⇒ Spacing
-Igualar tamaño ⇒ Make same
+Igualar tamaño ⇒ Make Same
 Tomar medida de ⇒ Take size from
 Primer objeto seleccionado ⇒ First selected object
 El mayor ⇒ Largest
 El menor ⇒ Smallest
-Mantener proporciones ⇒ Maintain aspect ratio
+Mantener proporciones ⇒ Maintain Aspect Ratio
 Mismo ancho ⇒ Same width
 Mismo alto ⇒ Same height
 Mismo ancho y alto ⇒ Same width and height
@@ -7629,7 +7636,7 @@ Enderezar (R) ⇒ Straighten (R)
 Enderezar (Revelado) ⇒ Straighten (Develop)
 Enfocar ⇒ Sharpen
 Enlazar ⇒ Link
-Enviar al fondo ⇒ Send to back
+Enviar al fondo ⇒ Send to Back
 Equilibrio ⇒ Balance
 Esa capa ya es de píxeles ⇒ That layer is already pixels
 Escribe el texto a buscar. ⇒ Type the text to find.
@@ -8340,7 +8347,7 @@ Tolerancia ⇒ Tolerance
 Tono ⇒ Hue
 Tono automático ⇒ Auto tone
 Tono/Saturación (HSL) ⇒ Hue/Saturation (HSL)
-Traer al frente ⇒ Bring to front
+Traer al frente ⇒ Move to Front
 Trama ⇒ Pattern
 Transformar ⇒ Transform
 Transformar de nuevo (copia) ⇒ Transform again (copy)
@@ -12644,7 +12651,7 @@ window.__cand = { list: () => CAND.slice(), hit: () => CAND_HIT.slice() };
   window.__notirones = { busy, waiting: () => waiting.length };
 }
 /* ================= Marco de foto: formas variadas, foto dentro con ajuste (rellenar/ajustar/estirar/centrar), zoom y posición, borde ================= */
-S.pfd = { shape: 'rrect', r: 28, fit: 'fill', ratio: 0, bc: '#ffffff', bw: 0 };
+S.pfd = { shape: 'rect', r: 28, /* v280: por defecto rectángulo de esquinas rectas (antes redondeado) */ fit: 'fill', ratio: 0, bc: '#ffffff', bw: 0 };
 const PF_K = .5523;
 const pfBoxPts = (pts, x, y, w, h) => { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), W = x1 - x0 || 1, H = y1 - y0 || 1; return [{ closed: true, segs: pts.map(p => seg(x + (p[0] - x0) / W * w, y + (p[1] - y0) / H * h)) }]; };
 const pfPolar = (n, f, rot) => { const pts = []; for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2 + (rot || 0), r = f(t, i); pts.push([Math.cos(t) * r, Math.sin(t) * r]); } return pts; };
@@ -12992,11 +12999,24 @@ window.__pf = { svg: () => svgDoc(S.pages[S.pg], pageItems(S.pg)), rot: (o, a, x
     if (a > A) { const fx = A / a, m = (1 - fx) / 2 * 100; return { l: m, r: m, t: 0, b: 0 }; }
     const fy = a / A, m = (1 - fy) / 2 * 100; return { l: 0, r: 0, t: m, b: m };
   }
+  /* caja visible del recorte que contiene la foto (el más cercano); solo si nada está girado */
+  function clipBox(o) {
+    const rr = ((o.rot || 0) % 180 + 180) % 180; if (Math.min(rr, 180 - rr) > 3 && Math.abs(rr - 90) > 3) return null; const path = []; /* giros pequeños de Affinity (−0,8°) o de 180° valen */
+    const walk = (arr, st) => { for (const x of arr) { if (x === o) { path.push(...st); return true; } if (x.children && walk(x.children, st.concat([x]))) return true; } return false; };
+    walk(S.objs, []);
+    for (let i = path.length - 1; i >= 0; i--) { const g = path[i], m = g.mask || g.clip; if (m && typeof m === 'object') { if (Math.abs(((g.rot || 0) + 360) % 90) > 3 && Math.abs(((g.rot || 0) + 360) % 90 - 90) > 3) return null; try { const b = bb(m); const ib = bb(o); const x0 = Math.max(b.x, ib.x), y0 = Math.max(b.y, ib.y), x1 = Math.min(b.x + b.w, ib.x + ib.w), y1 = Math.min(b.y + b.h, ib.y + ib.h); return x1 - x0 > 1 && y1 - y0 > 1 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null; } catch (e) { return null; } } }
+    return null;
+  }
   async function replaceWith(o, file) {
     const fl = typeof tiffReady === 'function' ? await tiffReady(file) : file; if (!fl) return false;
     const href = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(fl); });
     const im = await loadImg(href), nw = im.naturalWidth || 1, nh = im.naturalHeight || 1;
-    o.href = href; o.nw = nw; o.nh = nh; o.crop = coverCrop(o, nw, nh); o.name = file.name || o.name;
+    o.href = href; o.nw = nw; o.nh = nh; o.name = file.name || o.name;
+    /* v282: si la foto está dentro de un recorte (grupo con máscara, p. ej. traído de Affinity), la foto vieja solía ser más
+       grande que lo visible: la nueva se ajusta a LO QUE SE VE del marco (lo cubre justo, centrada, sin deformar, entera). */
+    const T = clipBox(o);
+    if (T) { const a = nw / Math.max(1, nh); let w = T.w, h = T.w / a; if (h < T.h) { h = T.h; w = T.h * a; } const sw = Math.abs(((o.rot || 0) % 180 + 180) % 180 - 90) <= 3; if (sw) { w = T.h; h = T.h / a; if (h < T.w) { h = T.w; w = T.w * a; } } o.crop = null; o.w = w; o.h = h; o.cx = T.x + T.w / 2; o.cy = T.y + T.h / 2; }
+    else o.crop = coverCrop(o, nw, nh);
     try { tcache.delete(o.id); } catch (e) { }
     S.sel = [o.id]; S.lastLabel = 'Reemplazar foto'; commit(); buildPanel(); render();
     toast(trS('Foto reemplazada') + ': ' + (file.name || '') + ' · ' + trS('⌘Z la devuelve · con ⌥ al soltar se coloca encima'));
@@ -13011,7 +13031,7 @@ window.__pf = { svg: () => svgDoc(S.pages[S.pg], pageItems(S.pg)), rot: (o, a, x
     e.preventDefault(); e.stopImmediatePropagation();
     replaceWith(o, fs[0]).catch(err => { console.error(err); toast(trS('No se pudo leer la imagen')); });
   }, true);
-  window.__rep = { imgAt, coverCrop, replaceWith };
+  window.__rep = { imgAt, coverCrop, replaceWith, clipBox };
 }
 /* ============================================================
    v269 · Marcos con foto: al cambiar el tamaño, el marco recorta y la foto NO se deforma (como Affinity)
@@ -26131,6 +26151,174 @@ function arrCan() {
   try { buildRail(); } catch (e) { }
 }
 window.__arr = { items: ARR_ITEMS.map(x => x[0]), can: arrCan };
+/* ============================================================
+   v281 · Organizar y Alineación idénticos a Affinity (capturas del usuario: «quiero esta opción idéntica y esta también»)
+   1· Menú Organizar: Enviar al fondo · Bajar uno · Subir uno · Traer al frente, con los mismos iconos de cuadros
+      (el de delante en blanco), letra grande, sin atajos a la vista (siguen funcionando: ⌘[ ⌘] ⌘⇧[ ⌘⇧]; salen al pasar el ratón).
+   2· Diálogo Alineación: título centrado; secciones separadas por líneas:
+      · Alinear horizontalmente [izq · centro · der · repartir] · Alinear a (por eje) · Distribuir automáticamente · Espaciado «0 in ▾»
+      · Alinear verticalmente  [arriba · centro · abajo · repartir] · Alinear a · Distribuir automáticamente · Espaciado
+      · Igualar tamaño [ancho · alto · los dos] · Mantener proporciones
+      · Cancelar / Aplicar centrados.
+      «Alinear a»: Selección · Primero elegido · Último elegido · Página (Spread) · Márgenes de la página. Se recuerda.
+      Con un solo objeto y «Selección» se alinea a la página (como Affinity).
+   openAlignDlg / alignDlgApply siguen existiendo (las de antes se usan para lo que ya hacían).
+   ============================================================ */
+{
+  /* ---------- 1· Organizar ---------- */
+  const sq = (x, y, k) => k === 'w' ? `<rect x="${x}" y="${y}" width="9" height="9" rx="1" fill="currentColor" stroke="none"/>`
+    : k === 'g' ? `<rect x="${x}" y="${y}" width="9" height="9" rx="1" fill="currentColor" fill-opacity=".38" stroke="none"/>`
+    : `<rect x="${x + .5}" y="${y + .5}" width="8" height="8" rx="1" fill="var(--chrome,#262626)" stroke="currentColor" stroke-opacity=".55"/>`;
+  const IC = {
+    back: sq(9, 9, 'w') + sq(5.5, 5.5, 'o') + sq(2, 2, 'o') + '<path d="M15.5 2.5h3v3M18.5 2.5l-3.2 3.2" stroke="currentColor" stroke-width="1.3" fill="none" transform="rotate(180 17 4)"/>',
+    down: sq(8, 8, 'g') + sq(3, 3, 'o'),
+    up: sq(3, 3, 'o') + sq(8, 8, 'w'),
+    front: sq(9, 9, 'o') + sq(5.5, 5.5, 'o') + sq(2, 2, 'w') + '<path d="M15.5 2.5h3v3M18.5 2.5l-3.2 3.2" stroke="currentColor" stroke-width="1.3" fill="none" transform="rotate(-90 17 4)"/>'
+  };
+  if (typeof ARR_ITEMS !== 'undefined') ARR_ITEMS.forEach(it => { if (IC[it[0]]) it[3] = IC[it[0]]; });
+  const css = document.createElement('style');
+  css.textContent = `#arrmenu{border-radius:14px!important;padding:8px 6px!important;min-width:230px!important;background:#262628!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 12px 36px rgba(0,0,0,.5)!important;color:#f2f2f2!important}
+#arrmenu button{font-size:16px!important;padding:8px 12px!important;gap:14px!important;font-weight:500}
+#arrmenu button:hover:not(:disabled){background:rgba(255,255,255,.1)!important;color:#fff!important}
+#arrmenu button:disabled{opacity:.42!important}
+#arrmenu svg{width:24px!important;height:24px!important;stroke:none!important;fill:none}
+#arrmenu kbd{display:none!important}
+#aldlg{position:fixed;inset:0;z-index:57;display:grid;place-items:center;background:rgba(0,0,0,.25)}
+#aldlg .ab{width:330px;background:#232325;color:#ececec;border:1px solid rgba(255,255,255,.12);border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.55);font:13.5px -apple-system,system-ui,sans-serif;overflow:hidden}
+#aldlg .ah{text-align:center;font-weight:600;padding:11px 0 10px;border-bottom:1px solid rgba(0,0,0,.55);box-shadow:0 1px 0 rgba(255,255,255,.06)}
+#aldlg .as{padding:10px 14px 12px;border-bottom:1px solid rgba(0,0,0,.55);box-shadow:0 1px 0 rgba(255,255,255,.06)}
+#aldlg .ar{display:flex;align-items:center;justify-content:space-between;min-height:34px;gap:10px}
+#aldlg .ar>span{color:#d8d8d8}#aldlg .ar>b{font-weight:600;font-size:14px}
+#aldlg .ig{display:flex;gap:2px;background:#1a1a1b;border-radius:8px;padding:2px}
+#aldlg .ig button,#aldlg .ms button{width:34px;height:30px;border:0;border-radius:6px;background:none;color:#f0f0f0;display:grid;place-items:center;cursor:pointer;padding:0}
+#aldlg .ig button:hover,#aldlg .ms button:hover{background:rgba(255,255,255,.08)}
+#aldlg .ig button.on,#aldlg .ms button.on{background:#3d7fd6;color:#fff}#aldlg button:focus{outline:none}#aldlg button:focus-visible{box-shadow:0 0 0 2px rgba(61,127,214,.6)}
+#aldlg .ig button:disabled{opacity:.35;cursor:default;background:none}
+#aldlg .ms{display:flex;gap:6px}
+#aldlg select{appearance:none;-webkit-appearance:none;width:158px;background:#1a1a1b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12'%3E%3Cpath d='M1 4.5l3-3 3 3M1 7.5l3 3 3-3' fill='none' stroke='%23aaa' stroke-width='1.3'/%3E%3C/svg%3E") no-repeat right 8px center;color:#eee;border:0;border-radius:6px;padding:6px 24px 6px 9px;font:inherit}
+#aldlg .ck{display:flex;align-items:center;gap:8px;min-height:30px;color:#d8d8d8}
+#aldlg .ck input{width:17px;height:17px;margin:0;accent-color:#3d7fd6}
+#aldlg .ck.off{opacity:.42}
+#aldlg .sp{display:flex;align-items:center;background:#1a1a1b;border-radius:6px;overflow:hidden}
+#aldlg .sp input{width:92px;background:none;border:0;color:#eee;font:inherit;padding:6px 8px;outline:none}
+#aldlg .sp select{width:22px;padding:0;background-position:center;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='6'%3E%3Cpath d='M1 1.5l3 3 3-3' fill='none' stroke='%23aaa' stroke-width='1.3'/%3E%3C/svg%3E");color:transparent;border-left:1px solid #2c2c2e;border-radius:0}
+#aldlg .sp.off{opacity:.42}
+#aldlg .af{display:flex;justify-content:center;gap:16px;padding:12px 0 14px}
+#aldlg .af button{min-width:120px;padding:7px 14px;border-radius:7px;border:0;font:inherit;font-size:14.5px;cursor:pointer;color:#f2f2f2}
+#aldlg .af [data-x=cancel]{background:#4a4a4d}#aldlg .af [data-x=ok]{background:#2c2c2e}
+#aldlg .af button:hover{filter:brightness(1.18)}`;
+  document.head.appendChild(css);
+
+  /* ---------- 2· Alineación ---------- */
+  const bar = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx=".6" fill="currentColor"/>`;
+  const H = {
+    l: '<path d="M3.5 2v16" stroke="currentColor" stroke-width="1.6"/>' + bar(5.5, 4.5, 7, 4) + bar(5.5, 11.5, 11, 4),
+    c: '<path d="M10 2v16" stroke="currentColor" stroke-width="1.6"/>' + bar(6.5, 4.5, 7, 4) + bar(4, 11.5, 12, 4),
+    r: '<path d="M16.5 2v16" stroke="currentColor" stroke-width="1.6"/>' + bar(7.5, 4.5, 7, 4) + bar(3.5, 11.5, 11, 4),
+    dist: bar(3.5, 3, 4, 14) + bar(12.5, 3, 4, 14) + '<path d="M10 4v12" stroke="currentColor" stroke-width="1" stroke-opacity=".6"/>'
+  };
+  const rot = s => `<g transform="rotate(90 10 10)">${s}</g>`;
+  const V = { t: rot(H.l).replace('rotate(90', 'rotate(90'), m: rot(H.c), b: rot(H.r), dist: rot(H.dist) };
+  /* rotar 90° lleva «izquierda» a «arriba» pero espejado: se corrige con scale */
+  V.t = `<g transform="translate(20 0) scale(-1 1)">${rot(H.l)}</g>`; V.b = `<g transform="translate(20 0) scale(-1 1)">${rot(H.r)}</g>`; V.m = `<g transform="translate(20 0) scale(-1 1)">${rot(H.c)}</g>`;
+  const hatch = id => `<defs><pattern id="${id}" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v3" stroke="currentColor" stroke-width="1.2"/></pattern></defs>`;
+  const MS = {
+    w: hatch('alhw') + '<path d="M2.5 6v-2.5h3M14.5 3.5h3v2.5M2.5 14v2.5h3M14.5 16.5h3v-2.5" stroke="currentColor" stroke-width="1.2" fill="none"/><rect x="3.5" y="7" width="13" height="6" fill="url(#alhw)" stroke="currentColor" stroke-width="1"/>',
+    h: hatch('alhh') + '<path d="M2.5 6v-2.5h3M14.5 3.5h3v2.5M2.5 14v2.5h3M14.5 16.5h3v-2.5" stroke="currentColor" stroke-width="1.2" fill="none"/><rect x="7" y="3.5" width="6" height="13" fill="url(#alhh)" stroke="currentColor" stroke-width="1"/>',
+    wh: hatch('alhb') + '<rect x="5" y="5" width="10" height="10" fill="url(#alhb)" stroke="currentColor" stroke-width="1"/><path d="M2.5 6.5v-4h4M17.5 13.5v4h-4M2.5 2.5l3 3M17.5 17.5l-3-3" stroke="currentColor" stroke-width="1.2" fill="none"/>'
+  };
+  const svg = s => `<svg viewBox="0 0 20 20" width="20" height="20">${s}</svg>`;
+  const TO = [['sel', 'Límites de la selección'], ['first', 'Primero elegido'], ['last', 'Último elegido'], ['page', 'Pliego (página)'], ['margin', 'Márgenes del pliego']];
+  const ALK = 'rs-align2';
+  const load = () => { try { return JSON.parse(localStorage.getItem(ALK) || '{}'); } catch (e) { return {}; } };
+
+  function alRef(to, sel, page) {
+    const M = pgMargins(page);
+    if (to === 'sel' && sel.length < 2) to = 'page'; /* un solo objeto: a la página, como Affinity */
+    if (to === 'first') return bb(sel[0]); if (to === 'last') return bb(sel[sel.length - 1]);
+    if (to === 'page') return { x: page.x, y: page.y, w: page.w, h: page.h };
+    if (to === 'margin') return { x: page.x + M.l, y: page.y + M.t, w: page.w - M.l - M.r, h: page.h - M.t - M.b };
+    return selBounds();
+  }
+  /* o = { h:{a:'l|c|r|dist|', to, auto, sp}, v:{a:'t|m|b|dist|', to, auto, sp}, same:'w|h|wh|', keep } */
+  function alignApply2(o) {
+    const sel = selObjs(); if (!sel.length) return toast('Selecciona objetos primero');
+    const pi = pageOf(sel[0]) >= 0 ? pageOf(sel[0]) : Math.max(0, S.pg), page = S.pages[pi] || S.pages[0];
+    if (o.same && sel.length > 1) {
+      const t = bb(sel[0]);
+      sel.slice(1).forEach(q => { const b = bb(q); if (!b.w || !b.h) return; let kx = 1, ky = 1;
+        if (o.same !== 'h') kx = t.w / b.w; if (o.same !== 'w') ky = t.h / b.h;
+        if (o.keep) { if (o.same === 'w') ky = kx; else if (o.same === 'h') kx = ky; else kx = ky = Math.min(kx, ky); }
+        sc(q, kx, ky, b.x, b.y); });
+    }
+    ['h', 'v'].forEach(ax => {
+      const c = o[ax], hz = ax === 'h'; if (!c || !c.a) return; const k = hz ? 'x' : 'y', n = hz ? 'w' : 'h';
+      if (c.a !== 'dist') {
+        const R = alRef(c.to, sel, page);
+        sel.forEach(q => { if ((c.to === 'first' && q === sel[0]) || (c.to === 'last' && q === sel[sel.length - 1])) return; const b = bb(q);
+          const d = (c.a === 'l' || c.a === 't') ? R[k] - b[k] : (c.a === 'c' || c.a === 'm') ? R[k] + R[n] / 2 - (b[k] + b[n] / 2) : R[k] + R[n] - (b[k] + b[n]);
+          mv(q, hz ? d : 0, hz ? 0 : d); });
+        return;
+      }
+      if (sel.length < 2 && !['page', 'margin'].includes(c.to)) return;
+      const L = sel.map(q => ({ q, b: bb(q) })).sort((a, b) => a.b[k] - b.b[k]);
+      const wide = ['page', 'margin'].includes(c.to) || (c.to === 'sel' && sel.length < 2), R = wide ? alRef(c.to, sel, page) : null;
+      const start = wide ? R[k] : L[0].b[k], end = wide ? R[k] + R[n] : L[L.length - 1].b[k] + L[L.length - 1].b[n];
+      const tot = L.reduce((t, i) => t + i.b[n], 0), gap = c.auto ? (L.length > 1 ? (end - start - tot) / (L.length - 1) : 0) : (c.sp || 0);
+      let pos = c.auto ? start : L[0].b[k]; if (L.length === 1) pos = start + (end - start - tot) / 2;
+      L.forEach(i => { const d = pos - i.b[k]; mv(i.q, hz ? d : 0, hz ? 0 : d); pos += i.b[n] + gap; });
+    });
+    S.lastLabel = 'Alineación'; render(); try { syncPanel(); } catch (e) { } commit();
+  }
+
+  function openAlignDlg2() {
+    const sel = selObjs(); if (!sel.length) return toast('Selecciona objetos primero');
+    const old = document.getElementById('aldlg'); if (old) old.remove();
+    const pg = S.pages[Math.max(0, S.pg)] || S.pages[0], un = pg.du || 'px', up = ND_UP(un, pgDpi(pg)), fix = v => Math.round(v / up * 1000) / 1000;
+    const mem = load(), o = { h: { a: '', to: mem.ht || 'sel', auto: true, sp: 0 }, v: { a: '', to: mem.vt || 'sel', auto: true, sp: 0 }, same: '', keep: !!mem.keep };
+    const presets = un === 'in' ? [0, .0625, .125, .25, .5, 1] : un === 'mm' ? [0, 1, 2, 3, 5, 10] : un === 'cm' ? [0, .1, .2, .5, 1, 2] : un === 'pt' ? [0, 2, 4, 6, 9, 12, 18] : [0, 2, 4, 8, 12, 16, 24];
+    const sec = (ax, title, keys, ic) => `<div class="as"><div class="ar"><b>${title}</b><div class="ig">${keys.map(([k, t]) => `<button type="button" data-al="${ax}:${k}" title="${t}">${svg(ic[k])}</button>`).join('')}</div></div>
+      <div class="ar"><span>Alinear a</span><select data-to="${ax}">${TO.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></div>
+      <label class="ck" data-ckw="${ax}"><input type="checkbox" data-auto="${ax}" checked> Distribuir automáticamente</label>
+      <div class="ar"><span>Espaciado</span><div class="sp" data-spw="${ax}"><input type="text" data-sp="${ax}" value="0 ${un}"><select data-spp="${ax}">${presets.map(v => `<option value="${v}">${v} ${un}</option>`).join('')}</select></div></div></div>`;
+    const m = document.createElement('div'); m.id = 'aldlg'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Alineación');
+    m.innerHTML = `<div class="ab"><div class="ah">Alineación</div>`
+      + sec('h', 'Alinear horizontalmente', [['l', 'Izquierda'], ['c', 'Centro'], ['r', 'Derecha'], ['dist', 'Repartir horizontalmente']], H)
+      + sec('v', 'Alinear verticalmente', [['t', 'Arriba'], ['m', 'Centro'], ['b', 'Abajo'], ['dist', 'Repartir verticalmente']], V)
+      + `<div class="as"><div class="ar"><b>Igualar tamaño</b><div class="ms">${[['w', 'Mismo ancho'], ['h', 'Mismo alto'], ['wh', 'Mismo ancho y alto']].map(([k, t]) => `<button type="button" data-al="same:${k}" title="${t} (del primero elegido)">${svg(MS[k])}</button>`).join('')}</div></div>
+        <label class="ck" data-ckk><input type="checkbox" data-keep${o.keep ? ' checked' : ''}> Mantener proporciones</label></div>`
+      + `<div class="af"><button type="button" data-x="cancel">Cancelar</button><button type="button" data-x="ok">Aplicar</button></div></div>`;
+    document.body.appendChild(m);
+    const close = () => m.remove(); m.close = close;
+    const paint = () => {
+      m.querySelectorAll('[data-al]').forEach(b => { const [ax, k] = b.dataset.al.split(':'); b.classList.toggle('on', ax === 'same' ? o.same === k : o[ax].a === k); });
+      ['h', 'v'].forEach(ax => { const d = o[ax].a === 'dist', au = m.querySelector(`[data-auto="${ax}"]`); au.disabled = !d; m.querySelector(`[data-ckw="${ax}"]`).classList.toggle('off', !d);
+        const on = d && !o[ax].auto; m.querySelector(`[data-spw="${ax}"]`).classList.toggle('off', !on); m.querySelectorAll(`[data-sp="${ax}"],[data-spp="${ax}"]`).forEach(x => x.disabled = !on);
+        m.querySelector(`[data-to="${ax}"]`).value = o[ax].to; });
+      const kk = m.querySelector('[data-ckk]'); kk.classList.toggle('off', !o.same); kk.querySelector('input').disabled = !o.same;
+    };
+    const setSp = (ax, v) => { o[ax].sp = Math.max(0, v) * up; m.querySelector(`[data-sp="${ax}"]`).value = fix(o[ax].sp) + ' ' + un; };
+    m.addEventListener('click', e => {
+      const x = e.target.closest('[data-x]'); if (x) { if (x.dataset.x === 'ok') { try { localStorage.setItem(ALK, JSON.stringify({ ht: o.h.to, vt: o.v.to, keep: o.keep })); } catch (er) { } alignApply2(o); } close(); return; }
+      const b = e.target.closest('[data-al]'); if (!b) return; const [ax, k] = b.dataset.al.split(':');
+      if (ax === 'same') o.same = o.same === k ? '' : k; else o[ax].a = o[ax].a === k ? '' : k; paint();
+    });
+    m.addEventListener('change', e => {
+      const t = e.target;
+      if (t.dataset.to) o[t.dataset.to].to = t.value;
+      else if (t.dataset.auto) o[t.dataset.auto].auto = t.checked;
+      else if (t.dataset.spp) setSp(t.dataset.spp, +t.value || 0);
+      else if (t.dataset.sp) setSp(t.dataset.sp, parseFloat(String(t.value).replace(',', '.')) || 0);
+      else if (t.hasAttribute('data-keep')) o.keep = t.checked;
+      paint();
+    });
+    m.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } else if (e.key === 'Enter') { e.preventDefault(); if (e.target.dataset && e.target.dataset.sp) e.target.dispatchEvent(new Event('change', { bubbles: true })); m.querySelector('[data-x=ok]').click(); } }, true);
+    if (typeof I18N !== 'undefined' && I18N.lang === 'en') I18N.walk(m);
+    paint(); const f = m.querySelector('[data-al]'); if (f) f.focus(); return m;
+  }
+  ACT['al-dlg'] = openAlignDlg2;
+  window.__al2 = { open: openAlignDlg2, apply: alignApply2, ref: alRef, icons: { H, V, MS, IC } };
+}
 /* ================= v93: prueba de regresión — lo ya arreglado no se puede volver a romper =================
    window.__regresion() revisa, sin tocar el documento abierto (trabaja en una copia y la devuelve), todo lo que el
    usuario ya pidió y aprobó. Ejecutarla antes de instalar una versión nueva (docs/ESTADO.md ▸ Antes de instalar).
@@ -27424,6 +27612,27 @@ window.__regresion = async function () {
         } catch (e) { r.err = String(e && e.stack || e); }
         finally { S.objs = o0; S.sel = sel0; S.tab = tab0; S.txTab = tt0; tcache.clear(); render(); buildPanel(); }
         chk('Contorno de letras: fuera / centro / dentro, difuminado y opacidad (pantalla, canvas, PDF/curvas) y para el texto entero en Texto › Trazo', r.svg && r.split && r.canvas && r.caja && r.todo, JSON.stringify(r)); }
+      { /* v281: Organizar y Alineación como Affinity */
+        const o0 = S.objs.slice(), sel0 = S.sel.slice(); let r = {};
+        try {
+          const pg = S.pages.find(p => !p.master), A = mkRect(pg.x + 10, pg.y + 10, 40, 20), B = mkRect(pg.x + 100, pg.y + 60, 80, 40), C = mkRect(pg.x + 300, pg.y + 30, 20, 20); S.objs.push(A, B, C);
+          S.sel = [A.id, B.id, C.id];
+          __al2.apply({ h: { a: 'r', to: 'first' }, v: { a: '' } }); const a0 = bb(A); r.right = Math.abs(bb(B).x + bb(B).w - (a0.x + a0.w)) < 1e-6 && Math.abs(bb(C).x + bb(C).w - (a0.x + a0.w)) < 1e-6;
+          __al2.apply({ h: { a: '' }, v: { a: 't', to: 'last' } }); r.top = Math.abs(bb(A).y - bb(C).y) < 1e-6 && Math.abs(bb(B).y - bb(C).y) < 1e-6;
+          S.sel = [A.id, B.id, C.id]; __al2.apply({ h: { a: 'dist', to: 'page', auto: false, sp: 10 }, v: { a: '' } });
+          const L = [A, B, C].map(bb).sort((a, b) => a.x - b.x); r.sp = Math.abs(L[1].x - (L[0].x + L[0].w) - 10) < 1e-6 && Math.abs(L[2].x - (L[1].x + L[1].w) - 10) < 1e-6;
+          S.sel = [A.id, B.id]; __al2.apply({ h: { a: '' }, v: { a: '' }, same: 'wh' }); r.same = Math.abs(bb(B).w - bb(A).w) < 1e-6 && Math.abs(bb(B).h - bb(A).h) < 1e-6;
+          S.sel = [C.id]; __al2.apply({ h: { a: 'c', to: 'sel' }, v: { a: '' } }); r.one = Math.abs(bb(C).x + bb(C).w / 2 - (pg.x + pg.w / 2)) < 1e-6;
+          const m = __al2.open(); r.dlg = !!m && m.querySelectorAll('.ig [data-al]').length === 8 && m.querySelectorAll('.ms [data-al]').length === 3 && m.querySelectorAll('select[data-to]').length === 2; if (m) m.close();
+          r.menu = __arr.items.join() === 'back,down,up,front';
+        } catch (e) { r.err = String(e && e.stack || e); }
+        finally { S.objs = o0; S.sel = sel0; render(); }
+        chk('Alineación como Affinity: alinear a primero/último/página, espaciado fijo, igualar tamaño; Organizar con 4 opciones', r.right && r.top && r.sp && r.same && r.one && r.dlg && r.menu, JSON.stringify(r)); }
+      { /* v280: el marco de foto nuevo es por defecto un rectángulo de esquinas rectas */
+        const o0 = S.objs.slice(); let ok = false, det = '';
+        try { const pg = S.pages.find(p => !p.master), g = pfNew(pg.x + 40, pg.y + 40, 200, 120); det = g.pf.shape + ' ' + JSON.stringify(bb(g.mask)); ok = S.pfd.shape === 'rect' && g.pf.shape === 'rect' && ((g.mask.subs || [])[0] || {segs:[]}).segs.length === 4 && g.mask.subs[0].segs.every(q => !q.ix && !q.ox); } catch (e) { det = String(e); }
+        finally { S.objs = o0; render(); }
+        chk('El marco de foto nuevo es un rectángulo de esquinas rectas por defecto', ok, det); }
       { /* v279: soltar una foto de los archivos encima de una foto = la reemplaza */
         const o0 = S.objs.slice(), sel0 = S.sel.slice(); let r = {};
         try {
@@ -27436,7 +27645,14 @@ window.__regresion = async function () {
           const cc = __rep.coverCrop({ w: 200, h: 100 }, 100, 100); r.crop2 = Math.abs(cc.t - 25) < 1e-6 && Math.abs(cc.b - 25) < 1e-6 && !cc.l;
         } catch (e) { r.err = String(e && e.stack || e); }
         finally { S.objs = o0; S.sel = sel0; render(); }
-        chk('Soltar una foto encima de una foto la reemplaza (mismo sitio, tamaño y giro; recorte sin deformar)', r.href && r.keep && r.crop && r.crop2, JSON.stringify(r)); }
+        try { /* v282: dentro de un recorte (Affinity) la foto nueva cubre justo lo visible, sin recortar de más */
+          const pg = S.pages[0], im2 = mk('image', { href: document.createElement('canvas').toDataURL('image/png'), cx: pg.x + 300, cy: pg.y + 300, w: 400, h: 400, rot: -0.8, name: 'vieja2' });
+          const mask = mkRect(pg.x + 250, pg.y + 240, 100, 120), grp = mk('group', { children: [im2], mask }); S.objs.push(grp);
+          const blob2 = await new Promise(ok => { const k = document.createElement('canvas'); k.width = 200; k.height = 130; k.getContext('2d').fillRect(0, 0, 200, 130); k.toBlob(ok, 'image/png'); });
+          await __rep.replaceWith(im2, new File([blob2], 'ancha.png', { type: 'image/png' }));
+          const mb = bb(mask); r.clip = !im2.crop && Math.abs(im2.h - mb.h) < 0.5 && Math.abs(im2.w / im2.h - 200 / 130) < 1e-3 && Math.abs(im2.cx - (mb.x + mb.w / 2)) < 0.5 && Math.abs(im2.cy - (mb.y + mb.h / 2)) < 0.5;
+        } catch (e) { r.err2 = String(e && e.stack || e); } finally { S.objs = o0; render(); }
+        chk('Soltar una foto encima de una foto la reemplaza (mismo sitio, tamaño y giro; recorte sin deformar)', r.href && r.keep && r.crop && r.crop2 && r.clip, JSON.stringify(r)); }
       { /* v278: guardar y abrir por partes (documentos enormes, «Invalid string length») */
         const o0 = S.objs.slice(), sel0 = S.sel.slice(), big0 = __rsp.BIG(); let r = {};
         try {
