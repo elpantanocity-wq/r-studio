@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v278</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v279</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -6710,6 +6710,8 @@ Elegir páginas… ⇒ Choose pages…
 Solo la 1ª ⇒ Only the 1st
 Solo la última ⇒ Only the last
 Recuadro ⇒ Frame
+Foto reemplazada ⇒ Photo replaced
+⌘Z la devuelve · con ⌥ al soltar se coloca encima ⇒ ⌘Z brings it back · hold ⌥ while dropping to place it on top
 Abriendo un documento grande… ⇒ Opening a large document…
 La memoria de R Studio está casi llena: guarda tu trabajo (⌘S) y cierra las pestañas que no uses ⇒ R Studio's memory is almost full: save your work (⌘S) and close the tabs you don't use
 R Studio se cerró de golpe y se recuperó solo: se abrió tu último guardado automático. Revisa el documento y guarda (⌘S). ⇒ R Studio closed unexpectedly and recovered by itself: your last autosave was opened. Check the document and save (⌘S).
@@ -12956,6 +12958,61 @@ function pfOverlay() {
 { const _px = pxOverlay; pxOverlay = function () { return _px.apply(this, arguments) + (S.preview ? '' : pfOverlay()); }; }
 window.addEventListener('keydown', e => { if (e.key !== 'Escape' || S.editing) return; if (/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) return; const sel = selObjs(); if (sel.length === 1 && sel[0].pfi) { const fr = pfParent(sel[0].id); if (fr) { e.preventDefault(); e.stopPropagation(); S.sel = [fr.id]; buildPanel(); render(); } } }, true);
 window.__pf = { svg: () => svgDoc(S.pages[S.pg], pageItems(S.pg)), rot: (o, a, x, y) => rotAbout(o, a, x, y), scl: (o, a, b, x, y) => sc(o, a, b, x, y), pfNew, pfPlace, pfLayout, pfSetShape, pfWrapImages, pfTake, pfImg, PF_SHAPES, pfIsFrame };
+/* ============================================================
+   v279 · Soltar una foto de tus archivos ENCIMA de una foto = la reemplaza (en su mismo marco)
+   Usuario: «cuando arrastro una foto al frame quiero que se reemplace, de mis files».
+   Los marcos de foto de R Studio ya se rellenaban al soltar. Pero en los menús (sobre todo los traídos de Affinity) las fotos
+   son imágenes sueltas o dentro de un grupo con máscara: la foto soltada se colocaba ENCIMA como objeto nuevo.
+   Ahora, soltar UNA foto sobre una foto:
+   - la cambia por la nueva en el mismo sitio, tamaño, giro y máscara, rellenando el hueco sin deformar (recorte centrado);
+   - se queda con su nombre de archivo; ⌘Z la devuelve;
+   - con ⌥ (Opción) apretada al soltar, se coloca encima como antes. Las fotos bloqueadas no se cambian.
+   ============================================================ */
+{
+  const isImgFile = f => /^image\//.test(f.type || '') || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?)$/i.test(f.name || '');
+  const lockedUp = id => { let o = findDeep(S.objs, id); if (!o) return true; if (o.locked) return true; const p = (typeof parentOf === 'function') ? parentOf(id) : null; return !!(p && p.locked); };
+  /* la foto que está bajo el puntero (también dentro de grupos y máscaras) */
+  function imgAt(e) {
+    let els = []; try { els = document.elementsFromPoint(e.clientX, e.clientY); } catch (x) { return null; }
+    for (const el of els) {
+      let n = el.closest && el.closest('#content [data-id]');
+      while (n) {
+        const o = findDeep(S.objs, n.dataset.id);
+        if (o && o.type === 'image' && !o.ras && !o.pfi && typeof o.href === 'string' && !o.locked) return o;
+        if (o && o.type !== 'group' && o.type !== 'image') break; /* un texto o una forma tapa: no se mira debajo de ese elemento */
+        n = n.parentElement && n.parentElement.closest('#content [data-id]');
+      }
+      if (el.tagName === 'image') { const g = el.closest('[data-id]'); const o = g && findDeep(S.objs, g.dataset.id); if (o && o.type === 'image' && !o.ras && !o.pfi && !o.locked) return o; }
+    }
+    return null;
+  }
+  /* recorte centrado que rellena la caja sin deformar */
+  function coverCrop(o, nw, nh) {
+    const A = Math.abs(o.w) / Math.max(1e-6, Math.abs(o.h)), a = nw / Math.max(1, nh);
+    if (a > A) { const fx = A / a, m = (1 - fx) / 2 * 100; return { l: m, r: m, t: 0, b: 0 }; }
+    const fy = a / A, m = (1 - fy) / 2 * 100; return { l: 0, r: 0, t: m, b: m };
+  }
+  async function replaceWith(o, file) {
+    const fl = typeof tiffReady === 'function' ? await tiffReady(file) : file; if (!fl) return false;
+    const href = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(fl); });
+    const im = await loadImg(href), nw = im.naturalWidth || 1, nh = im.naturalHeight || 1;
+    o.href = href; o.nw = nw; o.nh = nh; o.crop = coverCrop(o, nw, nh); o.name = file.name || o.name;
+    try { tcache.delete(o.id); } catch (e) { }
+    S.sel = [o.id]; S.lastLabel = 'Reemplazar foto'; commit(); buildPanel(); render();
+    toast(trS('Foto reemplazada') + ': ' + (file.name || '') + ' · ' + trS('⌘Z la devuelve · con ⌥ al soltar se coloca encima'));
+    return true;
+  }
+  $('#stage').addEventListener('drop', e => {
+    const fs = [...((e.dataTransfer && e.dataTransfer.files) || [])];
+    if (fs.length !== 1 || !isImgFile(fs[0]) || e.altKey) return;
+    if (typeof drpHasDoc === 'function' && !drpHasDoc()) return;
+    if (typeof PLACE_IMG !== 'undefined' && PLACE_IMG) return;
+    const o = imgAt(e); if (!o || lockedUp(o.id)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    replaceWith(o, fs[0]).catch(err => { console.error(err); toast(trS('No se pudo leer la imagen')); });
+  }, true);
+  window.__rep = { imgAt, coverCrop, replaceWith };
+}
 /* ============================================================
    v269 · Marcos con foto: al cambiar el tamaño, el marco recorta y la foto NO se deforma (como Affinity)
    Usuario: «en los marcos de fotos, cuando ajusto el tamaño, poder reducir el marco sin deformar la foto, como Affinity».
@@ -27367,6 +27424,19 @@ window.__regresion = async function () {
         } catch (e) { r.err = String(e && e.stack || e); }
         finally { S.objs = o0; S.sel = sel0; S.tab = tab0; S.txTab = tt0; tcache.clear(); render(); buildPanel(); }
         chk('Contorno de letras: fuera / centro / dentro, difuminado y opacidad (pantalla, canvas, PDF/curvas) y para el texto entero en Texto › Trazo', r.svg && r.split && r.canvas && r.caja && r.todo, JSON.stringify(r)); }
+      { /* v279: soltar una foto de los archivos encima de una foto = la reemplaza */
+        const o0 = S.objs.slice(), sel0 = S.sel.slice(); let r = {};
+        try {
+          const mkc = (w, h, c) => { const k = document.createElement('canvas'); k.width = w; k.height = h; const x = k.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, w, h); return k; };
+          const im = mk('image', { href: mkc(40, 40, '#c00').toDataURL('image/png'), cx: S.pages[0].x + 150, cy: S.pages[0].y + 150, w: 100, h: 100, rot: 15, name: 'vieja' }); S.objs.push(im);
+          const blob = await new Promise(ok => mkc(200, 100, '#0a0').toBlob(ok, 'image/png'));
+          await __rep.replaceWith(im, new File([blob], 'nueva.png', { type: 'image/png' }));
+          const c = im.crop || {}; r.href = /^data:image\/png/.test(im.href) && im.name === 'nueva.png'; r.keep = im.w === 100 && im.h === 100 && im.rot === 15 && Math.abs(im.cx - (S.pages[0].x + 150)) < 1e-6;
+          r.crop = Math.abs(c.l - 25) < 1e-6 && Math.abs(c.r - 25) < 1e-6 && !c.t && !c.b;
+          const cc = __rep.coverCrop({ w: 200, h: 100 }, 100, 100); r.crop2 = Math.abs(cc.t - 25) < 1e-6 && Math.abs(cc.b - 25) < 1e-6 && !cc.l;
+        } catch (e) { r.err = String(e && e.stack || e); }
+        finally { S.objs = o0; S.sel = sel0; render(); }
+        chk('Soltar una foto encima de una foto la reemplaza (mismo sitio, tamaño y giro; recorte sin deformar)', r.href && r.keep && r.crop && r.crop2, JSON.stringify(r)); }
       { /* v278: guardar y abrir por partes (documentos enormes, «Invalid string length») */
         const o0 = S.objs.slice(), sel0 = S.sel.slice(), big0 = __rsp.BIG(); let r = {};
         try {
