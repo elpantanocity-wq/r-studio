@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v273</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v274</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -690,7 +690,7 @@ const pageItemsC = i => masterItemsC(S.pages[i]).concat(S.objs);
 const H = { a: [], i: -1 };
 const RREV = new Map(), RTOK = new Map(); let rn = 0;
 const rtok = v => { let t = RTOK.get(v); if (!t) { t = '@r' + (++rn); RTOK.set(v, t); RREV.set(t, v); } return t; };
-const snapshot = full => JSON.stringify({ f: 'pliego', v: 1, pages: S.pages, objs: S.objs, styles: S.styles, presets: S.presets, chst: S.chst && Object.keys(S.chst).length ? S.chst : undefined, swatches: S.swatches, cmyk: S.cmyk && Object.keys(S.cmyk).length ? S.cmyk : undefined, gsw: S.gsw, pals: S.pals && S.pals.length ? S.pals : undefined, symbols: S.symbols || {}, icons: S.icons && S.icons.length ? S.icons : undefined, sel: typeof SEL !== 'undefined' && SEL ? { u: SEL.u || (SEL.u = SEL.cv.toDataURL()), x: SEL.x, y: SEL.y, w: SEL.w, h: SEL.h, k: SEL.k, pg: SEL.pg } : null }, full ? null : (k, v) => ((k === 'href' || k === 'u') && typeof v === 'string' && v.length > 1500 && v.startsWith('data:')) ? rtok(v) : v);
+const snapshot = full => JSON.stringify({ f: 'pliego', v: 1, pages: S.pages, objs: S.objs, styles: S.styles, presets: S.presets, chst: S.chst && Object.keys(S.chst).length ? S.chst : undefined, swatches: S.swatches, cmyk: S.cmyk && Object.keys(S.cmyk).length ? S.cmyk : undefined, gsw: S.gsw, pals: S.pals && S.pals.length ? S.pals : undefined, symbols: S.symbols || {}, icons: S.icons && S.icons.length ? S.icons : undefined, fe: full && window.__fe && window.__fe.on ? window.__fe.payload() : undefined, sel: typeof SEL !== 'undefined' && SEL ? { u: SEL.u || (SEL.u = SEL.cv.toDataURL()), x: SEL.x, y: SEL.y, w: SEL.w, h: SEL.h, k: SEL.k, pg: SEL.pg } : null }, full ? null : (k, v) => ((k === 'href' || k === 'u') && typeof v === 'string' && v.length > 1500 && v.startsWith('data:')) ? rtok(v) : v);
 function restoreSel(s) {
   if (typeof SEL === 'undefined') return; if (!s) { SEL = null; return; } const u = s.u && s.u.startsWith('@r') ? RREV.get(s.u) : s.u; if (!u) { SEL = null; return; }
   if (SEL && SEL.u === u) return; const n = { cv: mkCanvas(Math.max(1, Math.round(s.w * s.k)), Math.max(1, Math.round(s.h * s.k))), x: s.x, y: s.y, w: s.w, h: s.h, k: s.k, u, ants: null, pg: s.pg }; SEL = n;
@@ -16088,7 +16088,7 @@ let EXP_NAME = null, EXP_T = 0; /* nombre elegido en «Guardar como» para la ex
   const canPicker = () => { try { return typeof window.showSaveFilePicker === 'function' && window.top === window.self; } catch (e) { return false; } };
   const clean = (d, name) => { d.dirty = false; if (name) { d.fileName = name; d.name = strip(name); d.saved = true; d.fmt = fmtOf(name); } try { docTabsRefresh(); } catch (e) { } };
   const fmtOf = n => (/\.json$/i.test(n || '') ? 'json' : 'svg');
-  const docText = fmt => (fmt === 'json' ? snapshot(true) : docSvgText());
+  const docText = fmt => { const fe = window.__fe; if (fe) fe.on = true; try { return fmt === 'json' ? snapshot(true) : docSvgText(); } finally { if (fe) fe.on = false; } }; /* v274: con las letras del Mac dentro */
   const FMTS = [['svg', 'SVG editable de R Studio (.svg)'], ['json', 'Proyecto de R Studio (.json)'], ['pdf', 'PDF vectorial (.pdf)'], ['pdfi', 'PDF como imagen (.pdf)'], ['png', 'PNG de la página (.png)'], ['jpg', 'JPEG de la página (.jpg)'], ['webp', 'WebP de la página (.webp)'], ['svgp', 'SVG solo de la página actual (.svg)']];
   const FMT_HINT = { svg: 'Se ve en cualquier programa y en R Studio sigue siendo editable (todas las páginas).', json: 'Proyecto editable de R Studio, como antes.', pdf: 'Para imprimir: texto y formas en vectores.', pdfi: 'Cada página como imagen de alta resolución.', png: 'Imagen de la página actual.', jpg: 'Imagen de la página actual.', webp: 'Imagen de la página actual.', svgp: 'Dibujo de la página actual, sin el proyecto (no editable en R Studio).' };
   const EXPORT = { pdf: () => exportPDFVector(), pdfi: () => exportPDF(), png: () => exportPNG(), jpg: () => exportImage('jpeg'), webp: () => exportImage('webp'), svgp: () => exportSVG() };
@@ -16137,7 +16137,7 @@ let EXP_NAME = null, EXP_T = 0; /* nombre elegido en «Guardar como» para la ex
     const i = m.querySelector('#sv-name'); if (i) { i.focus(); i.select(); } return m;
   }
   async function save(asNew) {
-    const d = cur(); await adjReady().catch(() => { });
+    const d = cur(); await adjReady().catch(() => { }); if (window.__fe) await window.__fe.prep().catch(() => 0);
     if (!asNew) { /* Guardar: el mismo archivo y formato de la última vez */
       if (NAT()) { /* v203: con la ruta completa conocida se guarda ahí mismo y se dice en qué carpeta */
         let p = d.path; if (!p && d.fileName && !d.fh) { try { p = localStorage.getItem('rs-np:' + d.fileName); } catch (e) { } }
@@ -16189,6 +16189,131 @@ let EXP_NAME = null, EXP_T = 0; /* nombre elegido en «Guardar como» para la ex
     }).catch(e => { if (!e || e.name !== 'AbortError') nativeClick.call(inp); });
   };
   window.__guardar = { setDir: h => { SAVEDIR = h; SAVEDIR_OK = true; }, getDir: () => SAVEDIR, native: on => { const o = NAT_ON; if (on !== undefined) NAT_ON = !!on; return o; }, natDir, natSetDir, prettyDir, linkPath, note: savedNote };
+})();
+/* ============================================================
+   v274 · Las letras del Mac viajan dentro del archivo (web e iPad se ven igual)
+   Usuario: «¿puedes poner la misma letra en la web para que no se distorsionen los archivos?»
+   Las fuentes instaladas en el Mac (v159, «Del Mac») no existen en la web ni en el iPad: allí el texto salía con otra
+   letra, más ancha o más estrecha, y los menús se descuadraban. Ahora:
+   - Al GUARDAR (.svg editable o .json) en la app del Mac se meten en el proyecto los archivos de las fuentes del Mac
+     que usa el documento (solo esas familias y los grosores/cursivas usados), comprimidos («fe» en el proyecto).
+   - Al ABRIR el archivo en cualquier sitio (web, iPad, otro Mac) las fuentes que falten se cargan desde el propio
+     archivo: el texto mide y se ve exactamente igual. También sirven para el PDF con letras reales.
+   - Si se vuelve a guardar desde la web, las fuentes que trajo el archivo se conservan (si se siguen usando).
+   - Las de Google no hace falta meterlas: la web las baja sola, como siempre.
+   ============================================================ */
+(() => {
+  const FEM = new Map(); /* "fam|peso|it" → { f, w, it, ps, d (base64 gzip), u8 } */
+  const REG = new Set(); /* caras ya registradas en este navegador */
+  let LOC = null;
+  const it01 = v => (v ? 1 : 0);
+  const key = (f, w, it) => f + '|' + w + '|' + it01(it);
+  const EVERY = new Set(['Arial', 'Georgia', 'Helvetica', 'Times', 'Times New Roman', 'Courier', 'Courier New', 'Verdana']); /* ya están en el iPad, Windows y la web */
+  const isMac = fam => !EVERY.has(fam) && typeof SYSFONTS !== 'undefined' && SYSFONTS.includes(fam) && typeof MACF !== 'undefined' && MACF.has(fam);
+  const wOf = st => (typeof macfWeight === 'function' ? macfWeight(st) : /bold/i.test(st) ? 700 : 400);
+  const itOf = st => /italic|oblique/i.test(st || '');
+  /* ---------- qué caras usa el documento ---------- */
+  function faces() {
+    const need = new Map();
+    const add = (f, w, it) => { if (!f) return; w = +w || 400; const k = key(f, w, it); if (!need.has(k)) need.set(k, { f, w, it: !!it }); };
+    const walk = o => {
+      if (!o) return;
+      if (o.type === 'text') {
+        const fw = +o.fw || 400; add(o.font, fw, o.it); add(o.font, 700, o.it); /* 700: negritas por nombre, «B» de la barra */
+        (o.rs || []).forEach(s => { if (s.f || s.w || s.i != null) add(s.f || o.font, s.w || fw, s.i != null ? s.i : o.it); });
+      }
+      (o.children || []).forEach(walk);
+    };
+    (S.objs || []).forEach(walk);
+    Object.values(S.symbols || {}).forEach(m => m && walk(m.obj));
+    return [...need.values()];
+  }
+  /* ---------- sacar UNA fuente de una colección (.ttc) como archivo suelto ---------- */
+  function psName(u8, base) {
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), nt = dv.getUint16(base + 4);
+    for (let i = 0; i < nt; i++) {
+      const r = base + 12 + i * 16; if (String.fromCharCode(u8[r], u8[r + 1], u8[r + 2], u8[r + 3]) !== 'name') continue;
+      const o = dv.getUint32(r + 8), n = dv.getUint16(o + 2), so = o + dv.getUint16(o + 4);
+      for (let j = 0; j < n; j++) { const q = o + 6 + j * 12, pl = dv.getUint16(q), id = dv.getUint16(q + 6), ln = dv.getUint16(q + 8), of = so + dv.getUint16(q + 10); if (id !== 6) continue; let s = ''; if (pl === 3 || pl === 0) for (let k = 0; k < ln; k += 2) s += String.fromCharCode(dv.getUint16(of + k)); else for (let k = 0; k < ln; k++) s += String.fromCharCode(u8[of + k]); if (s) return s; }
+    }
+    return '';
+  }
+  function single(u8, ps) {
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    if (String.fromCharCode(u8[0], u8[1], u8[2], u8[3]) !== 'ttcf') return u8;
+    const nf = dv.getUint32(8); let base = dv.getUint32(12);
+    for (let i = 0; i < nf; i++) { const b = dv.getUint32(12 + 4 * i); if (ps && psName(u8, b) === ps) { base = b; break; } }
+    const nt = dv.getUint16(base + 4), T = [];
+    for (let i = 0; i < nt; i++) { const r = base + 12 + i * 16; T.push({ r, off: dv.getUint32(r + 8), len: dv.getUint32(r + 12) }); }
+    let size = 12 + 16 * nt; T.forEach(t => { t.no = size; size += (t.len + 3) & ~3; });
+    const out = new Uint8Array(size), ov = new DataView(out.buffer);
+    out.set(u8.subarray(base, base + 12), 0);
+    T.forEach((t, i) => { out.set(u8.subarray(t.r, t.r + 8), 12 + i * 16); ov.setUint32(12 + i * 16 + 8, t.no); ov.setUint32(12 + i * 16 + 12, t.len); out.set(u8.subarray(t.off, t.off + t.len), t.no); });
+    return out;
+  }
+  /* ---------- base64 + gzip ---------- */
+  const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const unb64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+  const pipe = async (u8, S2) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(S2)).arrayBuffer());
+  const gz = u8 => (typeof CompressionStream === 'function' ? pipe(u8, new CompressionStream('gzip')).then(z => ({ z: 1, u: z })) : Promise.resolve({ z: 0, u: u8 }));
+  const ungz = (u8, z) => (z ? pipe(u8, new DecompressionStream('gzip')) : Promise.resolve(u8));
+  /* ---------- en el Mac: leer los archivos de fuente que usa el documento ---------- */
+  async function prep() {
+    const want = faces().filter(q => isMac(q.f) && !FEM.has(key(q.f, q.w, q.it)));
+    if (!want.length || typeof window.queryLocalFonts !== 'function') return 0;
+    if (!LOC) { try { LOC = await window.queryLocalFonts(); } catch (e) { LOC = null; return 0; } }
+    let n = 0;
+    for (const q of want) {
+      const fs = LOC.filter(x => x.family === q.f); if (!fs.length) continue;
+      let c = fs.filter(x => itOf(x.style) === q.it); if (!c.length) c = fs;
+      c.sort((a, b) => Math.abs(wOf(a.style) - q.w) - Math.abs(wOf(b.style) - q.w) || a.style.length - b.style.length);
+      const fd = c[0], ps = fd.postscriptName, w = wOf(fd.style), it = itOf(fd.style);
+      const same = [...FEM.values()].find(e => e.ps === ps);
+      if (same) { FEM.set(key(q.f, q.w, q.it), same); continue; }
+      try {
+        const raw = new Uint8Array(await (await fd.blob()).arrayBuffer()), u8 = single(raw, ps), g = await gz(u8);
+        FEM.set(key(q.f, q.w, q.it), { f: q.f, w, it, ps, z: g.z, d: b64(g.u), u8 }); n++;
+      } catch (e) { console.warn('fuente al archivo', q.f, e); }
+    }
+    return n;
+  }
+  /* lo que va en el proyecto (solo las caras que se siguen usando) */
+  function payload() {
+    const out = {}, seen = new Set();
+    faces().forEach(q => { const e = FEM.get(key(q.f, q.w, q.it)); if (!e || seen.has(e.ps)) return; seen.add(e.ps); out[e.ps] = { f: e.f, w: e.w, it: e.it ? 1 : 0, z: e.z, d: e.d }; });
+    return Object.keys(out).length ? out : undefined;
+  }
+  /* ---------- al abrir: cargar las que falten en este navegador ---------- */
+  const here = fam => { try { return !!(typeof MACF !== 'undefined' && MACF.has(fam)) && document.fonts.check(`16px "${fam}"`); } catch (e) { return false; } };
+  async function load(fe, quiet) {
+    if (!fe || typeof fe !== 'object') return 0;
+    let n = 0;
+    for (const ps of Object.keys(fe)) {
+      const e = fe[ps]; if (!e || !e.f || !e.d) continue;
+      const k = key(e.f, e.w, e.it); if (!FEM.has(k)) FEM.set(k, { f: e.f, w: +e.w || 400, it: !!e.it, ps, z: e.z, d: e.d });
+      if (REG.has(ps) || here(e.f)) continue; REG.add(ps);
+      if (!quiet) { try { IDB.put('fe:' + ps, { f: e.f, w: e.w, it: e.it, z: e.z, d: e.d }); } catch (e2) { } } /* se recuerda: al volver a abrir la web/iPad el documento guardado solo sigue con su letra */
+      try {
+        const u8 = await ungz(unb64(e.d), e.z), ff = new FontFace(e.f, u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength), { weight: String(+e.w || 400), style: e.it ? 'italic' : 'normal' });
+        await ff.load(); document.fonts.add(ff); FEM.get(k).u8 = u8; n++;
+        /* PDF con letras reales: que use este mismo archivo */
+        try { if (window.__pdft) { const F = __pdft.parse(u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength)); if (F) [100, 200, 300, 400, 500, 600, 700, 800, 900].forEach(w => { const pk = e.f + '|' + w + '|' + (e.it ? 1 : 0); if (Math.abs(w - (+e.w || 400)) <= 100 && !__pdft.FILES.has(pk)) __pdft.FILES.set(pk, { list: [F], tried: new Set(['L', 'latin', 'latin-ext', 'cyrillic', 'cyrillic-ext', 'greek', 'greek-ext', 'vietnamese']), fail: false, exists: true }); }); } } catch (e2) { }
+      } catch (err) { REG.delete(ps); console.warn('fuente del archivo', e.f, err); }
+    }
+    if (n) { try { tcache.clear(); } catch (e) { } try { MW_C.clear(); } catch (e) { } try { (S.objs || []).forEach(function w(o) { if (o.type === 'text' && !o.frame) measureText(o, true); (o.children || []).forEach(w); }); } catch (e) { } try { render(); buildPanel(); } catch (e) { } }
+    return n;
+  }
+  /* al arrancar en la web/iPad: las letras que trajeron los archivos abiertos antes */
+  setTimeout(async () => { try { const ks = (await IDB.keys()).filter(k => /^fe:/.test(k)), fe = {}; for (const k of ks) { const v = await IDB.get(k); if (v) fe[k.slice(3)] = v; } if (ks.length) load(fe, true); } catch (e) { } }, 2500); /* después de que se lea la lista de fuentes del Mac */
+  const _lj = loadJSON;
+  loadJSON = function (j, keepSel) {
+    let d = j;
+    if (typeof j === 'string' && j.indexOf('"fe":') >= 0) { try { d = JSON.parse(j); } catch (e) { d = j; } }
+    const r = _lj.call(this, d, keepSel);
+    if (d && typeof d === 'object' && d.fe) load(d.fe).catch(() => { });
+    return r;
+  };
+  window.__fe = { on: false, prep, payload, load, faces, single, FEM };
 })();
 /* ================= Vector estilo Inkscape: Efectos de trazado, Espiral, Editor XML ================= */
 (function () {
@@ -26956,6 +27081,25 @@ window.__regresion = async function () {
         } catch (e) { r.err = String(e && e.stack || e); }
         finally { S.objs = o0; S.sel = sel0; S.tab = tab0; S.txTab = tt0; tcache.clear(); render(); buildPanel(); }
         chk('Contorno de letras: fuera / centro / dentro, difuminado y opacidad (pantalla, canvas, PDF/curvas) y para el texto entero en Texto › Trazo', r.svg && r.split && r.canvas && r.caja && r.todo, JSON.stringify(r)); }
+      { /* v274: las letras del Mac van dentro del archivo y se cargan al abrirlo en la web/iPad */
+        const o0 = S.objs.slice(), sel0 = S.sel.slice(); let r = {};
+        try {
+          if (window.__icons && __icons.load) await __icons.load();
+          const ttf = window.__icoTTF; r.ttf = !!ttf;
+          if (ttf) {
+            const u8 = new Uint8Array(ttf.buffer ? ttf.buffer.slice(ttf.byteOffset || 0, (ttf.byteOffset || 0) + ttf.byteLength) : ttf); let bs = ''; for (let i = 0; i < u8.length; i += 0x8000) bs += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+            const fam = 'RS Prueba FE', fe = { 'RSPruebaFE': { f: fam, w: 400, it: 0, z: 0, d: btoa(bs) } };
+            const tt = mkText(60, 60, 'Hola', { fs: 20, fill: '#000000', font: fam }); S.objs.push(tt);
+            const j = JSON.parse(snapshot(true)); j.fe = fe; loadJSON(JSON.stringify(j)); await wait(600);
+            r.reg = [...document.fonts].some(x => x.family.replace(/["']/g, '') === fam && x.status === 'loaded');
+            __fe.on = true; let s1; try { s1 = JSON.parse(snapshot(true)); } finally { __fe.on = false; }
+            r.guarda = !!(s1.fe && s1.fe.RSPruebaFE && s1.fe.RSPruebaFE.d === fe.RSPruebaFE.d);
+            r.historial = !JSON.parse(snapshot(true)).fe;
+            r.ttc = __fe.single(u8, '') === u8;
+          }
+        } catch (e) { r.err = String(e && e.stack || e); }
+        finally { S.objs = o0; S.sel = sel0; render(); try { await IDB.del('fe:RSPruebaFE'); } catch (e) { } }
+        chk('Las letras del Mac viajan dentro del archivo (se cargan al abrirlo en la web/iPad)', r.ttf && r.reg && r.guarda && r.historial && r.ttc, JSON.stringify(r)); }
       { /* v273: elegir en el lienzo con el panel en Capas abre las opciones; desde la lista de capas se queda; subpestaña Recuadro */
         const o0 = S.objs.slice(), sel0 = S.sel.slice(), tab0 = S.tab, tt0 = S.txTab, m0 = S.mode; let r = {};
         try {
