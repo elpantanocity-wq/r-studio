@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v283</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v284</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -18601,7 +18601,12 @@ function setLeader(v) {
     const gapTxt = sel.v.slice(sel.a, sel.b), o = top(sel.ed), h = o && (o.frame ? chainHead(o) : o);
     if (h && /^[ \t\u00a0]+$/.test(gapTxt)) {
       h.ldr = v; h.ldv = 2; openTextEdit(o, false); const t = $('#ted');
-      if (t.value === sel.v) { t.focus(); t.setRangeText('\t', sel.a, sel.b, 'end'); t.dispatchEvent(new Event('input', { bubbles: true })); }
+      if (t.value === sel.v) {
+        /* v284: todo el hueco de espacios (aunque se eligiera solo un trozo) pasa a tabulador con la línea; si el renglón tiene varios precios, uno antes de cada precio */
+        const ws = c => c === ' ' || c === '\u00a0' || c === '\t'; let a0 = sel.a, z0 = sel.b; while (a0 > 0 && ws(sel.v[a0 - 1])) a0--; while (z0 < sel.v.length && ws(sel.v[z0])) z0++;
+        const ls = sel.v.lastIndexOf('\n', a0 - 1) + 1, le = (k => k < 0 ? sel.v.length : k)(sel.v.indexOf('\n', z0)), line = sel.v.slice(ls, le), ml = line.includes('\t') ? null : pricesMulti(line);
+        t.focus(); if (ml) t.setRangeText(ml, ls, le, 'end'); else t.setRangeText('\t', a0, z0, 'end'); t.dispatchEvent(new Event('input', { bubbles: true }));
+      }
       tcache.delete(h.id); tcache.delete('F' + h.id); S.lastLabel = 'Puntos guía'; render(); buildPanel(); commit(); return;
     }
   }
@@ -18648,9 +18653,17 @@ function setLeader(v) {
 
 /* ----- Formato ▸ Texto ▸ Precios con puntos guía: convierte «Taco ...... $3.50» / «Taco  3.50» en «Taco⇥$3.50» ----- */
 const PRICE_RE = /[ \t]*[.·…_\-–—]*[ \t]+((?:[A-Z]{0,3}\$|€|£)?[ \t]?\d{1,4}(?:[.,]\d{1,2})?(?:[ \t]?(?:€|USD|MXN|EUR))?)[ \t]*$/;
+/* v284: «PLATO   19.99   34.99» → «PLATO\t19.99\t34.99»: solo precios con decimales (así «DON JULIO 1942» no se toma por precio); null si no */
+function pricesMulti(l) {
+  const P = /[ \t]*[.·…_\-–—]*[ \t]+((?:[A-Z]{0,3}\$|€|£)?[ \t]?\d{1,4}[.,]\d{2}(?:[ \t]?(?:€|USD|MXN|EUR))?)[ \t]*$/; let rest = l; const pr = [];
+  for (let m; pr.length < 6 && (m = rest.match(P)) && m.index > 0;) { pr.unshift(m[1].trim()); rest = rest.slice(0, m.index); }
+  rest = rest.replace(/[ .·…_\-–—]+$/, ''); if (pr.length < 2 || !/\p{L}/u.test(rest) || /\d[.,]\d{2}\b/.test(rest)) return null;
+  return rest + '\t' + pr.join('\t');
+}
 function pricesToTabs(text, l0, l1) { /* l0…l1: solo esos renglones (los que tenía elegidos el editor) */
   let n = 0;
-  const out = String(text).split('\n').map((l, li) => { if (l0 != null && (li < l0 || li > l1)) return l; if (l.includes('\t') || !/\S/.test(l)) return l; const m = l.match(PRICE_RE); if (!m || m.index === 0 || !/\p{L}/u.test(l.slice(0, m.index)) || /\d[.,]\d{2}\b/.test(l.slice(0, m.index))) return l; /* varios precios en la línea: se deja igual */ n++; return l.slice(0, m.index).replace(/[ .·…_\-–—]+$/, '') + '\t' + m[1].trim(); }).join('\n');
+  const out = String(text).split('\n').map((l, li) => { if (l0 != null && (li < l0 || li > l1)) return l; if (l.includes('\t') || !/\S/.test(l)) return l; const m = l.match(PRICE_RE); if (!m || m.index === 0 || !/\p{L}/u.test(l.slice(0, m.index))) return l;
+    if (/\d[.,]\d{2}\b/.test(l.slice(0, m.index))) { const r = pricesMulti(l); if (r) n++; return r || l; } /* v284: varios precios al final («CASAMIGOS REPO   19.99     34.99») = un tabulador antes de cada uno, como en PALOMAS */ n++; return l.slice(0, m.index).replace(/[ .·…_\-–—]+$/, '') + '\t' + m[1].trim(); }).join('\n');
   return { text: out, n };
 }
 ACT['tx-prices'] = () => {
@@ -18662,7 +18675,7 @@ ACT['tx-prices'] = () => {
 };
 ACT['tx-ldr-dots'] = () => setLeader('.');
 ACT['tx-ldr-none'] = () => setLeader(' ');
-window.__ldr = { tabRuns, tabMeasure, pricesToTabs, setLeader, sel: v => { LDR_SEL = v; } };
+window.__ldr = { pricesMulti, tabRuns, tabMeasure, pricesToTabs, setLeader, sel: v => { LDR_SEL = v; } };
 /* ================= v115: letras con estilo propio (color, tipo, tamaño, negrita, cursiva, subrayado… por tramo) =================
    El texto (o.text) no cambia: los tramos viven aparte en la cabeza de la cadena de marcos, head.rs = [{a,b,c,f,s,w,i,u,k}]
    (a..b = posiciones en o.text · c color · f tipografía · s tamaño en px · w grosor · i cursiva 1/0 · u subrayado · k espaciado de letras).
@@ -21905,6 +21918,8 @@ window.__ot = { css: otCss, toggle: otToggle };
    ============================================================ */
 const SPELL_KEY = 'pliego.spell';
 const spellOn = () => { try { return localStorage.getItem(SPELL_KEY) !== '0'; } catch (e) { return true; } };
+/* v284: los subrayados rojos del corrector salían en otro renglón (el cuadro de edición no parte las líneas igual que la página) y parecían puntos guía rojos: se apaga una vez; Ver ▸ «Revisar ortografía al escribir» lo vuelve a encender */
+try { if (!localStorage.getItem('rs-spell284')) { localStorage.setItem('rs-spell284', '1'); localStorage.setItem(SPELL_KEY, '0'); } } catch (e) { }
 function tedFix() {
   const t = $('#ted'); if (!t || t.hidden) return;
   try {
@@ -25071,7 +25086,8 @@ const ldmRefresh = h => { (h.frame ? chainOf(h) : [h]).forEach(c => { tcache.del
 function ldrFillSel(sel, v) {
   const gap = sel.v.slice(sel.a, sel.b); if (/[\t\n]/.test(gap) || !new RegExp('^[ \\u00a0\\u200a\\u2060' + LDR_CHARS + ']+$').test(gap)) return false;
   /* todo el hueco de espacios entre dos palabras elegido: como antes (v155), pasa a tabulador con su línea hasta el precio */
-  if (/^[ \u00a0]+$/.test(gap)) { const ws = c => c === ' ' || c === '\u00a0'; let a = sel.a, z = sel.b; while (a > 0 && ws(sel.v[a - 1])) a--; while (z < sel.v.length && ws(sel.v[z])) z++; if (a === sel.a && z === sel.b) return false; }
+  if (/^[ \u00a0]+$/.test(gap)) return false; /* v284: espacios elegidos (todo el hueco o un trozo) = tabulador con su línea (setLeader), no un solo punto */
+  if (0) { const ws = c => c === ' ' || c === '\u00a0'; let a = sel.a, z = sel.b; while (a > 0 && ws(sel.v[a - 1])) a--; while (z < sel.v.length && ws(sel.v[z])) z++; if (a === sel.a && z === sel.b) return false; }
   const o = top(sel.ed), h = o && (o.frame ? chainHead(o) : o); if (!h) return false;
   const u = ldrUnit(Object.assign({}, h, { ldr: v })); if (!u) return false;
   const du = ldmW(h, u.repeat(10)) / 10; if (!(du > .1)) return false;
@@ -27615,6 +27631,12 @@ window.__regresion = async function () {
         } catch (e) { r.err = String(e && e.stack || e); }
         finally { S.objs = o0; S.sel = sel0; S.tab = tab0; S.txTab = tt0; tcache.clear(); render(); buildPanel(); }
         chk('Contorno de letras: fuera / centro / dentro, difuminado y opacidad (pantalla, canvas, PDF/curvas) y para el texto entero en Texto › Trazo', r.svg && r.split && r.canvas && r.caja && r.todo, JSON.stringify(r)); }
+      { /* v284: varios precios separados por espacios pasan a tabuladores (puntos guía); elegir un trozo de los espacios pone la línea en todo el hueco; ortografía apagada una vez */
+        const r = pricesToTabs('CANTARITOS\nDE LA CASA\t14.99\t25.99\n1800 REPO        17.99    29.99\nDON JULIO 1942   79.99  149.99\nTACOS 9.99');
+        const okP = r.text === 'CANTARITOS\nDE LA CASA\t14.99\t25.99\n1800 REPO\t17.99\t29.99\nDON JULIO 1942\t79.99\t149.99\nTACOS\t9.99' && r.n === 3;
+        const fill = __loose.fill({ ed: 'x', a: 0, b: 2, v: '  ' }, '.') === false;
+        chk('Puntos guía: renglones con dos precios separados por espacios pasan a tabuladores; espacios elegidos = línea en todo el hueco (no un solo punto); ortografía apagada', okP && fill && localStorage.getItem('rs-spell284') === '1', JSON.stringify({ okP, fill, t: r.text }));
+      }
       { /* v283: un tope de tabulador sin relleno elegido pone los puntos guía del marco; «Sin relleno» los quita */
         const mw = x => x.length * 6, R = { y: 0, fw: 400 }, run = ld => tabRunsStops(R, 'SPICY STEAK\t9.99', 0, 300, 'start', { fs: 12, tabs: [{ x: 200, al: 'L', ...(ld === undefined ? {} : { ld }) }] }, 0, mw);
         const a = run(undefined), b = run(' '), c = run('-'), dots = o => o.filter(p => p.ld).map(p => p.t).join('');
