@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v277</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v278</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -6710,6 +6710,7 @@ Elegir páginas… ⇒ Choose pages…
 Solo la 1ª ⇒ Only the 1st
 Solo la última ⇒ Only the last
 Recuadro ⇒ Frame
+Abriendo un documento grande… ⇒ Opening a large document…
 La memoria de R Studio está casi llena: guarda tu trabajo (⌘S) y cierra las pestañas que no uses ⇒ R Studio's memory is almost full: save your work (⌘S) and close the tabs you don't use
 R Studio se cerró de golpe y se recuperó solo: se abrió tu último guardado automático. Revisa el documento y guarda (⌘S). ⇒ R Studio closed unexpectedly and recovered by itself: your last autosave was opened. Check the document and save (⌘S).
 Guardando ⇒ Saving
@@ -16101,7 +16102,7 @@ let EXP_NAME = null, EXP_T = 0; /* nombre elegido en «Guardar como» para la ex
   const canPicker = () => { try { return typeof window.showSaveFilePicker === 'function' && window.top === window.self; } catch (e) { return false; } };
   const clean = (d, name) => { d.dirty = false; if (name) { d.fileName = name; d.name = strip(name); d.saved = true; d.fmt = fmtOf(name); } try { docTabsRefresh(); } catch (e) { } };
   const fmtOf = n => (/\.json$/i.test(n || '') ? 'json' : 'svg');
-  const docText = fmt => { const fe = window.__fe; if (fe) fe.on = true; try { return fmt === 'json' ? snapshot(true) : docSvgText(); } finally { if (fe) fe.on = false; PB.step(trS('Escribiendo el archivo…'), .8); } };
+  const docText = fmt => { const fe = window.__fe; if (fe) fe.on = true; try { if (typeof rsSvgParts === 'function') return new Blob(fmt === 'json' ? rsJsonParts(false).parts : rsSvgParts(), { type: SAVE_MIME[fmt] }); return fmt === 'json' ? snapshot(true) : docSvgText(); } /* v278: por partes (documentos enormes) */ finally { if (fe) fe.on = false; PB.step(trS('Escribiendo el archivo…'), .8); } };
   /* v276: barra de progreso del guardado desde el primer instante (antes no salía nada hasta el aviso final) */
   const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));
   const PB = {
@@ -16166,7 +16167,7 @@ let EXP_NAME = null, EXP_T = 0; /* nombre elegido en «Guardar como» para la ex
   }
   async function prepAll() { await adjReady().catch(() => { }); PB.step(trS('Preparando las letras…'), .2); if (window.__fe) await window.__fe.prep().catch(() => 0); PB.step(trS('Preparando el documento…'), .3); await frame(); }
   async function save0(asNew) {
-    const d = cur(); if (!asNew) await PB.start(); await prepAll(); /* como antes: todo listo ANTES del diálogo (el clic sigue «vivo» para el selector de la web) */
+    const d = cur(); await PB.start(); await prepAll(); /* v278: también con «Guardar como» (antes del cuadro tardaba segundos sin decir nada) */ /* como antes: todo listo ANTES del diálogo (el clic sigue «vivo» para el selector de la web) */
     if (!asNew) { /* Guardar: el mismo archivo y formato de la última vez */
       if (NAT()) { /* v203: con la ruta completa conocida se guarda ahí mismo y se dice en qué carpeta */
         let p = d.path; if (!p && d.fileName && !d.fh) { try { p = localStorage.getItem('rs-np:' + d.fileName); } catch (e) { } }
@@ -16198,7 +16199,7 @@ let EXP_NAME = null, EXP_T = 0; /* nombre elegido en «Guardar como» para la ex
   /* v203: al abrir un proyecto de R Studio con su ruta (diálogo del Mac o «Abrir con» del Finder), ⌘S guarda ahí y dice la carpeta */
   const MIME_O = { svg: 'image/svg+xml', json: 'application/json', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', tif: 'image/tiff', tiff: 'image/tiff', heic: 'image/heic' };
   async function linkPath(name, p, text) {
-    const base = strip(name); let own = /\.json$/i.test(name); if (/\.svg$/i.test(name)) own = !!docSvgProject(text || '');
+    const base = strip(name); let own = /\.json$/i.test(name); if (/\.svg$/i.test(name)) own = /<metadata id="pliego-project">/.test(text || ''); /* v278: basta el principio del archivo */
     if (!own || !p) return;
     for (let t = 0; t < 100; t += 1) { await new Promise(r => setTimeout(r, 100)); const d = cur(); if (d && strip(d.name || '') === base) { d.path = p; d.fh = null; d.fileName = name; d.saved = true; d.dirty = false; d.fmt = fmtOf(name); try { localStorage.setItem('rs-np:' + name, p); } catch (e) { } try { docTabsRefresh(); } catch (e) { } return; } }
   }
@@ -16208,7 +16209,7 @@ let EXP_NAME = null, EXP_T = 0; /* nombre elegido en «Guardar como» para la ex
       if (!list || !list.length) return;
       const fl = list.map(it => { const f = new File([it.data], it.name, { type: MIME_O[String(it.name).split('.').pop().toLowerCase()] || '' }); if (it.path) f.rsPath = it.path; return f; });
       S.openNew = true; if (fl.length > 1) return openMany(fl.sort(fileOrder));
-      const it = list[0], f0 = fl[0]; let text = ''; if (/\.svg$/i.test(it.name)) { try { text = await f0.text(); } catch (e) { } }
+      const it = list[0], f0 = fl[0]; let text = ''; if (/\.svg$/i.test(it.name)) { try { text = await f0.slice(0, 1 << 16).text(); } catch (e) { } }
       S.openNew = true; openFile(f0); linkPath(it.name, it.path, text);
     }).catch(e => { console.error(e); _ic2.call(inp); });
   };
@@ -16218,7 +16219,7 @@ let EXP_NAME = null, EXP_T = 0; /* nombre elegido en «Guardar como» para la ex
     window.showOpenFilePicker({ id: 'pliego-abrir', multiple: true }).then(async hs => {
       const fl = await Promise.all(hs.map(h => h.getFile())); S.openNew = true;
       if (fl.length > 1) return openMany(fl.sort(fileOrder));
-      const f0 = fl[0], base = strip(f0.name); let own = /\.json$/i.test(f0.name); if (/\.svg$/i.test(f0.name)) { try { own = !!docSvgProject(await f0.text()); } catch (e) { } } S.openNew = true; openFile(f0);
+      const f0 = fl[0], base = strip(f0.name); let own = /\.json$/i.test(f0.name); if (/\.svg$/i.test(f0.name)) { try { own = /<metadata id="pliego-project">/.test(await f0.slice(0, 1 << 16).text()); } catch (e) { } } S.openNew = true; openFile(f0);
       if (!own) return; for (let t = 0; t < 100; t += 1) { await new Promise(r => setTimeout(r, 100)); const d = cur(); if (d && strip(d.name || '') === base) { d.fh = hs[0]; d.fileName = hs[0].name; d.saved = true; d.dirty = false; d.fmt = fmtOf(hs[0].name); try { await IDB.put('fh:' + hs[0].name, hs[0]); } catch (e) { } try { docTabsRefresh(); } catch (e) { } return; } }
     }).catch(e => { if (!e || e.name !== 'AbortError') nativeClick.call(inp); });
   };
@@ -20996,6 +20997,100 @@ document.addEventListener('change', e => {
   e.stopImmediatePropagation(); const list = [...inp.files].sort(fileOrder); inp.value = ''; openMany(list);
 }, true);
 window.__openMany = openMany;
+/* ============================================================
+   v278 · Guardar y abrir documentos ENORMES por partes («Invalid string length»)
+   Usuario: al guardar el menú de comida (9 páginas, 43 fotos de ~20 Mpx = 364 MB) salía «✗ No se pudo guardar (Invalid
+   string length)». El navegador no deja hacer un texto de más de ~536 millones de letras, y el .svg editable lleva las
+   fotos dos veces (en las páginas y en el proyecto) → ~730 MB de texto de una sola vez.
+   Ahora:
+   - El archivo se arma con trozos (Blob): cada foto es un trozo aparte, nunca se junta todo en un solo texto.
+   - Si el proyecto completo pasa de 300 M letras, cada foto del proyecto va en su propio bloque
+     <metadata id="pliego-img-@fN"> y el proyecto lleva la ficha «@fN» («rsSplit»: 1). Los archivos normales siguen igual.
+   - Abrir lee el archivo a trozos: busca el proyecto y las fotos sin cargar el archivo entero como texto.
+   ============================================================ */
+let RSP_BIG = 300e6;
+const RSP_MK = '<metadata id="pliego-project"><![CDATA[', RSP_END = ']]></metadata>', RSP_IMG = '<metadata id="pliego-img-';
+/* el proyecto en trozos: [{t:texto}|{d:foto}], fotos con su ficha */
+function rsJsonParts(split) {
+  let L = snapshot(); /* ligero: las fotos grandes van como @rN */
+  const fe = window.__fe; if (fe && fe.on) { try { const pl = fe.payload(); if (pl) L = L.slice(0, -1) + ',"fe":' + JSON.stringify(pl) + '}'; } catch (e) { } }
+  if (split) L = L.slice(0, -1) + ',"rsSplit":1}';
+  const parts = [], imgs = [], re = /"(href|u)":"(@r\d+)"/g; let last = 0, m, len = 0;
+  while ((m = re.exec(L))) {
+    const v = RREV.get(m[2]); if (v == null) continue;
+    const a = m.index + m[0].length - m[2].length - 1; parts.push(L.slice(last, a)); len += a - last;
+    const esc = /["\\\u0000-\u001f\u2028\u2029]/.test(v) ? JSON.stringify(v).slice(1, -1) : v;
+    if (split) { const tk = '@f' + m[2].slice(2); parts.push(tk); imgs.push([tk, v]); len += tk.length; }
+    else { parts.push(esc); len += esc.length; }
+    last = m.index + m[0].length - 1;
+  }
+  parts.push(L.slice(last)); len += L.length - last;
+  return { parts, imgs, len };
+}
+/* tamaño del proyecto completo sin armarlo */
+function rsJsonLen() { const r = rsJsonParts(false); return r.len; }
+const rspCdata = s => s.indexOf(']]>') >= 0 ? s.replace(/\]\]>/g, ']]]]><![CDATA[>') : s;
+/* el .svg editable en trozos */
+function rsSvgParts() {
+  let L = S.pages.map((p, i) => [p, i]).filter(([p]) => !p.master); if (!L.length) L = S.pages.map((p, i) => [p, i]);
+  const x0 = Math.min(...L.map(([p]) => p.x)), y0 = Math.min(...L.map(([p]) => p.y)), W = Math.max(...L.map(([p]) => p.x + p.w)) - x0, Hh = Math.max(...L.map(([p]) => p.y + p.h)) - y0;
+  let J = rsJsonParts(false); const split = J.len > RSP_BIG; if (split) J = rsJsonParts(true);
+  const out = [`<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${f(W)}" height="${f(Hh)}" viewBox="0 0 ${f(W)} ${f(Hh)}">${RSP_MK}`];
+  J.parts.forEach(s => out.push(rspCdata(s))); out.push(RSP_END + '\n');
+  if (split) J.imgs.forEach(([tk, v]) => { out.push(`${RSP_IMG}${tk}"><![CDATA[`, rspCdata(v), RSP_END + '\n'); });
+  L.forEach(([p, i]) => { out.push(svgDoc(p, pageItems(i), { idp: 'p' + i }).replace(/^<svg /, `<svg x="${f(p.x - x0)}" y="${f(p.y - y0)}" `), '\n'); });
+  out.push('</svg>\n');
+  return out;
+}
+/* ---------- abrir a trozos ---------- */
+const RSP_DEC = new TextDecoder('latin1'); /* 1 letra = 1 byte: las posiciones son de bytes */
+async function rspFind(file, pat, from, to) {
+  const C = 48 << 20, end = to == null ? file.size : to;
+  for (let p = from; p < end; p += C - pat.length) { const s = RSP_DEC.decode(await file.slice(p, Math.min(end, p + C)).arrayBuffer()); const i = s.indexOf(pat); if (i >= 0) return p + i; if (p + C >= end) break; }
+  return -1;
+}
+const rspUncdata = s => s.indexOf(']]]]><![CDATA[>') >= 0 ? s.replace(/\]\]\]\]><!\[CDATA\[>/g, ']]>') : s;
+/* → { json, map } o null si no es un proyecto de R Studio */
+async function rsReadProject(file) {
+  const head = RSP_DEC.decode(await file.slice(0, 1 << 16).arrayBuffer()), i = head.indexOf(RSP_MK); if (i < 0) return null;
+  const s = i + RSP_MK.length, e = await rspFind(file, RSP_END, s); if (e < 0) return null;
+  const json = rspUncdata(await file.slice(s, e).text()); let map = null;
+  if (/"rsSplit":1\}\s*$/.test(json.slice(-40))) {
+    map = new Map(); let p = e + RSP_END.length;
+    for (let k = 0; k < 100000; k++) {
+      const h2 = RSP_DEC.decode(await file.slice(p, p + 160).arrayBuffer()), t = h2.trimStart(), ws = h2.length - t.length;
+      if (!t.startsWith(RSP_IMG)) break; /* se acabaron las fotos: empiezan las páginas */
+      const jj = t.indexOf('"><![CDATA['); if (jj < 0) break;
+      const tk = t.slice(RSP_IMG.length, jj), ds = p + ws + jj + 11, de = await rspFind(file, RSP_END, ds); if (de < 0) break;
+      map.set(tk, rspUncdata(await file.slice(ds, de).text())); p = de + RSP_END.length;
+    }
+  }
+  return { json, map };
+}
+let RSP_PEND = null;
+/* cambia las fichas @fN por las fotos */
+function rspFill(o, map) { if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) { const v = o[i]; if (typeof v === 'string') { if (v.charCodeAt(0) === 64 && map.has(v)) o[i] = map.get(v); } else if (v && typeof v === 'object') rspFill(v, map); } return; } for (const k in o) { const v = o[k]; if (typeof v === 'string') { if (v.charCodeAt(0) === 64 && map.has(v)) o[k] = map.get(v); } else if (v && typeof v === 'object') rspFill(v, map); } }
+{
+  const _lj = loadJSON;
+  loadJSON = function (j, keepSel) {
+    if (RSP_PEND && !keepSel) { const map = RSP_PEND; RSP_PEND = null; let d = j; try { if (typeof d === 'string') d = JSON.parse(d); rspFill(d, map); delete d.rsSplit; } catch (e) { d = j; } return _lj.call(this, d, keepSel); }
+    return _lj.apply(this, arguments);
+  };
+  const _of2 = openFile;
+  openFile = function (file) {
+    const self = this, args = arguments;
+    if (!file || !/\.svg$/i.test(file.name || '') || (typeof PLACE_IMG !== 'undefined' && PLACE_IMG) || file.size < 150e6) return _of2.apply(self, args);
+    try { toast(trS('Abriendo un documento grande…')); } catch (e) { }
+    rsReadProject(file).then(r => {
+      if (!r) return _of2.apply(self, args);
+      if (r.map && r.map.size) RSP_PEND = r.map;
+      S.openNew = false;
+      _of2.call(self, new File([r.json], file.name.replace(/\.svg$/i, '.json'), { type: 'application/json' }));
+    }).catch(e => { console.error(e); RSP_PEND = null; _of2.apply(self, args); });
+  };
+  window.__openFile = f => openFile(f);
+}
+window.__rsp = { jsonParts: rsJsonParts, svgParts: rsSvgParts, read: rsReadProject, len: rsJsonLen, fill: rspFill, BIG: v => { if (v != null) RSP_BIG = v; return RSP_BIG; } };
 /* ================= v101: color de la interfaz independiente por espacio de trabajo =================
    Layout negro, Vector blanco, Píxel gris, Revelado verde… Cada espacio guarda un color base (localStorage, per-instalación)
    y de él salen todos los tokens de la interfaz; el texto pasa a claro u oscuro según el contraste.
@@ -25074,7 +25169,7 @@ window.__loose = { fill: ldrFillSel, loose: ldrLoose, act: ldrLooseAct, unloose:
           const f = new File([it.data], it.name, { type: MIME[ext] || '' }); if (it.path) f.rsPath = it.path; /* v240: la carpeta del archivo (fotos vinculadas de Affinity) */
           if (typeof PLACE_IMG !== 'undefined') PLACE_IMG = false;
           S.openNew = true; openFile(f);
-          if (it.path && window.__guardar && __guardar.linkPath) { let tx = ''; if (ext === 'svg') { try { tx = await f.text(); } catch (e) { } } __guardar.linkPath(it.name, it.path, tx); } /* v203: ⌘S guarda en ese mismo archivo y dice la carpeta */
+          if (it.path && window.__guardar && __guardar.linkPath) { let tx = ''; if (ext === 'svg') { try { tx = await f.slice(0, 1 << 16).text(); } catch (e) { } } __guardar.linkPath(it.name, it.path, tx); } /* v203: ⌘S guarda en ese mismo archivo y dice la carpeta */
           for (let t = 0; t < 100 && S.openNew; t++) await wait(100); await wait(400);
         } catch (e) { console.error(e); toast('No se pudo abrir ' + it.name); }
       }
@@ -25865,6 +25960,7 @@ const drpRead = (f, how) => new Promise((ok, no) => { const r = new FileReader()
 async function drpOne(f, p, x, y) {
   const n = (f.name || '').toLowerCase(), isSvg = /\.svg$/.test(n) || f.type === 'image/svg+xml';
   if (isSvg) {
+    if (f.size > 150e6) { try { if (/<metadata id="pliego-project">/.test(await f.slice(0, 1 << 16).text())) return 'project'; } catch (e) { } } /* v278: proyecto enorme: no leerlo entero */
     const txt = await drpRead(f, 'text');
     if (typeof docSvgProject === 'function' && docSvgProject(txt)) return 'project';
     let o = null;
@@ -27271,6 +27367,22 @@ window.__regresion = async function () {
         } catch (e) { r.err = String(e && e.stack || e); }
         finally { S.objs = o0; S.sel = sel0; S.tab = tab0; S.txTab = tt0; tcache.clear(); render(); buildPanel(); }
         chk('Contorno de letras: fuera / centro / dentro, difuminado y opacidad (pantalla, canvas, PDF/curvas) y para el texto entero en Texto › Trazo', r.svg && r.split && r.canvas && r.caja && r.todo, JSON.stringify(r)); }
+      { /* v278: guardar y abrir por partes (documentos enormes, «Invalid string length») */
+        const o0 = S.objs.slice(), sel0 = S.sel.slice(), big0 = __rsp.BIG(); let r = {};
+        try {
+          const cv2 = document.createElement('canvas'); cv2.width = 300; cv2.height = 200; const cx2 = cv2.getContext('2d'); for (let i = 0; i < 300; i += 7) { cx2.fillStyle = `hsl(${i},70%,50%)`; cx2.fillRect(i, 0, 7, 200); }
+          const href = cv2.toDataURL('image/png'); r.big = href.length > 1500;
+          const im = mk('image', { href, cx: S.pages[0].x + 200, cy: S.pages[0].y + 200, w: 150, h: 100, rot: 0, name: 'prueba-partes' }); S.objs.push(im);
+          for (const lim of [300e6, 0]) {
+            __rsp.BIG(lim); const blob = new Blob(__rsp.svgParts(), { type: 'image/svg+xml' }), f = new File([blob], 'x.svg');
+            const rr = await __rsp.read(f), d = JSON.parse(rr.json); if (rr.map) __rsp.fill(d, rr.map);
+            const find = a => { let q = null; const w = o => { if (o.name === 'prueba-partes') q = o; (o.children || []).forEach(w); }; a.forEach(w); return q; };
+            const back = find(d.objs); r[lim ? 'normal' : 'partes'] = !!back && back.href === href && (lim ? !rr.map : rr.map && rr.map.size >= 1);
+          }
+          r.json = (() => { const d = JSON.parse(__rsp.jsonParts(false).parts.join('')); return d.f === 'pliego' && d.objs.length === S.objs.length; })();
+        } catch (e) { r.err = String(e && e.stack || e); }
+        finally { __rsp.BIG(big0); S.objs = o0; S.sel = sel0; render(); }
+        chk('Guardar/abrir por partes: el proyecto y sus fotos vuelven igual (normal y con cada foto en su bloque)', r.big && r.normal && r.partes && r.json, JSON.stringify(r)); }
       { /* v276: revisar errores (textos/líneas escondidos) y barra de guardado al instante */
         const o0 = S.objs.slice(), sel0 = S.sel.slice(); let r = {};
         try {
