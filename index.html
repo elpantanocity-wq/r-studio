@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v282</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v283</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -6710,6 +6710,7 @@ Elegir páginas… ⇒ Choose pages…
 Solo la 1ª ⇒ Only the 1st
 Solo la última ⇒ Only the last
 Recuadro ⇒ Frame
+Como el marco (puntos guía) ⇒ Same as the frame (dot leaders)
 Límites de la selección ⇒ Selection Bounds
 Pliego (página) ⇒ Spread
 Márgenes del pliego ⇒ Spread Margins
@@ -18485,7 +18486,7 @@ const tabSig = o => [o.tbr || 0, o.tbw || 0, o.ldgl == null ? '' : o.ldgl, o.ldg
 /* v227: TOPES DE TABULADOR (como Affinity): o.tabs = [{ x (px desde el borde del texto), al: 'L'|'R'|'C'|'D', ld: estilo de relleno ('' = sin relleno) }].
    Cada Tab salta al siguiente tope a la derecha; el trozo se alinea a él y el hueco se llena con el relleno de ese tope.
    Si no queda tope, como antes: el último trozo va al borde derecho con la línea del texto. Sin o.tabs nada cambia. */
-const tsList = (o, xb) => (o.tabs || []).map(s => ({ x: xb + (+s.x || 0), al: s.al || 'L', ld: s.ld == null ? '' : s.ld })).filter(s => isFinite(s.x)).sort((a, b) => a.x - b.x);
+const tsList = (o, xb) => (o.tabs || []).map(s => ({ x: xb + (+s.x || 0), al: s.al || 'L', ld: s.ld == null ? ldrOf(o) : s.ld })) /* v283: un tope sin relleno elegido usa los puntos guía del marco (antes, sin puntos: «no pudo poner los puntos»); «Sin relleno» elegido = ' ' */.filter(s => isFinite(s.x)).sort((a, b) => a.x - b.x);
 const tsDec = s => { const m = /[.,](?=\d+\D*$)/.exec(s); return m ? m.index : s.replace(/\s+$/, '').length; };
 function tsPlace(t, mw, o, x0, x1, xb, cb) {
   const segs = t.split('\t'), parts = segs.map(ldmStrip), ST = tsList(o, xb), last = parts.length - 1; let x = x0 + mw(parts[0]);
@@ -24483,6 +24484,8 @@ window.__expa = EXPA;
   const EXT = { png: 'png', jpeg: 'jpg', webp: 'webp', pdf: 'pdf', svg: 'svg', pdfi: 'pdf' };
   const W0 = { svg: exportSVG, png: exportPNG, img: exportImage, pdf: exportPDFVector, pdfi: exportPDF };
   const O = Object.assign({ fmt: 'png', area: 'page', rng: '', dpi: 0, q: 90, tr: false, reveal: true, pdpi: 216, adv: true, pv: false }, (() => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } })());
+  /* v283: «Abrir el archivo al terminar» abría cada exportación en Illustrator (el programa del Mac para PDF/SVG): se apaga una vez; guardar solo guarda */
+  try { if (!localStorage.getItem('rs-pv283')) { O.pv = false; localStorage.setItem('rs-pv283', '1'); localStorage.setItem(LS, JSON.stringify(O)); } } catch (e) { }
   const save = () => { try { localStorage.setItem(LS, JSON.stringify(O)); } catch (e) { } };
   const M0 = { bleed: 0, marks: 0, reg: 0, bars: 0, info: 0 };
   const PRE = [
@@ -25140,10 +25143,10 @@ window.__loose = { fill: ldrFillSel, loose: ldrLoose, act: ldrLooseAct, unloose:
   /* ---------- panel ---------- */
   function html(h) {
     const K = pxmm(h), T = h.tabs || [];
-    const ldOpts = cur => `<option value=""${!cur ? ' selected' : ''}>Sin relleno</option>` + LDR_OPTS.map(([v, l]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`).join('');
+    const ldOpts = cur => `<option value=""${cur == null ? ' selected' : ''}>${esc(trS('Como el marco (puntos guía)'))}</option><option value=" "${cur === ' ' || cur === '' ? ' selected' : ''}>${esc(trS('Sin relleno'))}</option>` + LDR_OPTS.filter(([v]) => v !== ' ').map(([v, l]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`).join('');
     const rows = T.map((s, i) => `<div class="tb-r" data-i="${i}"><b>${i + 1}</b><input type="number" data-tb="x" min="0" step=".5" value="${r1(s.x / K)}" title="Posición en mm desde el borde izquierdo del texto"><span>mm</span>
       <select data-tb="al" title="Alineación del tope">${AL.map(([v, l, ic]) => `<option value="${v}"${(s.al || 'L') === v ? ' selected' : ''}>${ic} ${l}</option>`).join('')}</select><button type="button" class="btn" data-tb="del" title="Quitar este tope">×</button>
-      <span></span><select data-tb="ld" title="Relleno hasta el tope" class="tb-ld">${ldOpts(s.ld || '')}</select></div>`).join('');
+      <span></span><select data-tb="ld" title="Relleno hasta el tope" class="tb-ld">${ldOpts(s.ld)}</select></div>`).join('');
     return `<div class="shead"><span>Topes de tabulador</span></div>
       <p class="pg-hint">Como en Affinity: cada Tab salta al siguiente tope. Escribiendo, haz clic en la regla de arriba del texto para poner un tope, arrástralo para moverlo, clic encima para cambiar su alineación y arrástralo hacia abajo para quitarlo.</p>
       ${rows || '<p class="pg-hint">Sin topes: el precio va al borde derecho, como siempre.</p>'}
@@ -26456,7 +26459,7 @@ window.__regresion = async function () {
       chk('PDF CMYK con perfil: verde #00a651 ≈ 78/1/88/2 y se ve casi igual, negro = K 100, CMYK escrito se guarda, papel blanco sin tinta', g[0] > .7 && g[0] < .85 && g[1] < .05 && g[2] > .8 && g[3] < .06 && dk < .16 && k.join() === '0,0,0,1' && R === '100/0/0/0' && r0 === '0/0/0/100' && px[0] + px[1] + px[2] + px[3] === 0 && px[7] > 200, JSON.stringify({ g, k, dk, R, r0, px: [...px] })); }
     { /* v227: topes de tabulador como en Affinity (derecha, izquierda, decimal, relleno por tope) y la regla al escribir */
       const p0 = S.pages[S.pg] || S.pages[0], tx = mkText(p0.x + 60, p0.y + 60, 'TACO\t12.50\tPOLLO\t3.5\nGRILLED CHICKEN\t7.99\tSHRIMP\t8.99', { frame: true, w: 500, h: 120 }); tx.fs = 14; S.objs.push(tx);
-      tx.tabs = [{ x: 200, al: 'R', ld: '.' }, { x: 240, al: 'L' }, { x: 440, al: 'D', ld: '·' }]; tcache.delete(tx.id);
+      tx.tabs = [{ x: 200, al: 'R', ld: '.' }, { x: 240, al: 'L', ld: ' ' /* v283: «Sin relleno» elegido */ }, { x: 440, al: 'D', ld: '·' }]; tcache.delete(tx.id);
       const L = textLayout(tx).runs, f = s => L.find(r => r.t === s), pad = tx.pad || 0, m = document.getElementById('meas'); m.setAttribute('style', fontAttr(tx)); const mwd = s => measW(m.getAttribute('style'), s);
       const right = Math.abs(f('12.50').x + f('12.50').w - (pad + 200)) < 1 && Math.abs(f('7.99').x + f('7.99').w - (pad + 200)) < 1;
       const left = Math.abs(f('POLLO').x - (pad + 240)) < 1 && Math.abs(f('SHRIMP').x - (pad + 240)) < 1;
@@ -27612,6 +27615,15 @@ window.__regresion = async function () {
         } catch (e) { r.err = String(e && e.stack || e); }
         finally { S.objs = o0; S.sel = sel0; S.tab = tab0; S.txTab = tt0; tcache.clear(); render(); buildPanel(); }
         chk('Contorno de letras: fuera / centro / dentro, difuminado y opacidad (pantalla, canvas, PDF/curvas) y para el texto entero en Texto › Trazo', r.svg && r.split && r.canvas && r.caja && r.todo, JSON.stringify(r)); }
+      { /* v283: un tope de tabulador sin relleno elegido pone los puntos guía del marco; «Sin relleno» los quita */
+        const mw = x => x.length * 6, R = { y: 0, fw: 400 }, run = ld => tabRunsStops(R, 'SPICY STEAK\t9.99', 0, 300, 'start', { fs: 12, tabs: [{ x: 200, al: 'L', ...(ld === undefined ? {} : { ld }) }] }, 0, mw);
+        const a = run(undefined), b = run(' '), c = run('-'), dots = o => o.filter(p => p.ld).map(p => p.t).join('');
+        chk('Topes de tabulador: sin relleno elegido salen los puntos guía del marco; «Sin relleno» no pone nada; otro estilo pone ese', /\.\s*\./.test(dots(a)) && !dots(b) && /-/.test(dots(c)) && a.some(p => p.t === '9.99' && Math.abs(p.x - 200) < .5), JSON.stringify({ a: dots(a).slice(0, 20), b: dots(b), c: dots(c).slice(0, 10) }));
+      }
+      { /* v283: exportar ya no abre el archivo en otro programa (Illustrator) al terminar */
+        const O = window.__expdlg && __expdlg.O;
+        chk('Exportar no abre el archivo en otro programa al terminar (se apagó «Abrir el archivo al terminar»)', !!O && O.pv === false && localStorage.getItem('rs-pv283') === '1', JSON.stringify(O && { pv: O.pv }));
+      }
       { /* v281: Organizar y Alineación como Affinity */
         const o0 = S.objs.slice(), sel0 = S.sel.slice(); let r = {};
         try {
