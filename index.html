@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v274</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v275</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -6710,6 +6710,8 @@ Elegir páginas… ⇒ Choose pages…
 Solo la 1ª ⇒ Only the 1st
 Solo la última ⇒ Only the last
 Recuadro ⇒ Frame
+Faltan letras en este archivo ⇒ This file is missing fonts
+ábrelo en el Mac con R Studio y guárdalo otra vez: así lleva sus letras dentro ⇒ open it on the Mac with R Studio and save it again: that way it carries its fonts inside
 Contorno de letras ⇒ Letter outline
 Fuera ⇒ Outside
 Dentro ⇒ Inside
@@ -16305,15 +16307,38 @@ let EXP_NAME = null, EXP_T = 0; /* nombre elegido en «Guardar como» para la ex
   }
   /* al arrancar en la web/iPad: las letras que trajeron los archivos abiertos antes */
   setTimeout(async () => { try { const ks = (await IDB.keys()).filter(k => /^fe:/.test(k)), fe = {}; for (const k of ks) { const v = await IDB.get(k); if (v) fe[k.slice(3)] = v; } if (ks.length) load(fe, true); } catch (e) { } }, 2500); /* después de que se lea la lista de fuentes del Mac */
+  /* v275 · archivos guardados ANTES de v274 (sin letras dentro): las que también están en Google se bajan de allí,
+     y si aun así falta alguna se avisa cuál y cómo arreglarlo (abrir en el Mac y guardar otra vez). */
+  const GTRY = new Set();
+  const missing = fam => { try { const c = document.createElement('canvas').getContext('2d'), t = 'AaBbGgMmWw 0123 iIlL'; return ['monospace', 'serif'].every(g => { c.font = `40px ${g}`; const a = c.measureText(t).width; c.font = `40px "${fam}", ${g}`; return Math.abs(c.measureText(t).width - a) < 0.01; }); } catch (e) { return false; } };
+  const usedFams = () => [...new Set(faces().map(q => q.f))].filter(f => f && f !== 'RS Iconos' && !/^(sans-serif|serif|monospace|system-ui|cursive|fantasy)$/.test(f));
+  let chkT = 0;
+  function checkMissing() {
+    clearTimeout(chkT);
+    chkT = setTimeout(() => {
+      const miss = usedFams().filter(missing); if (!miss.length) return;
+      const fresh = miss.filter(f => !GTRY.has(f)); fresh.forEach(f => GTRY.add(f));
+      fresh.forEach(f => { const n = encodeURIComponent(f).replace(/%20/g, '+'); [`family=${n}`, `family=${n}:wght@700`, `family=${n}:ital@1`].forEach(q => { try { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `https://fonts.googleapis.com/css2?${q}&display=swap`; l.onerror = () => l.remove(); document.head.appendChild(l); } catch (e) { } }); });
+      setTimeout(() => {
+        try { usedFams().forEach(f => document.fonts.load(`16px "${f}"`).catch(() => { })); } catch (e) { }
+        setTimeout(() => {
+          const still = usedFams().filter(missing); if (!still.length) { try { tcache.clear(); render(); } catch (e) { } return; }
+          window.__feMissing = still;
+          try { toast(trS('Faltan letras en este archivo') + ': ' + still.join(', ') + ' — ' + trS('ábrelo en el Mac con R Studio y guárdalo otra vez: así lleva sus letras dentro')); clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').hidden = true; }, 10000); } catch (e) { }
+        }, 2500);
+      }, fresh.length ? 1500 : 0);
+    }, 1500);
+  }
   const _lj = loadJSON;
   loadJSON = function (j, keepSel) {
     let d = j;
     if (typeof j === 'string' && j.indexOf('"fe":') >= 0) { try { d = JSON.parse(j); } catch (e) { d = j; } }
     const r = _lj.call(this, d, keepSel);
-    if (d && typeof d === 'object' && d.fe) load(d.fe).catch(() => { });
+    if (d && typeof d === 'object' && d.fe) load(d.fe).catch(() => { }).then(() => { if (!keepSel) checkMissing(); });
+    else if (!keepSel && d && typeof d === 'object' && d.pages) checkMissing();
     return r;
   };
-  window.__fe = { on: false, prep, payload, load, faces, single, FEM };
+  window.__fe = { on: false, checkMissing, missing, prep, payload, load, faces, single, FEM };
 })();
 /* ================= Vector estilo Inkscape: Efectos de trazado, Espiral, Editor XML ================= */
 (function () {
