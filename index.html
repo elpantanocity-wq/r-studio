@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v275</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v276</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -6710,6 +6710,15 @@ Elegir páginas… ⇒ Choose pages…
 Solo la 1ª ⇒ Only the 1st
 Solo la última ⇒ Only the last
 Recuadro ⇒ Frame
+Guardando ⇒ Saving
+Preparando las fotos… ⇒ Preparing photos…
+Preparando las letras… ⇒ Preparing fonts…
+Preparando el documento… ⇒ Preparing the document…
+Escribiendo el archivo… ⇒ Writing the file…
+✓ Guardado ⇒ ✓ Saved
+Revisar errores ⇒ Check for errors
+Revisar errores del documento ⇒ Check the document for errors
+Busca textos escondidos o tapados, líneas que no se ven, textos que no caben, fotos de poca resolución y letras que faltan. ⇒ Finds hidden or covered text, invisible lines, text that doesn't fit, low-resolution photos and missing fonts.
 Faltan letras en este archivo ⇒ This file is missing fonts
 ábrelo en el Mac con R Studio y guárdalo otra vez: así lleva sus letras dentro ⇒ open it on the Mac with R Studio and save it again: that way it carries its fonts inside
 Contorno de letras ⇒ Letter outline
@@ -16090,7 +16099,18 @@ let EXP_NAME = null, EXP_T = 0; /* nombre elegido en «Guardar como» para la ex
   const canPicker = () => { try { return typeof window.showSaveFilePicker === 'function' && window.top === window.self; } catch (e) { return false; } };
   const clean = (d, name) => { d.dirty = false; if (name) { d.fileName = name; d.name = strip(name); d.saved = true; d.fmt = fmtOf(name); } try { docTabsRefresh(); } catch (e) { } };
   const fmtOf = n => (/\.json$/i.test(n || '') ? 'json' : 'svg');
-  const docText = fmt => { const fe = window.__fe; if (fe) fe.on = true; try { return fmt === 'json' ? snapshot(true) : docSvgText(); } finally { if (fe) fe.on = false; } }; /* v274: con las letras del Mac dentro */
+  const docText = fmt => { const fe = window.__fe; if (fe) fe.on = true; try { return fmt === 'json' ? snapshot(true) : docSvgText(); } finally { if (fe) fe.on = false; PB.step(trS('Escribiendo el archivo…'), .8); } };
+  /* v276: barra de progreso del guardado desde el primer instante (antes no salía nada hasta el aviso final) */
+  const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));
+  const PB = {
+    x: () => window.__expl,
+    async start() { const x = PB.x(); if (!x) return; window.__saveBusy = 1; x.show(trS('Guardando')); x.step(trS('Preparando las fotos…'), .05); await frame(); },
+    step(m, f) { const x = PB.x(); if (x && window.__saveBusy) x.step(m, f); },
+    hide() { if (!window.__saveBusy) return; window.__saveBusy = 0; const x = PB.x(); try { x.end(true, ''); } catch (e) { } const el = document.getElementById('exp-status'); if (el) el.hidden = true; },
+    done(name) { if (!window.__saveBusy) return; window.__saveBusy = 0; const x = PB.x(); if (x) x.end(true, trS('✓ Guardado') + (name ? ': ' + name : '')); },
+    fail(m) { if (!window.__saveBusy) return; window.__saveBusy = 0; const x = PB.x(); if (x) x.end(false, '✗ ' + trS('No se pudo guardar') + (m ? ' (' + m + ')' : '')); }
+  };
+  window.__savePB = PB; /* v274: con las letras del Mac dentro */
   const FMTS = [['svg', 'SVG editable de R Studio (.svg)'], ['json', 'Proyecto de R Studio (.json)'], ['pdf', 'PDF vectorial (.pdf)'], ['pdfi', 'PDF como imagen (.pdf)'], ['png', 'PNG de la página (.png)'], ['jpg', 'JPEG de la página (.jpg)'], ['webp', 'WebP de la página (.webp)'], ['svgp', 'SVG solo de la página actual (.svg)']];
   const FMT_HINT = { svg: 'Se ve en cualquier programa y en R Studio sigue siendo editable (todas las páginas).', json: 'Proyecto editable de R Studio, como antes.', pdf: 'Para imprimir: texto y formas en vectores.', pdfi: 'Cada página como imagen de alta resolución.', png: 'Imagen de la página actual.', jpg: 'Imagen de la página actual.', webp: 'Imagen de la página actual.', svgp: 'Dibujo de la página actual, sin el proyecto (no editable en R Studio).' };
   const EXPORT = { pdf: () => exportPDFVector(), pdfi: () => exportPDF(), png: () => exportPNG(), jpg: () => exportImage('jpeg'), webp: () => exportImage('webp'), svgp: () => exportSVG() };
@@ -16139,7 +16159,12 @@ let EXP_NAME = null, EXP_T = 0; /* nombre elegido en «Guardar como» para la ex
     const i = m.querySelector('#sv-name'); if (i) { i.focus(); i.select(); } return m;
   }
   async function save(asNew) {
-    const d = cur(); await adjReady().catch(() => { }); if (window.__fe) await window.__fe.prep().catch(() => 0);
+    try { return await save0(asNew); } catch (e) { console.error(e); PB.fail(e && e.message); }
+    finally { if (window.__saveBusy && !document.querySelector('#sv-name')) PB.done((cur() || {}).fileName); }
+  }
+  async function prepAll() { await adjReady().catch(() => { }); PB.step(trS('Preparando las letras…'), .2); if (window.__fe) await window.__fe.prep().catch(() => 0); PB.step(trS('Preparando el documento…'), .3); await frame(); }
+  async function save0(asNew) {
+    const d = cur(); if (!asNew) await PB.start(); await prepAll(); /* como antes: todo listo ANTES del diálogo (el clic sigue «vivo» para el selector de la web) */
     if (!asNew) { /* Guardar: el mismo archivo y formato de la última vez */
       if (NAT()) { /* v203: con la ruta completa conocida se guarda ahí mismo y se dice en qué carpeta */
         let p = d.path; if (!p && d.fileName && !d.fh) { try { p = localStorage.getItem('rs-np:' + d.fileName); } catch (e) { } }
@@ -16149,13 +16174,18 @@ let EXP_NAME = null, EXP_T = 0; /* nombre elegido en «Guardar como» para la ex
       if (d.fileName && canPicker()) { try { const h = await IDB.get('fh:' + d.fileName); if (h && await perm(h)) { const k = fmtOf(h.name); await write(h, docText(k), k); d.fh = h; clean(d, h.name); return savedNote(h.name, trS('la misma carpeta de donde lo abriste')); } } catch (e) { } }
       if (!canPicker() && d.saved && d.fileName) { await saveFile(d.fileName, docText(fmtOf(d.fileName))); clean(d, d.fileName); return; }
     }
+    PB.hide();
     askFormat(d, async (name, fmt) => {
+      if (EDIT[fmt]) { await PB.start(); PB.step(trS('Preparando el documento…'), .3); let r = null; try { r = await saveAs2(d, name, fmt); } catch (e) { console.error(e); PB.fail(e && e.message); } if (window.__saveBusy) { if (r === 'cancel') PB.hide(); else PB.done(d.fileName || name + '.' + fmt); } return; }
       if (!EDIT[fmt]) { EXP_NAME = name; clearTimeout(EXP_T); EXP_T = setTimeout(() => { EXP_NAME = null; }, 60000); return EXPORT[fmt](); }
-      if (NAT()) { const r = await viaNat(d, fmt, name); if (r) return; }
-      if (canDir()) { const r = await viaDir(d, fmt, name); if (r) return; }
-      if (canPicker()) { const r = await viaPicker(d, fmt, name); if (r) return; }
-      const nm = name + '.' + fmt; await saveFile(nm, docText(fmt)); clean(d, nm);
     });
+  }
+  async function saveAs2(d, fmt0, fmt1) {
+    const name = fmt0, fmt = fmt1;
+    if (NAT()) { const r = await viaNat(d, fmt, name); if (r) return r; }
+    if (canDir()) { const r = await viaDir(d, fmt, name); if (r) return r; }
+    if (canPicker()) { const r = await viaPicker(d, fmt, name); if (r) return r; }
+    const nm = name + '.' + fmt; await saveFile(nm, docText(fmt)); clean(d, nm); return 'ok';
   }
   ACT['save'] = () => save(false); ACT['saveas'] = () => save(true); FNM.save = () => save(false); FNM.saveas = () => save(true);
   window.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.altKey && String(e.key).toLowerCase() === 's') { e.preventDefault(); e.stopPropagation(); save(e.shiftKey); } }, true);
@@ -24559,7 +24589,7 @@ window.__expa = EXPA;
   }
   let SAVING = 0;
   /* al guardarse el archivo (o cancelarlo) se cierra el estado */
-  { const _sn = savedNote; savedNote = function (fileName) { const r = _sn.apply(this, arguments); if (ST && !ST.done) { SAVING = 0; stEnd(true, T('✓ Exportado: ', '✓ Exported: ') + fileName); } return r; }; }
+  { const _sn = savedNote; savedNote = function (fileName) { const r = _sn.apply(this, arguments); if (ST && !ST.done) { SAVING = 0; if (window.__saveBusy) { window.__saveBusy = 0; stEnd(true, T('✓ Guardado: ', '✓ Saved: ') + fileName); } else stEnd(true, T('✓ Exportado: ', '✓ Exported: ') + fileName); } return r; }; }
   const pdfO = () => Object.assign({}, typeof PDFO0 !== 'undefined' ? PDFO0 : {}, window.__pdfOptTmp || window.__pdfOpt || {});
   const vecDpi = () => { const PO = pdfO(); return Math.max(300, PO.rdpi || 0, PO.ds ? (PO.dsTo || 0) : 0, PO.rdoc ? Math.max(...S.pages.map(p => pgDpi(p) || 96)) : 0); };
   const maxPd = () => Math.max(...S.pages.map(p => pgDpi(p) || 96));
@@ -25675,6 +25705,99 @@ Object.assign(ACT, { 'ai-install': ailInstallDlg, 'ai-erase': async () => { awai
   AIL.scan().then(() => { if (S.tab === 'ai') buildPanel(); }).catch(() => { });
 }
 window.__ail = AIL;
+/* ============================================================
+   v276 · Revisar errores: textos y líneas escondidos (y botón en la pestaña IA)
+   Usuario: «agrega una alerta si algún texto está escondido o líneas; pon la opción en IA, revisar errores o algo así».
+   La Comprobación previa (v80) ya avisaba de textos desbordados, fotos de poca resolución, fuentes que faltan…
+   pero se saltaba todo lo oculto. Ahora además avisa de:
+   - Texto en una capa oculta (o dentro de un grupo oculto) o con opacidad 0.
+   - Texto tapado por una foto o forma que está encima.
+   - Texto del mismo color que el fondo de la página, o sin relleno.
+   - Texto desbordado: dice cuántas líneas no caben (quedan escondidas).
+   - Líneas ocultas, con opacidad 0 o con trazo de grosor 0.
+   - Filetes de párrafo apagados con la casilla «Filetes» (no se ven ni se exportan).
+   En la pestaña IA, arriba: «Revisar errores» (abre la lista; clic en una fila va al objeto).
+   ============================================================ */
+{
+  const label = o => '«' + ((o.text || '').slice(0, 28).replace(/\n/g, ' ').trim() || o.name || 'texto') + '»';
+  const hex = c => { if (typeof c !== 'string') return null; let m = /^#([0-9a-f]{3})$/i.exec(c); if (m) return '#' + m[1].split('').map(x => x + x).join('').toLowerCase(); m = /^#([0-9a-f]{6})/i.exec(c); return m ? '#' + m[1].toLowerCase() : null; };
+  const isLine = o => o.type === 'line' || (o.type === 'path' && Array.isArray(o.subs) && o.subs.length && o.subs.every(s => !s.closed) && o.stroke && o.stroke !== 'none');
+  const area = b => Math.max(0, b.w) * Math.max(0, b.h);
+  const inter = (a, b) => { const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y), w = Math.min(a.x + a.w, b.x + b.w) - x, h = Math.min(a.y + a.h, b.y + b.h) - y; return w > 0 && h > 0 ? w * h : 0; };
+  const opaque = o => !o.hidden && (o.op == null || o.op >= .9) && (!o.blend || o.blend === 'normal') && (
+    (o.type === 'image' && !o.pmask && !o.mask && !o.ras && (/^data:image\/jpe?g/i.test(String(o.href || o.src || '')) || /\.jpe?g$/i.test(o.name || ''))) || (typeof pfIsFrame === 'function' && o.type === 'group' && pfIsFrame(o) && pfImg(o)) ||
+    ((o.type === 'rect' || o.type === 'ellipse' || (o.type === 'path' && !isLine(o))) && o.fill && o.fill !== 'none' && typeof o.fill === 'string' && !/^rgba\(.*,\s*0(\.\d+)?\)$/.test(o.fill) && (o.fop == null || o.fop >= .9)));
+  function hiddenChecks() {
+    const out = [], add = (sev, msg, id) => out.push({ sev, msg, id });
+    const pages = S.pages.filter(p => !p.master), pageAt = b => pages.find(p => inter(b, p) > 0);
+    const isPhotoFrame = o => typeof pfIsFrame === 'function' && o.type === 'group' && pfIsFrame(o);
+    /* orden de dibujo, de abajo arriba; los marcos de foto cuentan como una pieza */
+    const flat = [];
+    const cut = (a, b) => { if (!a) return b; if (!b) return a; const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y); return { x, y, w: Math.max(0, Math.min(a.x + a.w, b.x + b.w) - x), h: Math.max(0, Math.min(a.y + a.h, b.y + b.h) - y) }; };
+    const walk = (o, hid, clip) => {
+      const self = !!o.hidden || o.op === 0, h = hid || self;
+      if (self && !hid && o.type === 'group' && !isPhotoFrame(o)) { /* capa o grupo oculto: un solo aviso con lo que esconde */
+        let nt = 0, nl = 0; const cnt = x => { if (x.type === 'text' && String(x.text || '').trim()) nt++; else if (isLine(x)) nl++; (x.children || []).forEach(cnt); }; cnt(o);
+        if (nt || nl) add('warn', `${o.op === 0 ? 'Grupo invisible (opacidad 0)' : 'Capa oculta'} «${o.name || 'sin nombre'}»: esconde ${[nt ? nt + ' texto(s)' : '', nl ? nl + ' línea(s)' : ''].filter(Boolean).join(' y ')}`, o.id);
+      }
+      let box = null; try { box = cut(clip, bb(o)); } catch (e) { }
+      flat.push({ o, h, self: self && !hid, box, masked: !!clip });
+      let cl = clip; [o.clip, o.mask].forEach(m => { if (m && typeof m === 'object' && m.type) { try { cl = cut(cl, bb(m)); } catch (e) { } } }); /* máscara/recorte del grupo: solo cuenta lo que se ve */
+      if (o.type === 'group' && o.children && !isPhotoFrame(o)) o.children.forEach(c => walk(c, h, cl));
+    };
+    S.objs.forEach(o => walk(o, false, null));
+    flat.forEach((it, k) => {
+      const x = it.o, h = it.h;
+      if (x.type === 'text') {
+        const hasTxt = String((x.frame && typeof chainHead === 'function' ? chainHead(x).text : x.text) || '').trim(); if (!hasTxt) return;
+        if (h) { if (it.self) add('warn', (x.op === 0 ? 'Texto invisible (opacidad 0): ' : 'Texto escondido (capa oculta): ') + label(x), x.id); return; }
+        let b; try { b = bb(x); } catch (e) { return; } if (!area(b)) return;
+        const pg = pageAt(b);
+        for (let j = k + 1; j < flat.length; j++) { const y = flat[j]; if (y.h || y.o.type === 'group' && !isPhotoFrame(y.o) || !opaque(y.o)) continue; const c = y.box; if (!c) continue; if (inter(b, c) >= area(b) * .85) { add('warn', 'Texto tapado por ' + (y.o.name ? '«' + y.o.name + '»' : y.o.type === 'image' || y.o.type === 'group' ? 'una foto' : 'una forma') + ': ' + label(x), x.id); break; } }
+        const f = hex(x.fill);
+        if (x.fill === 'none' && !(x.stroke && x.stroke !== 'none')) add('warn', 'Texto sin color de relleno (no se ve): ' + label(x), x.id);
+        else if (f && pg) {
+          /* lo que tiene justo debajo: el último objeto opaco que lo cubre bien; si no hay, el fondo de la página */
+          let under = null; for (let j = k - 1; j >= 0; j--) { const y = flat[j]; if (y.h || y.o.type === 'group' && !isPhotoFrame(y.o) || !opaque(y.o)) continue; const c = y.box; if (!c) continue; if (inter(b, c) >= area(b) * .5) { under = y.o; break; } }
+          const bgc = under ? (under.type === 'image' || under.type === 'group' ? null : hex(under.fill)) : hex(pg.bg);
+          if (bgc && bgc === f) add('warn', 'Texto del mismo color que lo que tiene detrás (no se ve): ' + label(x), x.id);
+        }
+        if (x.frame) { try { const L = textLayout(x); if (L && L.over) add('err', 'Texto desbordado: hay líneas escondidas que no caben en el marco ' + label(x), x.id); } catch (e) { } }
+      } else if (isLine(x)) {
+        const nm = x.name ? '«' + x.name + '»' : 'sin nombre';
+        if (h) { if (it.self) add('warn', (x.op === 0 ? 'Línea invisible (opacidad 0): ' : 'Línea escondida (capa oculta): ') + nm, x.id); }
+        else if (!(x.sw > 0)) add('warn', 'Línea con grosor 0 (no se ve): ' + nm, x.id);
+      }
+    });
+    const prl = document.getElementById('c-prl');
+    if (prl && !prl.checked) { let n = 0; const w = o => { if (o.type === 'text' && (o.pra || o.prb)) n++; (o.children || []).forEach(w); }; S.objs.forEach(w); if (n) add('warn', `Filetes de párrafo apagados: ${n} texto(s) tienen líneas que no se ven ni se exportan (casilla «Filetes», abajo)`, null); }
+    return out;
+  }
+  const _pc = preCheck;
+  preCheck = function () {
+    const base = _pc.apply(this, arguments);
+    let extra = []; try { extra = hiddenChecks(); } catch (e) { console.warn('revisar escondidos', e); }
+    /* el desbordado de siempre se sustituye por el que dice cuántas líneas faltan */
+    const ids = new Set(extra.filter(r => /^Texto desbordado/.test(r.msg)).map(r => r.id));
+    const out = base.filter(r => !(ids.has(r.id) && /^Texto desbordado/.test(r.msg))).concat(extra);
+    return out.sort((a, b) => ({ err: 0, warn: 1, info: 2 }[a.sev] - { err: 0, warn: 1, info: 2 }[b.sev]));
+  };
+  /* botón en la pestaña IA */
+  if (typeof aigPanel === 'function') {
+    const _ap = aigPanel;
+    aigPanel = function (body) {
+      const r = _ap.apply(this, arguments);
+      try {
+        if (!body.querySelector('#rev-sec')) body.insertAdjacentHTML('afterbegin', `<div class="sec" id="rev-sec"><div class="sh"><b>Revisar errores</b></div><p class="hint" style="margin:2px 0 6px">Busca textos escondidos o tapados, líneas que no se ven, textos que no caben, fotos de poca resolución y letras que faltan.</p><div class="row"><button class="btn pri" type="button" data-rev="1" style="flex:1">Revisar errores del documento</button></div></div>`);
+        if (typeof I18N !== 'undefined' && I18N.lang === 'en') I18N.walk(body.querySelector('#rev-sec'));
+      } catch (e) { }
+      return r;
+    };
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-rev]'); if (!b) return; e.preventDefault(); PRE.res = null; ACT['pre-open'](); });
+  ACT['check-errors'] = () => { PRE.res = null; ACT['pre-open'](); };
+  window.__rev = { hiddenChecks };
+}
 /* ============================================================
    v170 · Arrastrar un icono, logo o imagen al programa = colocarlo en la página (como Affinity)
    Antes, soltar un archivo lo «abría»: cada PNG o SVG creaba una página nueva del tamaño del archivo.
@@ -27106,6 +27229,23 @@ window.__regresion = async function () {
         } catch (e) { r.err = String(e && e.stack || e); }
         finally { S.objs = o0; S.sel = sel0; S.tab = tab0; S.txTab = tt0; tcache.clear(); render(); buildPanel(); }
         chk('Contorno de letras: fuera / centro / dentro, difuminado y opacidad (pantalla, canvas, PDF/curvas) y para el texto entero en Texto › Trazo', r.svg && r.split && r.canvas && r.caja && r.todo, JSON.stringify(r)); }
+      { /* v276: revisar errores (textos/líneas escondidos) y barra de guardado al instante */
+        const o0 = S.objs.slice(), sel0 = S.sel.slice(); let r = {};
+        try {
+          const p0 = S.pages[0];
+          const t1 = mkText(p0.x + 40, p0.y + 40, 'Escondido', { fs: 20, fill: '#000000', font: 'Inter' }); t1.hidden = true;
+          const t2 = mkText(p0.x + 40, p0.y + 140, 'Tapado', { fs: 20, fill: '#000000', font: 'Inter' });
+          const rc = mkRect(p0.x + 20, p0.y + 110, 300, 80, { fill: '#ff0000' });
+          const ln = mk('path', { subs: [{ closed: false, segs: [{ x: p0.x + 10, y: p0.y + 300, ix: 0, iy: 0, ox: 0, oy: 0 }, { x: p0.x + 200, y: p0.y + 300, ix: 0, iy: 0, ox: 0, oy: 0 }] }], stroke: '#000000', sw: 2, fill: 'none', hidden: true });
+          S.objs.push(t1, t2, rc, ln);
+          const R = __rev.hiddenChecks(), m = R.map(x => x.msg).join(' | ');
+          r.esc = R.some(x => x.id === t1.id && /escondido/i.test(x.msg)); r.tap = R.some(x => x.id === t2.id && /tapado/i.test(x.msg)); r.lin = R.some(x => x.id === ln.id && /Línea escondida/.test(x.msg));
+          r.ia = (() => { const tb0 = S.tab; S.tab = 'ai'; buildPanel(); const ok = !!document.querySelector('#tabbody [data-rev]'); S.tab = tb0; return ok; })();
+          r.pb = !!window.__savePB; if (r.pb) { await __savePB.start(); r.bar = !!document.getElementById('exp-status') && !document.getElementById('exp-status').hidden; __savePB.done('x.svg'); r.fin = /Guardado|Saved/.test(document.getElementById('exp-status').textContent); }
+          if (!r.esc || !r.tap || !r.lin) r.m = m;
+        } catch (e) { r.err = String(e && e.stack || e); }
+        finally { S.objs = o0; S.sel = sel0; buildPanel(); render(); }
+        chk('Revisar errores: texto escondido, texto tapado y línea escondida; botón en IA; barra de guardado al instante', r.esc && r.tap && r.lin && r.ia && r.pb && r.bar && r.fin, JSON.stringify(r)); }
       { /* v274: las letras del Mac van dentro del archivo y se cargan al abrirlo en la web/iPad */
         const o0 = S.objs.slice(), sel0 = S.sel.slice(); let r = {};
         try {
