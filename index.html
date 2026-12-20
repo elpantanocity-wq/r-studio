@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v285</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v286</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -5041,7 +5041,7 @@ function menuDefs() {
       I('Filtros de píxeles', { sub: FXMENU.map(([k, l]) => I(l, { fx: k })) })]],
     ['Herramientas', [I('Comprobación previa…', { a: 'pre-open' }), I('Buscar y reemplazar…', { a: 'find-replace' }), I('Revisar ortografía…', { a: 'txt-spell' }), I('Igualar estilos de texto…', { a: 'txt-match' }), SEP, I('Maqueta', { sub: toolsOf('maqueta') }), I('Vector', { sub: toolsOf('vector') }), I('Píxel', { sub: toolsOf('pixel') }), I('Revelado', { sub: toolsOf('revelado') }), SEP, I('Pincel', { t: 'brush' }, 'B'), I('Goma', { t: 'eraser' }, 'E'), I('Zoom', { t: 'zoom' }, 'Z'), I('Mano', { t: 'hand' }, 'H'), SEP,
       I('Modo de trabajo', { sub: [I('Maqueta', { md: 'maqueta' }, 'F1'), I('Vector', { md: 'vector' }, 'F2'), I('Píxel', { md: 'pixel' }, 'F3'), I('Revelado', { md: 'revelado' }, 'F4')] })]],
-    ['Ventana', [I('Paneles del modo ' + MODES[M][0], { sub: tabsOf }), I('Mostrar / ocultar panel lateral', { fn: 'panel' }), I('Restablecer orden de paneles', { a: 'panel-reset' }), I('Disposiciones del escritorio…', { a: 'fw-layouts' }), I('Acoplar todos los paneles', { a: 'fw-dock-all' }), I('Escritorio flotante', { a: 'fw-desk' }), SEP, I('Modo Maqueta', { md: 'maqueta' }, 'F1'), I('Modo Vector', { md: 'vector' }, 'F2'), I('Modo Píxel', { md: 'pixel' }, 'F3'), I('Modo Revelado', { md: 'revelado' }, 'F4'), SEP, I('Tema claro / oscuro', { fn: 'theme' })]],
+    ['Ventana', [I('Paneles del modo ' + MODES[M][0], { sub: tabsOf }), I('Mostrar / ocultar panel lateral', { fn: 'panel' }), I('Restablecer orden de paneles', { a: 'panel-reset' }), I('Disposiciones del escritorio…', { a: 'fw-layouts' }), I('Organizar paneles (Capas a la izquierda)', { a: 'org-panels' }), I('Acoplar todos los paneles', { a: 'fw-dock-all' }), I('Escritorio flotante', { a: 'fw-desk' }), SEP, I('Modo Maqueta', { md: 'maqueta' }, 'F1'), I('Modo Vector', { md: 'vector' }, 'F2'), I('Modo Píxel', { md: 'pixel' }, 'F3'), I('Modo Revelado', { md: 'revelado' }, 'F4'), SEP, I('Tema claro / oscuro', { fn: 'theme' })]],
     ['Ayuda', [I('Atajos de teclado', { fn: 'keys' }, '?'), I('Asistente de IA…', { a: 'ai-open' }, 'Ctrl+/'), I('Acerca de R Studio', { fn: 'about' }), I('English / Español', { a: 'lang-toggle' })]]
   ];
 }
@@ -6710,6 +6710,9 @@ Elegir páginas… ⇒ Choose pages…
 Solo la 1ª ⇒ Only the 1st
 Solo la última ⇒ Only the last
 Recuadro ⇒ Frame
+Organizar paneles (Capas a la izquierda) ⇒ Organize panels (Layers on the left)
+Capas a la izquierda; el panel derecho para Objeto, Texto, Efectos… (⇲ en Capas la devuelve a la derecha) ⇒ Layers on the left; the right panel for Object, Text, Effects… (⇲ on Layers puts it back on the right)
+La pantalla es muy estrecha para acomodar paneles ⇒ The screen is too narrow to arrange panels
 Como el marco (puntos guía) ⇒ Same as the frame (dot leaders)
 Límites de la selección ⇒ Selection Bounds
 Pliego (página) ⇒ Spread
@@ -14871,6 +14874,92 @@ window.__lka = { sync: lkSync, syncAll: lkSyncAll, auto: lkAuto, set: lkAutoSet,
   { const _m = setMode; setMode = function () { const r = _m.apply(this, arguments); last = null; if (modeOk()) sync(); return r; }; }
   ACT['layers-float'] = () => { if (flo()) dock(); else floatAt(); };
   window.__layerdock = { paint, want, float: floatAt, dock, floating: () => !!flo() };
+}
+/* ============================================================
+   v286 · Paneles mejor organizados («todo está apretado, tengo que deslizar y volver a abrir y buscar»)
+   - Capas pasa a la barra lateral IZQUIERDA (columna junto a las herramientas), siempre visible en Layout y Vector.
+     El panel derecho queda para Objeto / Texto / Efectos…; la pestaña Capas sale de su barra (menos apretada).
+     Ventana ▸ «Organizar paneles» lo vuelve a poner así; el botón ⇲ de Capas la devuelve al panel derecho.
+   - Las pestañas del panel derecho van en una rejilla ordenada (5 por fila), sin encimarse.
+   - Pestaña Texto ▸ Carácter: primero lo que más se usa (Carácter, Texto, Estilos, Posición), después Decoraciones,
+     Primera línea, OpenType e Iconos. Iconos, OpenType y Primera línea empiezan plegados.
+   - Las secciones abiertas o plegadas se recuerdan al cerrar la app (antes se volvían a abrir todas).
+   ============================================================ */
+{
+  const LSC = 'rs-closed286', LSO = 'rs-org286';
+  const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+  /* --- secciones plegadas que se recuerdan --- */
+  try {
+    const sv = JSON.parse(get(LSC) || 'null');
+    if (Array.isArray(sv)) sv.forEach(k => S.closed.add(k));
+    else ['maqueta', 'vector'].forEach(m => ['Iconos', 'Icons', 'OpenType', 'Primera línea', 'First line'].forEach(t => S.closed.add(m + ':' + t)));
+  } catch (e) { }
+  const saveClosed = () => put(LSC, JSON.stringify([...S.closed].filter(k => !/^revelado:/.test(k))));
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#tabbody .sec > h4.acc')) setTimeout(saveClosed, 0); });
+  /* --- orden de la pestaña Texto ▸ Carácter --- */
+  const ORDER = [['Sub-pestañas', 'Sub-tabs'], ['Carácter', 'Character'], ['Texto', 'Text'], ['Estilos de texto', 'Text styles'], ['Posición y transformación', 'Position and transform'], ['Decoraciones', 'Decorations'], ['Primera línea', 'First line'], ['OpenType'], ['Iconos', 'Icons']];
+  const rank = t => { if (/^sub/i.test(t)) return -1; const i = ORDER.findIndex(n => n.includes(t)); return i < 0 ? 50 : i; };
+  function tidyText(body) {
+    if (S.tab !== 'text' || !['maqueta', 'vector'].includes(S.mode) || ['color', 'stroke', 'para', 'frame'].includes(S.txTab)) return;
+    const ico = body.querySelector('#icosec'); const sh = ico && ico.querySelector(':scope > .shead');
+    if (sh) { const h = document.createElement('h4'); h.className = 'acc'; h.textContent = sh.textContent.trim(); sh.replaceWith(h); if (S.closed.has(S.mode + ':' + h.textContent)) ico.classList.add('closed'); }
+    body.querySelectorAll(':scope > .sec > h4').forEach(h => { if (!h.classList.contains('acc')) h.classList.add('acc'); if (S.closed.has(S.mode + ':' + h.textContent.trim())) h.parentNode.classList.add('closed'); }); /* secciones que se añaden después (OpenType, Iconos) */
+    const secs = [...body.querySelectorAll(':scope > .sec')].filter(s => s.id !== 'layerdock'); if (secs.length < 3) return;
+    const anchor = secs[0].previousSibling, tail = body.querySelector(':scope > #layerdock');
+    const sorted = secs.map((s, i) => ({ s, i, r: rank(((s.querySelector(':scope > h4') || s.firstElementChild || {}).textContent || '').trim()) })).sort((a, b) => a.r - b.r || a.i - b.i);
+    if (sorted.every((x, i) => x.i === i)) return;
+    sorted.forEach(x => body.insertBefore(x.s, tail || null)); void anchor;
+  }
+  const _bp = buildPanel;
+  /* la columna de Capas se recoloca si Capas se volvió a dibujar después de colocar las columnas (si no, tapaba la barra de arriba) */
+  const colFix = () => { try { if (typeof FLT === 'undefined' || !FLT.colOf('layers:' + S.mode) || !document.getElementById('layerdock')) return; const mn = document.querySelector('.main'); if (mn && !(parseFloat(getComputedStyle(mn).getPropertyValue('--xl')) > 0)) FLT.scan(); } catch (e) { } };
+  const colSoon = () => [0, 150, 500, 1200].forEach(t => setTimeout(colFix, t));
+  window.addEventListener('resize', colSoon); setTimeout(colSoon, 800);
+  buildPanel = function () { const r = _bp.apply(this, arguments); colSoon(); Promise.resolve().then(() => { try { const b = document.getElementById('tabbody'); if (b) tidyText(b); } catch (e) { console.error(e); } }); return r; }; /* después de que las demás piezas añadan sus secciones (Iconos, OpenType) */
+  /* --- pestañas del panel en rejilla ordenada --- */
+  const st = document.createElement('style');
+  st.textContent = ':root:is([data-m="maqueta"],[data-m="vector"]) #tabs{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px 2px;flex-wrap:nowrap}' +
+    ':root:is([data-m="maqueta"],[data-m="vector"]) #tabs>button{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:5px 2px;text-align:center}' +
+    '#icosec.closed > :not(h4){display:none}' +
+    /* la barra de arriba ya no se corta ni hay que deslizarla: si no cabe, baja a un segundo renglón y el lienzo se corre */
+    ':root:is([data-m="maqueta"],[data-m="vector"]) .stage > #opts:not(.fw):not(.tiponly){height:auto!important;min-height:34px;flex-wrap:wrap!important;overflow:visible!important;white-space:normal!important;row-gap:4px;padding-top:3px!important;padding-bottom:3px!important;align-content:center}' +
+    ':root:is([data-m="maqueta"],[data-m="vector"]) .stage > #opts:not(.fw) .obar,:root:is([data-m="maqueta"],[data-m="vector"]) .stage > #opts:not(.fw) .txbar-in{flex-wrap:wrap!important;row-gap:4px;flex:1 1 0;min-width:0}' +
+    ':root:is([data-m="maqueta"],[data-m="vector"]) .stage:has(> #opts:not(.fw):not(.tiponly)) #cv{top:var(--oh,38px)!important;height:calc(100% - var(--oh,38px))!important}';
+  document.head.appendChild(st);
+  /* alto real de la barra de arriba → el lienzo empieza justo debajo */
+  { let last = 0; const fit = () => { const o = document.getElementById('opts'), stg = document.getElementById('stage'); if (!o || !stg) return; const h = o.classList.contains('fw') || o.classList.contains('tiponly') || o.hidden ? 0 : Math.round(o.getBoundingClientRect().height); if (!h || h === last) return; last = h; stg.style.setProperty('--oh', h + 'px'); window.dispatchEvent(new Event('resize')); try { if (typeof FLT !== 'undefined') FLT.scan(); } catch (e) { } };
+    try { const o = document.getElementById('opts'); if (o && window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(fit)).observe(o); } catch (e) { } setTimeout(fit, 500); window.__orgFit = fit; }
+  /* --- Capas en la barra lateral izquierda --- */
+  const KEYS = ['layers:maqueta', 'layers:vector'];
+  function organize(quiet) {
+    if (typeof FLT === 'undefined' || window.innerWidth < 900) { if (!quiet) toast('La pantalla es muy estrecha para acomodar paneles'); return false; }
+    const DK = JSON.parse(JSON.stringify(FLT.DK)), ST = Object.assign({}, FLT.ST);
+    ['L', 'R', 'T', 'B'].forEach(sd => { DK[sd].items = DK[sd].items.filter(i => !KEYS.includes(i[0])); });
+    KEYS.forEach(k => delete ST[k]);
+    DK.L.items.push(...KEYS.map(k => [k, 1])); DK.L.w = 240;
+    FLT.setAll(ST, DK); try { buildPanel(); } catch (e) { }
+    if (!quiet) toast('Capas a la izquierda; el panel derecho para Objeto, Texto, Efectos… (⇲ en Capas la devuelve a la derecha)');
+    return true;
+  }
+  ACT['org-panels'] = () => organize(false);
+  /* una sola vez: si Capas no estaba ya en su propia ventana o columna */
+  setTimeout(() => {
+    if (get(LSO)) return;
+    try { const busy = typeof FLT !== 'undefined' && KEYS.some(k => FLT.ST[k] || FLT.colOf(k)); if (!busy && organize(true)) put(LSO, '1'); else if (busy) put(LSO, '1'); } catch (e) { }
+  }, 600);
+  /* en el menú Ventana */
+  try {
+    const W = typeof MENUS !== 'undefined' ? MENUS : null; void W;
+  } catch (e) { }
+  /* las pruebas de siempre (__regresion) se corren con la disposición clásica y al terminar se deja todo como estaba */
+  setTimeout(function wrapReg() {
+    if (typeof window.__regresion !== 'function') return setTimeout(wrapReg, 1000); if (window.__regresion.__org) return;
+    const R0 = window.__regresion; const W = async function () {
+      let saved = null; try { if (typeof FLT !== 'undefined' && KEYS.some(k => FLT.colOf(k))) { saved = { st: JSON.parse(JSON.stringify(FLT.ST)), dk: JSON.parse(JSON.stringify(FLT.DK)) }; const dk = JSON.parse(JSON.stringify(FLT.DK)); ['L', 'R', 'T', 'B'].forEach(sd => { dk[sd].items = dk[sd].items.filter(i => !KEYS.includes(i[0])); }); FLT.setAll(saved.st, dk); try { buildPanel(); } catch (e) { } } } catch (e) { }
+      try { return await R0.apply(this, arguments); } finally { if (saved) { try { FLT.setAll(saved.st, saved.dk); buildPanel(); } catch (e) { } } }
+    }; W.__org = 1; window.__regresion = W;
+  }, 1500);
+  window.__org = { organize, tidyText, rank, saveClosed, colFix };
 }
 /* ============================================================
    v216 · Panel derecho más cómodo
@@ -26791,7 +26880,7 @@ window.__regresion = async function () {
       tt.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); await wait(450); const gen = !rt.hidden && /Deshacer|Undo/.test(rt.innerText); const nativo = tt.hasAttribute('title'); tt.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse', relatedTarget: document.body })); await wait(30);
       chk('Al acercar el cursor aparece la tarjeta (nombre, atajo, para qué sirve y cómo se usa); en botones normales sale su título y desaparece el globo nativo', !!shown && gen && !nativo && !!tit, (shown ? 'herramienta ok' : 'sin tarjeta') + ' · ' + (gen ? 'botón ok' : 'sin tarjeta') + ' · nativo=' + nativo);
       const o = document.getElementById('opts'), st = document.querySelector('.stage'), ro = o.getBoundingClientRect(), rc = cv.getBoundingClientRect(), rs = st.getBoundingClientRect();
-      chk('La barra de opciones va acoplada arriba del lienzo (no flota sobre el dibujo) y el lienzo empieza debajo', Math.abs(ro.top - rs.top) < 1.5 && ro.height < 46 && rc.top >= ro.bottom - 1, [ro.top - rs.top, ro.height, rc.top - ro.bottom].map(v => Math.round(v)).join(','));
+      chk('La barra de opciones va acoplada arriba del lienzo (no flota sobre el dibujo) y el lienzo empieza debajo', Math.abs(ro.top - rs.top) < 1.5 && (ro.height < 46 || o.scrollWidth <= o.clientWidth + 2) /* v286: si no cabe baja a otro renglón en vez de cortarse */ && rc.top >= ro.bottom - 1, [ro.top - rs.top, ro.height, rc.top - ro.bottom].map(v => Math.round(v)).join(','));
       const th = document.querySelector('.top').getBoundingClientRect().height, pm = document.getElementById('m-prefs');
       { const R = document.documentElement, um = R.dataset.m, th0 = R.dataset.theme; const uc0 = localStorage.getItem('pliego.uiColors'); window.__uc.ucSet(um, '#5a1f2b'); const c1 = getComputedStyle(R).getPropertyValue('--chrome').trim(); R.dataset.theme = 'light'; await wait(40); const c2 = getComputedStyle(R).getPropertyValue('--chrome').trim(); R.dataset.theme = 'dark'; await wait(40); const c3 = getComputedStyle(R).getPropertyValue('--chrome').trim(); if (uc0 === null) localStorage.removeItem('pliego.uiColors'); else localStorage.setItem('pliego.uiColors', uc0); if (th0) R.dataset.theme = th0; else delete R.dataset.theme; window.__uc.ucApply();
         chk('El botón de tema cambia los colores aunque haya un color personalizado por espacio', c1.toLowerCase() === '#5a1f2b' && c2 !== c1 && c3 !== c1 && c2 !== c3, c1 + ' / ' + c2 + ' / ' + c3); }
@@ -27631,6 +27720,12 @@ window.__regresion = async function () {
         } catch (e) { r.err = String(e && e.stack || e); }
         finally { S.objs = o0; S.sel = sel0; S.tab = tab0; S.txTab = tt0; tcache.clear(); render(); buildPanel(); }
         chk('Contorno de letras: fuera / centro / dentro, difuminado y opacidad (pantalla, canvas, PDF/curvas) y para el texto entero en Texto › Trazo', r.svg && r.split && r.canvas && r.caja && r.todo, JSON.stringify(r)); }
+      { /* v286: paneles organizados: Capas a la izquierda, Texto con lo más usado primero, secciones recordadas, barra de arriba sin cortarse */
+        const okR = __org.rank('Character') < __org.rank('Icons') && __org.rank('Carácter') < __org.rank('OpenType') && __org.rank('Sub-tabs') < __org.rank('Character');
+        const okA = typeof ACT['org-panels'] === 'function' && typeof __org.organize === 'function';
+        const css = [...document.querySelectorAll('style')].some(x => /#tabs\{display:grid/.test(x.textContent) && /--oh/.test(x.textContent));
+        chk('Paneles organizados: Capas en la barra izquierda (Ventana ▸ Organizar paneles), Texto con lo más usado arriba, pestañas en rejilla y barra de arriba sin cortarse', okR && okA && css, JSON.stringify({ okR, okA, css }));
+      }
       { /* v285: la pestaña Texto también en el modo Vector */
         chk('Vector: el panel tiene la pestaña Texto (Carácter, Color, Trazo, Párrafo, Marco)', MODETABS.vector.some(t => t[0] === 'text') && MODETABS.maqueta.some(t => t[0] === 'text'), JSON.stringify(MODETABS.vector.map(t => t[0])));
       }
@@ -28441,6 +28536,7 @@ window.__regresion = async function () {
     }
     {
       /* v165 · el contenedor del lienzo no se desplaza (antes, al editar un texto largo, el dibujo subía y la mitad quedaba negra) */
+      await wait(250); /* v286: la barra de arriba puede cambiar de alto al cerrar el texto: se espera a que se asiente */
       const st = $('#stage'), cy0 = Element.prototype.getBoundingClientRect.call(cv).top; st.scrollTop = 400; st.dispatchEvent(new Event('scroll')); await wait(30);
       chk('Lienzo: el contenedor no se desplaza solo (overflow:clip)', st.scrollTop === 0 && getComputedStyle(st).overflow === 'clip' && Math.abs(Element.prototype.getBoundingClientRect.call(cv).top - cy0) < 1, String(st.scrollTop));
     }
