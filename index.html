@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v287</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v289</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -5013,12 +5013,12 @@ function menuDefs() {
   const M = S.mode, tabsOf = MODETABS[M].map(([t, l]) => I(l, { tab: t, chkTab: t }));
   const toolsOf = m => MODES[m][1].map(k => I(TOOLNAME(k), { t: k }, TOOLKEY(k)));
   return [
-    ['Archivo', [I('Nuevo documento', { c: '#b-new' }), I('Abrir…', { c: '#b-open' }, 'SVG, imagen, proyecto o IDML'), I('Documentos recientes…', { fn: 'recover' }), I('Guardar', { fn: 'save' }, 'Ctrl+S'), I('Guardar como…', { fn: 'saveas' }, 'Ctrl+Shift+S'), I('Importar varias fotos…', { a: 'ph-import' }), I('Fotos vinculadas o incrustadas…', { a: 'lnk-mgr' }, 'Vincular las fotos a archivos en una carpeta (el documento va más ligero) o meterlas en el documento'), I('Cargar el cartel de ejemplo', { c: '#b-sample' }), I('Configuración del documento…', { a: 'doc-setup' }), I('Nueva página…', { a: 'pg-new' }), I('Tamaño de la página…', { a: 'pg-size' }), I('Tamaño del documento…', { a: 'doc-size' }), I('Páginas enfrentadas (pliegos)…', { a: 'pg-facing' }), SEP,
-      I('Exportar…', { a: 'export-dlg' }, '⌥⇧⌘S'), I('Exportar', { sub: [I('SVG de la página', { a: 'exp-svg' }), I('PNG de la página (2×)', { a: 'exp-png' }), I('JPEG', { a: 'exp-jpg' }), I('WebP', { a: 'exp-webp' }), I('PDF vectorial', { a: 'exp-pdf' }), I('PDF para imprenta: marcas, sangrado, pliegos…', { a: 'pdf-opts' }), I('PDF como imagen', { a: 'exp-pdfi' }), I('Proyecto editable (.json)', { a: 'exp-json' }), I('InDesign / Affinity (.idml)', { a: 'exp-idml' })] }), I('Exportar selección…', { a: 'exp-sel' })]],
+    ['Archivo', [I('Nuevo documento', { c: '#b-new' }), I('Abrir…', { c: '#b-open' }, 'SVG, imagen, proyecto o IDML'), I('Documentos recientes…', { fn: 'recover' }), SEP, I('Guardar', { fn: 'save' }, 'Ctrl+S'), I('Guardar como…', { fn: 'saveas' }, 'Ctrl+Shift+S'), SEP, I('Importar varias fotos…', { a: 'ph-import' }), I('Fotos vinculadas o incrustadas…', { a: 'lnk-mgr' }, 'Vincular las fotos a archivos en una carpeta (el documento va más ligero) o meterlas en el documento'), I('Cargar el cartel de ejemplo', { c: '#b-sample' }), SEP, I('Configuración del documento…', { a: 'doc-setup' }), I('Nueva página…', { a: 'pg-new' }), I('Tamaño de la página…', { a: 'pg-size' }), I('Tamaño del documento…', { a: 'doc-size' }), I('Páginas enfrentadas (pliegos)…', { a: 'pg-facing' }), SEP,
+      I('Exportar…', { a: 'export-dlg' }, '⌥⇧⌘S'), I('Exportar rápido', { sub: [I('SVG de la página', { a: 'exp-svg' }), I('PNG de la página (2×)', { a: 'exp-png' }), I('JPEG', { a: 'exp-jpg' }), I('WebP', { a: 'exp-webp' }), I('PDF vectorial', { a: 'exp-pdf' }), I('PDF para imprenta: marcas, sangrado, pliegos…', { a: 'pdf-opts' }), I('PDF como imagen', { a: 'exp-pdfi' }), I('Proyecto editable (.json)', { a: 'exp-json' }), I('InDesign / Affinity (.idml)', { a: 'exp-idml' })] }), I('Exportar selección…', { a: 'exp-sel' })]],
     ['Edición', [I('Deshacer', { fn: 'undo' }, 'Ctrl+Z'), I('Rehacer', { fn: 'redo' }, 'Ctrl+Shift+Z'), SEP, I('Cortar', { fn: 'cut' }), I('Copiar', { fn: 'copy' }, 'Ctrl+C'), I('Pegar', { fn: 'paste' }, 'Ctrl+V'), I('Duplicar', { a: 'dup' }, 'Ctrl+J'), I('Borrar', { a: 'del' }, 'Supr'), SEP, I('Buscar y reemplazar…', { a: 'find-replace' }, 'Ctrl+H'), I('Seleccionar todo', { fn: 'selall' }, 'Ctrl+A'), I('Deseleccionar', { fn: 'desel' }, 'Ctrl+D'), SEP, I('Historial de cambios…', { tab: 'hist' })]],
     ['Ver', [I('Ajustar página', { a: 'zfit' }, '0'), I('Zoom 100%', { fn: 'z100' }, '1'), I('Zoom 200%', { fn: 'z200' }, '2'), I('Zoom 400%', { fn: 'z400' }, '3'), I('Acercar', { a: 'zin' }, 'Ctrl++'), I('Alejar', { a: 'zout' }, 'Ctrl+−'), I('Zoom a la selección', { a: 'zoom-sel' }), SEP,
       I('Reglas', { chk: '#c-rul' }), I('Regla en píxeles', { fn: 'rulerPx' }), I('Regla a escala real (unidad del plano)', { fn: 'rulerReal' }), I('Guías', { chk: '#c-gd' }), I('Filetes de párrafo', { chk: '#c-prl' }), I('Revisar ortografía al escribir', { chk: '#c-spell' }), I('Herramientas en dos columnas', { chk: '#c-rail2' }), I('Cuadrícula', { chk: '#c-grid' }), I('Imán', { chk: '#c-snap' }), I('Opciones de imán…', { fn: 'snapOpts' }), I('Paletas de color…', { fn: 'palMgr' }), I('Vista previa (sin reglas ni guías)', { fn: 'preview' }, 'Ctrl+Mayús+P'), I('Márgenes y guías…', { a: 'margins' }), I('Borrar guías de la página', { a: 'gd-clear' }), I('Cuadrícula de línea base…', { a: 'baseline' }), SEP,
-      I('Antes / después de la foto', { a: 'adj-ba' }, '\\'), I('Tema claro / oscuro', { fn: 'theme' }), I('Color de cada espacio…', { a: 'ui-colors' }), I('Buscar comando…', { a: 'cmd-search' }, 'Ctrl+K'), I('Medidor de fluidez', { a: 'fps-meter' }), I('Vista de contorno', { a: 'vec-outline' }, 'Ctrl+Y'), SEP, I('Ocultar / mostrar paneles', { a: 'ui-panels' }, 'Tab'), I('Modo concentración (solo el lienzo)', { a: 'ui-focus' }, '⇧Tab')]],
+      I('Antes / después de la foto', { a: 'adj-ba' }, '\\'), I('Tema claro / oscuro', { fn: 'theme' }), I('Apariencia moderna', { a: 'look-toggle', chkLook: 1 }), I('Color de cada espacio…', { a: 'ui-colors' }), I('Buscar comando…', { a: 'cmd-search' }, 'Ctrl+K'), I('Medidor de fluidez', { a: 'fps-meter' }), I('Vista de contorno', { a: 'vec-outline' }, 'Ctrl+Y'), SEP, I('Ocultar / mostrar paneles', { a: 'ui-panels' }, 'Tab'), I('Modo concentración (solo el lienzo)', { a: 'ui-focus' }, '⇧Tab')]],
     ['Insertar', [I('Página nueva', { a: 'pg-add' }), I('Duplicar página', { a: 'pg-dup' }), I('Borrar página', { a: 'pg-del' }), I('Quitar copias repetidas de la maestra', { a: 'ms-dedupe' }), I('Lo de la maestra: en qué páginas sale…', { a: 'ms-where' }), SEP, I('Marco de texto', { t: 'text' }, 'T'), I('Texto artístico', { t: 'textart' }), I('Tabla', { t: 'table' }), I('Tabla desde datos (CSV)…', { a: 'tb-data' }), I('Código QR…', { a: 'qr-new' }), I('Nota al pie…', { a: 'fn-manager' }, 'Ctrl+Alt+F'), I('Tabla de contenidos…', { a: 'toc-open' }), I('Actualizar tabla de contenidos', { a: 'toc-update' }), I('Índice analítico…', { a: 'idx-open' }), I('Actualizar índice', { a: 'idx-update' }), I('Combinar datos (CSV)…', { a: 'dm-open' }), I('Colocar varias imágenes…', { a: 'mi-open' }), SEP,
       I('Colocar imagen en la página…', { fn: 'placeImg' }), I('Varias fotos…', { a: 'ph-import' }), I('Capa de píxeles', { a: 'ras-new' }), I('Capa de ajuste (no destructiva)', { a: 'adjl-new' }), I('Editar capa de ajuste…', { a: 'adjl-edit' }), I('Capa vectorial', { a: 'lay-new' })]],
     ['Formato', [I('Texto', { sub: [I('Negrita', { a: 'tx-bold' }), I('Cursiva', { a: 'tx-it' }), I('Subrayado', { a: 'tx-ul' }), I('Tachado', { a: 'tx-st' }), I('Mayúsculas', { a: 'tx-caps' }), I('Capitular…', { a: 'tx-dropcap' }), SEP, I('Alinear a la izquierda', { a: 'tx-left' }), I('Centrar', { a: 'tx-center' }), I('Alinear a la derecha', { a: 'tx-right' }), I('Justificar', { a: 'tx-justify' }), SEP, I('Convertir en marco', { a: 'tx-frame' }), I('Convertir en artístico', { a: 'tx-art' }), I('Ajustar altura al texto', { a: 'tx-fit' }), I('Cortar enlace al marco siguiente', { a: 'tx-unlink' }), I('Evitar viudas y huérfanas', { a: 'tx-wo' }), SEP, I('Precios con puntos guía', { a: 'tx-prices' }), I('Puntos guía: puntos', { a: 'tx-ldr-dots' }), I('Puntos guía: solo alinear', { a: 'tx-ldr-none' }), I('Puntos guía: puntos sueltos (borrar uno por uno)', { a: 'tx-ldr-loose' }), SEP, I('Lista con viñetas', { a: 'tx-list-bullet' }, 'Ctrl+Mayús+8'), I('Lista numerada', { a: 'tx-list-num' }, 'Ctrl+Mayús+7'), I('Lista con letras', { a: 'tx-list-alpha' }), I('Aumentar nivel de lista', { a: 'tx-list-in' }), I('Reducir nivel de lista', { a: 'tx-list-out' }), I('Quitar lista', { a: 'tx-list-none' })] }),
@@ -5046,12 +5046,20 @@ function menuDefs() {
   ];
 }
 let menuOpen = -1;
+const IS_MAC = /Mac|iPad|iPhone/.test(navigator.platform || navigator.userAgent || '');
+function macKey(k) { /* v288 · «Ctrl+Shift+S» → «⇧⌘S» como en los programas de Mac */
+  if (!IS_MAC || !/^(Ctrl|Alt|Shift|Mayús)\+/.test(k)) return k;
+  const p = k.split('+'), key = p.pop(), m = p.map(x => x.toLowerCase());
+  return (m.includes('alt') ? '⌥' : '') + (m.includes('shift') || m.includes('mayús') ? '⇧' : '') + (m.includes('ctrl') ? '⌘' : '') + (key === '' ? '+' : key);
+}
 function itemHtml(it, dyn) {
   if (it.sep) return '<hr>';
   const d = []; if (it.a) d.push(`data-a="${it.a}"`); if (it.n) d.push(`data-n="${esc(it.n)}"`); if (it.c) d.push(`data-mc="${it.c}"`); if (it.t) d.push(`data-mt="${it.t}"`); if (it.md) d.push(`data-mm="${it.md}"`); if (it.tab) d.push(`data-mtab="${it.tab}"`); if (it.fn) d.push(`data-mf="${it.fn}"`); if (it.fx) d.push(`data-mfx="${it.fx}"`); if (it.chk) d.push(`data-mchk="${it.chk}"`);
-  if (it.sub) return `<div class="mi sub"><button class="mit" role="menuitem" aria-haspopup="true"><span>${esc(it.l)}</span><i>▸</i></button><div class="mpop" role="menu">${it.sub.map(itemHtml).join('')}</div></div>`;
-  let mark = ''; if (it.chk) { const c = $(it.chk); mark = c && c.checked ? '✓' : ''; } else if (it.chkTab) mark = S.tab === it.chkTab ? '✓' : ''; else if (it.t) mark = S.tool === it.t ? '●' : '';
-  return `<button class="mit" role="menuitem" ${d.join(' ')}><span class="mk">${mark}</span><span>${esc(it.l)}</span><kbd>${esc(it.k || '')}</kbd></button>`;
+  if (it.sub) return `<div class="mi sub"><button class="mit" role="menuitem" aria-haspopup="true"><span class="mk"></span><span>${esc(it.l)}</span><i>▸</i></button><div class="mpop" role="menu">${it.sub.map(itemHtml).join('')}</div></div>`;
+  let mark = ''; if (it.chk) { const c = $(it.chk); mark = c && c.checked ? '✓' : ''; } else if (it.chkLook) mark = window.__look && __look.on() ? '✓' : ''; else if (it.chkTab) mark = S.tab === it.chkTab ? '✓' : ''; else if (it.t) mark = S.tool === it.t ? '●' : '';
+  /* v288: una explicación larga (con espacios) ya no se pone en la columna de atajos: sale al pasar el ratón; los atajos en Mac con ⌘ ⇧ ⌥ */
+  const k = it.k || '', desc = /\s/.test(k), tip = desc ? ` title="${esc(k)}"` : '';
+  return `<button class="mit" role="menuitem" ${d.join(' ')}${tip}><span class="mk">${mark}</span><span>${esc(it.l)}</span><kbd>${desc ? '' : esc(macKey(k))}</kbd></button>`;
 }
 function buildMenubar() {
   const D = menuDefs(), bar = $('#menubar'); if (!bar) return;
@@ -6710,6 +6718,11 @@ Elegir páginas… ⇒ Choose pages…
 Solo la 1ª ⇒ Only the 1st
 Solo la última ⇒ Only the last
 Recuadro ⇒ Frame
+Imágenes ⇒ Images
+Apariencia moderna ⇒ Modern look
+Apariencia clásica ⇒ Classic look
+Exportar rápido ⇒ Quick Export
+Datos ⇒ Data
 Organizar paneles (Capas a la izquierda) ⇒ Organize panels (Layers on the left)
 Capas a la izquierda; el panel derecho para Objeto, Texto, Efectos… (⇲ en Capas la devuelve a la derecha) ⇒ Layers on the left; the right panel for Object, Text, Effects… (⇲ on Layers puts it back on the right)
 La pantalla es muy estrecha para acomodar paneles ⇒ The screen is too narrow to arrange panels
@@ -24806,6 +24819,90 @@ window.__expa = EXPA;
   window.__expdlg = { open, run, O, pagesOf, parseRng, PRE, pdf: () => buildVectorPDF() };
 }
 /* ============================================================
+   v288 · Menús y cuadro «Exportar» más limpios (como Affinity / InDesign)
+   - Menús: la marca (✓ ●) no se encoge y los submenús quedan alineados con lo demás.
+   - Exportar: arriba el formato; debajo pestañas «General · Imágenes · Color · Contenido · Imprenta · Seguridad · Datos»
+     (las del PDF solo con PDF). Cada pestaña enseña solo lo suyo: no hay que deslizar por una lista larga.
+   - Las explicaciones largas ya no ocupan renglones: salen al pasar el ratón por la ⓘ junto al nombre de la opción.
+   Nada se quita: son los mismos campos de siempre (mismos id), solo se ordenan.
+   ============================================================ */
+{
+  const st = document.createElement('style');
+  st.textContent = `
+.mit .mk{flex:none}.mi.sub>.mit{padding-left:6px}.mit kbd{flex:none;white-space:nowrap}.mit>span:nth-child(2){white-space:nowrap}
+#dlg13 .xt-tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:2px 0 12px;overflow-x:auto;scrollbar-width:none}
+#dlg13 .xt-tabs button{flex:none;border:0;background:none;color:var(--ink-2);padding:7px 10px 8px;font:600 12px var(--ui);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;border-radius:0}
+#dlg13 .xt-tabs button:hover{color:var(--ink)}#dlg13 .xt-tabs button.on{color:var(--ink);border-bottom-color:var(--accent)}
+#dlg13 .xt-tabs button[hidden]{display:none}
+#dlg13.xt-adv #xd-adv{display:block!important}#dlg13 #xd-advh{display:none!important}#dlg13 #xd-adv>.xd-sub{display:none}
+#dlg13 .xt-hide{display:none!important}
+#dlg13 .xt-long{display:none!important}
+#dlg13 .xt-i{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;margin-left:5px;border-radius:50%;border:1px solid var(--line);font:600 10px var(--ui);font-style:normal;color:var(--ink-2);cursor:help;vertical-align:1px}
+#dlg13 .xt-i:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+#xt-tip{position:fixed;z-index:10000;max-width:300px;padding:8px 10px;border-radius:7px;background:var(--chrome);color:var(--ink);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.35);font:12px/1.4 var(--ui);pointer-events:none}
+#dlg13 .dl-body{scrollbar-gutter:stable}`;
+  document.head.appendChild(st);
+
+  const TABS = [['gen', 'General'], ['Imágenes y efectos', 'Imágenes'], ['Color y compatibilidad', 'Color'], ['Contenido', 'Contenido'], ['Imprenta', 'Imprenta'], ['Seguridad', 'Seguridad'], ['Datos del archivo', 'Datos']];
+  let cur = 'gen';
+  let tip = null;
+  const showTip = (ic) => {
+    const n = ic.__note; if (!n) return; const t = (n.textContent || '').trim(); if (!t) return;
+    if (!tip) { tip = document.createElement('div'); tip.id = 'xt-tip'; document.body.appendChild(tip); }
+    tip.textContent = t; tip.hidden = false; const r = ic.getBoundingClientRect(), w = Math.min(300, innerWidth - 16);
+    tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left - 10)) + 'px'; tip.style.top = (r.bottom + 6) + 'px';
+    const h = tip.getBoundingClientRect().height; if (r.bottom + 6 + h > innerHeight - 8) tip.style.top = (r.top - 6 - h) + 'px';
+  };
+  const hideTip = () => { if (tip) tip.hidden = true; };
+
+  /* la explicación larga → ⓘ junto al nombre de la opción */
+  function tidyNotes(dlg) {
+    dlg.querySelectorAll('.dl-body .xd-note').forEach(n => {
+      if (n.__xt || n.id || n.closest('#xd-proof') || n.closest('.xd-est')) return;
+      const t = (n.textContent || '').trim(); if (t.length < 34) return;
+      let host = n.closest('label.xd-sw') || n, lab = host.previousElementSibling;
+      while (lab && !(lab.tagName === 'SPAN' && !lab.classList.contains('xd-note') && (lab.textContent || '').trim())) lab = lab.previousElementSibling;
+      if (!lab) return; n.__xt = 1; n.classList.add('xt-long');
+      const ic = document.createElement('i'); ic.className = 'xt-i'; ic.textContent = 'i'; ic.__note = n; ic.setAttribute('aria-label', t);
+      lab.appendChild(ic);
+    });
+  }
+
+  function apply(dlg) {
+    const body = dlg.querySelector('.dl-body'), seg = body && body.querySelector('.xd-seg'), adv = body && body.querySelector('#xd-adv'); if (!seg || !adv) return;
+    const bar = document.createElement('div'); bar.className = 'xt-tabs'; bar.setAttribute('role', 'tablist');
+    bar.innerHTML = TABS.map(([k, l]) => `<button type="button" role="tab" data-xt="${esc(k)}">${esc(l)}</button>`).join('');
+    seg.after(bar);
+    /* cada «.xd-sub» del avanzado (por orden, así da igual el idioma) y su bloque de opciones pertenecen a una pestaña */
+    let si = 0; [...adv.children].forEach(e => { if (e.classList.contains('xd-sub')) { const k = (TABS[++si] || ['x' + si])[0]; let g = e.nextElementSibling; e.dataset.xt = k; while (g && !g.classList.contains('xd-sub')) { g.dataset.xt = k; g = g.nextElementSibling; } } });
+    const general = [...body.children].filter(e => e !== seg && e !== bar && e !== adv && e.tagName !== 'STYLE' && e.id !== 'xd-advh');
+    const pdf = () => !!dlg.querySelector('[data-xf="pdf"].on');
+    let gh = 0;
+    function sync() {
+      const isPdf = pdf(); if (!isPdf) cur = 'gen';
+      bar.hidden = !isPdf; bar.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.xt === cur); b.setAttribute('aria-selected', b.dataset.xt === cur); });
+      const g = cur === 'gen'; dlg.classList.toggle('xt-adv', isPdf && !g);
+      general.forEach(e => e.classList.toggle('xt-hide', !g));
+      adv.classList.toggle('xt-hide', g);
+      [...adv.children].forEach(e => e.classList.toggle('xt-hide', e.dataset.xt !== cur));
+      /* el cuadro no cambia de alto al pasar de pestaña: no brinca */
+      if (g) { requestAnimationFrame(() => { gh = Math.max(gh, body.scrollHeight); body.style.minHeight = isPdf ? Math.min(gh, innerHeight * 0.62) + 'px' : ''; }); }
+    }
+    bar.addEventListener('click', e => { const b = e.target.closest('[data-xt]'); if (!b) return; cur = b.dataset.xt; sync(); body.scrollTop = 0; });
+    dlg.addEventListener('click', e => { if (e.target.closest('[data-xf]')) setTimeout(sync, 0); });
+    dlg.addEventListener('mouseover', e => { const ic = e.target.closest('.xt-i'); if (ic) showTip(ic); });
+    dlg.addEventListener('mouseout', e => { if (e.target.closest('.xt-i')) hideTip(); });
+    dlg.addEventListener('click', e => { const ic = e.target.closest('.xt-i'); if (ic) { e.preventDefault(); e.stopPropagation(); showTip(ic); } }, true);
+    tidyNotes(dlg); sync();
+    dlg.__xt = { sync, tab: k => { cur = k; sync(); } };
+  }
+
+  const seen = new WeakSet();
+  const scan = () => { const d = document.getElementById('dlg13'); if (d && !seen.has(d) && d.querySelector('#xd-adv')) { seen.add(d); try { apply(d); } catch (e) { console.error(e); } } if (!d) hideTip(); };
+  new MutationObserver(scan).observe(document.body, { childList: true });
+  window.__xtabs = { scan, TABS };
+}
+/* ============================================================
    v265 · Exportar PDF/imagen sin quedarse sin memoria + estado de la exportación
    Usuario: «no está exportando el PDF; también necesito que muestres el estado de las exportaciones».
    Medido con su menú Mezcalito (43 fotos de ~20 Mpx con ajustes y máscaras): el PDF procesaba cada foto a tamaño COMPLETO
@@ -26429,6 +26526,119 @@ window.__arr = { items: ARR_ITEMS.map(x => x[0]), can: arrCan };
   ACT['al-dlg'] = openAlignDlg2;
   window.__al2 = { open: openAlignDlg2, apply: alignApply2, ref: alRef, icons: { H, V, MS, IC } };
 }
+/* ============================================================
+   v289 · Apariencia moderna (para que se vea como un programa que se vende)
+   - Letra del sistema (San Francisco en Mac / iPad), números alineados (tabulares) en vez de letra de máquina de escribir.
+   - Superficies con profundidad: menús y piezas flotantes con sombras suaves (sin «backdrop-filter»: rompía los submenús fijos), esquinas redondeadas parejas.
+   - Botones, campos, casillas y deslizadores con el color del espacio de trabajo; anillo de foco suave.
+   - Pestañas, secciones, capas, barra de estado y diálogos más limpios. Transiciones cortas (120 ms).
+   Solo cambia el aspecto: mismas piezas, mismos id. Los colores de cada espacio (Ventana › Color de cada espacio) se respetan.
+   Ver › «Apariencia moderna» la apaga y vuelve a la de antes.
+   ============================================================ */
+{
+  const KEY = 'rs-look289';
+  const on = () => { try { return localStorage.getItem(KEY) !== 'classic'; } catch (e) { return true; } };
+  const R = document.documentElement;
+  const st = document.createElement('style'); st.id = 'rs-modern-css';
+  const M = 'html.rs-modern';
+  st.textContent = `
+${M}{--ui:-apple-system,'SF Pro Text',system-ui,'RS Iconos','IBM Plex Sans','Segoe UI',sans-serif;--r-s:6px;--r-m:8px;--r-l:12px;
+  --hair:color-mix(in srgb,var(--line) 78%,transparent);--lift:color-mix(in srgb,var(--ink) 6%,var(--chrome-2));
+  --glass:color-mix(in srgb,var(--chrome) 97%,transparent);--ring:0 0 0 3px color-mix(in srgb,var(--accent) 32%,transparent);
+  --sh-1:0 1px 2px rgba(0,0,0,.18);--sh-2:0 6px 18px rgba(0,0,0,.22),0 1px 3px rgba(0,0,0,.18);--sh-3:0 22px 60px rgba(0,0,0,.42),0 4px 14px rgba(0,0,0,.25)}
+${M} body{font-family:var(--ui);-webkit-font-smoothing:antialiased;letter-spacing:-.003em}
+${M} input,${M} select,${M} textarea,${M} button{font-family:var(--ui)}
+${M} input[type=number],${M} .status,${M} kbd,${M} .mit kbd{font-family:var(--ui);font-variant-numeric:tabular-nums}
+${M} .mit kbd{font-size:11.5px;letter-spacing:.04em;opacity:.55}
+${M} input[type=checkbox],${M} input[type=radio],${M} input[type=range],${M} progress{accent-color:var(--accent)}
+${M} :is(button,.btn,.tool,input,select,#tabs button,.mit,li){transition:background-color .12s ease,border-color .12s ease,color .12s ease,box-shadow .12s ease}
+
+/* barra de arriba */
+${M} .top{background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 3%,var(--chrome)),var(--chrome));border-bottom-color:var(--hair);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+${M} .brand{letter-spacing:-.02em}
+${M} .brand small{background:transparent!important;color:var(--ink-2)!important;border:1px solid var(--hair);border-radius:999px;padding:1px 6px;font:600 9.5px var(--ui);letter-spacing:.04em;vertical-align:2px}
+${M} #menubar .mbt{border-radius:var(--r-s);font-weight:500}
+${M} #menubar .mb.open .mbt{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--ink)}
+${M} .modes{background:color-mix(in srgb,#000 22%,var(--chrome-2));box-shadow:inset 0 1px 2px rgba(0,0,0,.25);border-radius:10px}
+${M} .modes button{border-radius:8px;font-weight:600}
+${M} .modes button.on{box-shadow:0 1px 3px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18)}
+${M} .modes button:not(.on):hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent)}
+
+/* botones y campos */
+${M} .btn{border-radius:var(--r-s);border-color:var(--hair);background:var(--lift);box-shadow:var(--sh-1)}
+${M} .btn:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:color-mix(in srgb,var(--ink) 9%,var(--chrome-2))}
+${M} .btn:active{transform:translateY(.5px)}
+${M} .btn.pri{background:linear-gradient(180deg,color-mix(in srgb,#fff 12%,var(--accent)),var(--accent));border-color:color-mix(in srgb,#000 12%,var(--accent));box-shadow:0 1px 2px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.22)}
+${M} .btn.pri:hover{filter:brightness(1.06)}
+${M} .btn.on{background:color-mix(in srgb,var(--accent) 20%,var(--chrome-2));border-color:color-mix(in srgb,var(--accent) 70%,transparent)}
+${M} :is(input[type=text],input[type=number],input[type=search],input[type=password],input:not([type]),select,textarea):not(.btn){border-radius:var(--r-s)}
+${M} :is(input,select,textarea,.btn):focus-visible{outline:0!important;box-shadow:var(--ring)!important;border-color:var(--accent)!important}
+
+/* herramientas de la izquierda */
+${M} .rail{border-right-color:var(--hair)}
+${M} .tool{border-radius:var(--r-m)}
+${M} .tool:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+${M} .tool.on{box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 45%,transparent),inset 0 1px 0 rgba(255,255,255,.2)}
+
+/* panel derecho: pestañas tipo «segmento» y secciones con aire */
+${M} .panel{border-left-color:var(--hair)}
+${M} #tabs{gap:2px;padding:6px 8px 4px}
+${M} #tabs button{border-radius:var(--r-s);padding-inline:3px;font-weight:600;color:var(--ink-2);border-bottom-color:transparent!important;letter-spacing:0}
+${M} #tabs button:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
+${M} #tabs button.on{color:var(--ink);background:color-mix(in srgb,var(--accent) 18%,var(--chrome-2));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
+${M}:is([data-m="maqueta"],[data-m="vector"]) #tabs{display:flex!important;flex-wrap:wrap}
+${M}:is([data-m="maqueta"],[data-m="vector"]) #tabs>button{flex:1 1 auto;overflow:visible;text-overflow:clip;padding:5px 6px}
+${M}:is([data-m="maqueta"],[data-m="vector"]) #tabs>button.ib-tog{flex:0 0 auto}
+${M} .sec{border-bottom-color:var(--hair)}
+${M} .sec>h4{font-weight:650;letter-spacing:.07em;color:color-mix(in srgb,var(--ink) 62%,var(--ink-2))}
+
+/* capas */
+${M} #layerdock{border-right-color:var(--hair)}
+${M} #layerdock .seg{background:color-mix(in srgb,#000 20%,var(--chrome-2));border-radius:var(--r-m);padding:2px;box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
+${M} #layerdock .seg button{border-radius:6px;border:0}
+${M} #layerdock .seg button.on{background:var(--accent);color:var(--accent-ink);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+${M} #layerdock .row:has(>[data-a="ly-close"]){display:flex;flex-wrap:nowrap;gap:4px}
+${M} #layerdock :is([data-a="ly-close"],[data-a="ly-open"]){background:transparent;border-color:transparent;box-shadow:none;color:var(--ink-2);font-size:11.5px;padding:3px 6px;justify-content:center}
+${M} #layerdock :is([data-a="ly-close"],[data-a="ly-open"]):hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent)}
+${M} #layerdock li{border-radius:var(--r-s)}
+${M} #layerdock li:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+
+/* pestañas de documentos */
+${M} #doctabs{border-bottom:1px solid var(--hair)}
+${M} #doctabs .dt{border-radius:8px 8px 0 0}
+${M} #doctabs .dt.on{background:var(--chrome);box-shadow:inset 0 2px 0 var(--accent)}
+
+/* piezas flotantes, menús y diálogos de cristal */
+${M} .float{background:var(--glass);border-color:var(--hair);border-radius:10px;box-shadow:var(--sh-2)}
+${M} .mpop,${M} .menu .pop,${M} #ctxm{background:var(--glass)!important;border-color:var(--hair)!important;border-radius:10px!important;box-shadow:var(--sh-3)!important;padding:5px!important}
+${M} .mit{border-radius:6px;padding-top:6px;padding-bottom:6px}
+${M} .mit:hover,${M} .mit:focus-visible{background:var(--accent);color:var(--accent-ink)}
+${M} .mpop hr{border-top-color:var(--hair);margin:5px 8px}
+${M} .mg-box{border-radius:16px;border-color:var(--hair);box-shadow:var(--sh-3);background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 3%,var(--chrome)),var(--chrome))}
+${M} .mg-head b{font-size:16px;font-weight:700;letter-spacing:-.01em}
+${M} .mg-end{gap:8px}
+${M} .mg-end .btn{padding:7px 16px;border-radius:8px}
+
+/* barra de estado */
+${M} .status{border-top-color:var(--hair);color:var(--ink-2);font-size:11.5px}
+${M} .status .btn{box-shadow:none}
+
+/* lienzo: la página flota sobre la mesa */
+${M} .stage{background:radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--ink) 4%,var(--desk)),var(--desk) 70%)}
+
+/* barras de desplazamiento finas y redondas */
+${M} ::-webkit-scrollbar{width:10px;height:10px}
+${M} ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink) 20%,transparent);border-radius:10px;border:3px solid transparent;background-clip:content-box}
+${M} ::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--ink) 34%,transparent)}
+${M} ::-webkit-scrollbar-track{background:transparent}
+`;
+  document.head.appendChild(st);
+  const apply = () => { R.classList.toggle('rs-modern', on()); };
+  apply();
+  const toggle = () => { try { localStorage.setItem(KEY, on() ? 'classic' : 'modern'); } catch (e) { } apply(); if (typeof render === 'function') render(); toast(on() ? 'Apariencia moderna' : 'Apariencia clásica'); };
+  ACT['look-toggle'] = toggle;
+  window.__look = { on, toggle, apply };
+}
 /* ================= v93: prueba de regresión — lo ya arreglado no se puede volver a romper =================
    window.__regresion() revisa, sin tocar el documento abierto (trabaja en una copia y la devuelve), todo lo que el
    usuario ya pidió y aprobó. Ejecutarla antes de instalar una versión nueva (docs/ESTADO.md ▸ Antes de instalar).
@@ -27722,6 +27932,29 @@ window.__regresion = async function () {
         } catch (e) { r.err = String(e && e.stack || e); }
         finally { S.objs = o0; S.sel = sel0; S.tab = tab0; S.txTab = tt0; tcache.clear(); render(); buildPanel(); }
         chk('Contorno de letras: fuera / centro / dentro, difuminado y opacidad (pantalla, canvas, PDF/curvas) y para el texto entero en Texto › Trazo', r.svg && r.split && r.canvas && r.caja && r.todo, JSON.stringify(r)); }
+      { /* v289: apariencia moderna (letra del sistema, cristal, pestañas enteras) y se puede volver a la clásica */
+        const r = {}; const H = document.documentElement; try {
+          r.on = H.classList.contains('rs-modern'); r.font = /apple-system|system-ui/.test(getComputedStyle(document.body).fontFamily);
+          const tb = [...document.querySelectorAll('#tabs > button[data-t]')].filter(b => b.offsetParent); r.tabs = tb.length > 0 && tb.every(b => b.scrollWidth <= b.clientWidth + 1);
+          ACT['look-toggle'](); r.off = !H.classList.contains('rs-modern') && !/^-apple-system/.test(getComputedStyle(document.body).fontFamily);
+          ACT['look-toggle'](); r.back = H.classList.contains('rs-modern');
+        } catch (e) { r.err = String(e && e.stack || e); }
+        chk('Apariencia moderna: letra del sistema, pestañas con el nombre entero y Ver › Apariencia moderna la apaga', r.on && r.font && r.tabs && r.off && r.back, JSON.stringify(r)); }
+      { /* v288: menús sin explicaciones largas en la columna de atajos y «Exportar» ordenado en pestañas (General · Imágenes · Color · Contenido · Imprenta · Seguridad · Datos) */
+        const r = {}; try {
+          const ab = itemHtml(I('Abrir…', { c: '#b-open' }, 'SVG, imagen, proyecto o IDML')); r.menu = /title="SVG, imagen/.test(ab) && /<kbd><\/kbd>/.test(ab);
+          const gs = itemHtml(I('Guardar', { fn: 'save' }, 'Ctrl+S')); r.atajo = /<kbd>(⌘S|Ctrl\+S)<\/kbd>/.test(gs);
+          __expa.off = false; EXP_NAME = null; __expdlg.open('pdf'); await wait(150); const d = document.getElementById('dlg13');
+          if (d) { const vis = e => !!(e && e.offsetParent);
+            const tabs = [...d.querySelectorAll('.xt-tabs [data-xt]')]; r.tabs = tabs.length === 7 && vis(tabs[0]);
+            r.gen = vis(d.querySelector('#xd-area')) && vis(d.querySelector('#xp-name')) && !vis(d.querySelector('#xd-pwo'));
+            tabs[5].click(); r.seg = vis(d.querySelector('#xd-pwo')) && !vis(d.querySelector('#xd-area')) && !vis(d.querySelector('#xd-ver'));
+            tabs[2].click(); r.color = vis(d.querySelector('#xd-ver')) && !vis(d.querySelector('#xd-pwo'));
+            r.notas = d.querySelectorAll('.xt-i').length >= 5 && d.querySelectorAll('.xd-note.xt-long').length >= 5;
+            d.querySelector('[data-xf="png"]').click(); await wait(30); r.png = !vis(d.querySelector('.xt-tabs')) && vis(d.querySelector('#xd-dpi'));
+            const cb = d.querySelector('[data-dl=cancel]'); if (cb) cb.click(); else d.remove(); }
+        } catch (e) { r.err = String(e && e.stack || e); } finally { __expa.off = true; }
+        chk('Menús limpios y «Exportar» en pestañas (las explicaciones largas en la ⓘ)', r.menu && r.atajo && r.tabs && r.gen && r.seg && r.color && r.notas && r.png, JSON.stringify(r)); }
       { /* v287: al seleccionar, la columna de Capas no se quita un instante ni el lienzo sube y baja (parpadeo) */
         const mn = document.querySelector('.main'); let ok = true;
         if (typeof FLT !== 'undefined' && FLT.colOf('layers:' + S.mode) && document.getElementById('layerdock')) { const s0 = S.sel.slice(); S.sel = []; buildPanel(); const a = getComputedStyle(mn).getPropertyValue('--xl').trim(); S.sel = s0; buildPanel(); const b = getComputedStyle(mn).getPropertyValue('--xl').trim(); ok = a !== '0px' && b !== '0px'; }
