@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v286</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v287</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -14915,7 +14915,7 @@ window.__lka = { sync: lkSync, syncAll: lkSyncAll, auto: lkAuto, set: lkAutoSet,
   const colFix = () => { try { if (typeof FLT === 'undefined' || !FLT.colOf('layers:' + S.mode) || !document.getElementById('layerdock')) return; const mn = document.querySelector('.main'); if (mn && !(parseFloat(getComputedStyle(mn).getPropertyValue('--xl')) > 0)) FLT.scan(); } catch (e) { } };
   const colSoon = () => [0, 150, 500, 1200].forEach(t => setTimeout(colFix, t));
   window.addEventListener('resize', colSoon); setTimeout(colSoon, 800);
-  buildPanel = function () { const r = _bp.apply(this, arguments); colSoon(); Promise.resolve().then(() => { try { const b = document.getElementById('tabbody'); if (b) tidyText(b); } catch (e) { console.error(e); } }); return r; }; /* después de que las demás piezas añadan sus secciones (Iconos, OpenType) */
+  buildPanel = function () { const r = _bp.apply(this, arguments); colFix(); /* v287: en el mismo momento (antes la columna de Capas se quitaba y volvía un instante después: el escritorio parpadeaba al seleccionar) */ colSoon(); Promise.resolve().then(() => { try { const b = document.getElementById('tabbody'); if (b) tidyText(b); } catch (e) { console.error(e); } }); return r; }; /* después de que las demás piezas añadan sus secciones (Iconos, OpenType) */
   /* --- pestañas del panel en rejilla ordenada --- */
   const st = document.createElement('style');
   st.textContent = ':root:is([data-m="maqueta"],[data-m="vector"]) #tabs{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px 2px;flex-wrap:nowrap}' +
@@ -14927,7 +14927,9 @@ window.__lka = { sync: lkSync, syncAll: lkSyncAll, auto: lkAuto, set: lkAutoSet,
     ':root:is([data-m="maqueta"],[data-m="vector"]) .stage:has(> #opts:not(.fw):not(.tiponly)) #cv{top:var(--oh,38px)!important;height:calc(100% - var(--oh,38px))!important}';
   document.head.appendChild(st);
   /* alto real de la barra de arriba → el lienzo empieza justo debajo */
-  { let last = 0; const fit = () => { const o = document.getElementById('opts'), stg = document.getElementById('stage'); if (!o || !stg) return; const h = o.classList.contains('fw') || o.classList.contains('tiponly') || o.hidden ? 0 : Math.round(o.getBoundingClientRect().height); if (!h || h === last) return; last = h; stg.style.setProperty('--oh', h + 'px'); window.dispatchEvent(new Event('resize')); try { if (typeof FLT !== 'undefined') FLT.scan(); } catch (e) { } };
+  { let last = 0, fitW = 0, fitMax = 0; const fit = () => { const o = document.getElementById('opts'), stg = document.getElementById('stage'); if (!o || !stg) return; let h = o.classList.contains('fw') || o.classList.contains('tiponly') || o.hidden ? 0 : Math.round(o.getBoundingClientRect().height); if (!h) return;
+      /* v287: el alto no baja al cambiar de selección (si no, el dibujo subía y bajaba: «brinca el escritorio»); solo se recalcula si cambia el ancho */
+      const W = Math.round(stg.getBoundingClientRect().width); if (W !== fitW) { fitW = W; fitMax = 0; } fitMax = Math.max(fitMax, h); h = fitMax; o.style.minHeight = h + 'px'; if (h === last) return; last = h; stg.style.setProperty('--oh', h + 'px'); window.dispatchEvent(new Event('resize')); try { if (typeof FLT !== 'undefined') FLT.scan(); } catch (e) { } };
     try { const o = document.getElementById('opts'); if (o && window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(fit)).observe(o); } catch (e) { } setTimeout(fit, 500); window.__orgFit = fit; }
   /* --- Capas en la barra lateral izquierda --- */
   const KEYS = ['layers:maqueta', 'layers:vector'];
@@ -27720,6 +27722,11 @@ window.__regresion = async function () {
         } catch (e) { r.err = String(e && e.stack || e); }
         finally { S.objs = o0; S.sel = sel0; S.tab = tab0; S.txTab = tt0; tcache.clear(); render(); buildPanel(); }
         chk('Contorno de letras: fuera / centro / dentro, difuminado y opacidad (pantalla, canvas, PDF/curvas) y para el texto entero en Texto › Trazo', r.svg && r.split && r.canvas && r.caja && r.todo, JSON.stringify(r)); }
+      { /* v287: al seleccionar, la columna de Capas no se quita un instante ni el lienzo sube y baja (parpadeo) */
+        const mn = document.querySelector('.main'); let ok = true;
+        if (typeof FLT !== 'undefined' && FLT.colOf('layers:' + S.mode) && document.getElementById('layerdock')) { const s0 = S.sel.slice(); S.sel = []; buildPanel(); const a = getComputedStyle(mn).getPropertyValue('--xl').trim(); S.sel = s0; buildPanel(); const b = getComputedStyle(mn).getPropertyValue('--xl').trim(); ok = a !== '0px' && b !== '0px'; }
+        chk('Seleccionar no hace parpadear el escritorio (la columna de Capas se queda y el lienzo no brinca)', ok && typeof __org.colFix === 'function', String(ok));
+      }
       { /* v286: paneles organizados: Capas a la izquierda, Texto con lo más usado primero, secciones recordadas, barra de arriba sin cortarse */
         const okR = __org.rank('Character') < __org.rank('Icons') && __org.rank('Carácter') < __org.rank('OpenType') && __org.rank('Sub-tabs') < __org.rank('Character');
         const okA = typeof ACT['org-panels'] === 'function' && typeof __org.organize === 'function';
