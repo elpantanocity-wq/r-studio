@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v289</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v290</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -2255,7 +2255,7 @@ function composeStroke() {
   const s = stroke, cx = s.c.getContext('2d'); cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1;
   cx.clearRect(0, 0, s.c.width, s.c.height); cx.drawImage(s.base, 0, 0);
   let src = s.st; if (hasSel()) { const t = s.tmp.getContext('2d'); t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, s.tmp.width, s.tmp.height); t.drawImage(s.st, 0, 0); selMaskTo(t, s.o); src = s.tmp; }
-  if (s.fx) { /* base*(1-m) + efecto*m */ const t = mkCanvas(s.c.width, s.c.height), tx = t.getContext('2d'); tx.drawImage(s.fx, 0, 0); tx.globalCompositeOperation = 'destination-in'; tx.drawImage(src, 0, 0); cx.globalAlpha = S.brush.op; cx.globalCompositeOperation = 'destination-out'; cx.drawImage(src, 0, 0); cx.globalCompositeOperation = 'source-over'; cx.drawImage(t, 0, 0); cx.restore(); return; }
+  if (s.fx) { /* base*(1-m) + efecto*m */ const t = mkCanvas(s.c.width, s.c.height), tx = t.getContext('2d'); tx.drawImage(s.fx, 0, 0); tx.globalCompositeOperation = 'destination-in'; tx.drawImage(src, 0, 0); cx.globalAlpha = S.brush.op; cx.globalCompositeOperation = 'destination-out'; cx.drawImage(src, 0, 0); cx.globalCompositeOperation = 'lighter'; cx.drawImage(t, 0, 0); cx.restore(); return; } /* v290: «lighter» suma lo quitado y no deja un velo transparente en los bordes suaves (antes base·(1−a)² + efecto·a) */
   cx.globalAlpha = S.brush.op; cx.globalCompositeOperation = (s.erase && !s.mask) ? 'destination-out' : 'source-over'; cx.drawImage(src, 0, 0); cx.restore();
 }
 function strokeEnd() {
@@ -6719,6 +6719,27 @@ Solo la 1ª ⇒ Only the 1st
 Solo la última ⇒ Only the last
 Recuadro ⇒ Frame
 Imágenes ⇒ Images
+Esponja (quitar color) ⇒ Sponge (remove colour)
+Saturar (más color) ⇒ Saturate (more colour)
+Cambiar tono ⇒ Shift hue
+Teñir con el color ⇒ Tint with the colour
+Ojos rojos ⇒ Red eye
+Pincel deshacer (vuelve a como estaba) ⇒ Undo brush (back to how it was)
+Spray (aerógrafo) ⇒ Spray (airbrush)
+Empujar ⇒ Push
+Remolino ⇒ Twirl
+Fuerza % ⇒ Strength %
+Tono ° ⇒ Hue °
+Clonar: Alt+clic fija el origen y luego pinta ⇒ Clone: Alt+click sets the source, then paint
+Corrector: pinta sobre manchas, granos o rayas y desaparecen ⇒ Healing brush: paint over spots, pimples or scratches and they disappear
+Pincel de efectos: enfocar, difuminar, esponja, saturar, contraste, tono, aclarar, oscurecer, dedo ⇒ Effect brush: sharpen, blur, sponge, saturate, contrast, hue, dodge, burn, smudge
+Ojos rojos: pinta sobre la pupila ⇒ Red eye: paint over the pupil
+Pincel deshacer: pinta para devolver la foto a como estaba ⇒ Undo brush: paint to bring the photo back to how it was
+Spray: pinta con gotitas sueltas, como un aerógrafo ⇒ Spray: paint with loose droplets, like an airbrush
+Licuar: empuja, gira, contrae o expande la foto ⇒ Liquify: push, twirl, pinch or bloat the photo
+Selecciona una foto o una capa de píxeles para licuar ⇒ Select a photo or a pixel layer to liquify
+Rasterizando la selección para poder licuarla… ⇒ Rasterizing the selection so it can be liquified…
+Quita el recorte de la capa antes de licuar ⇒ Remove the layer crop before liquifying
 Apariencia moderna ⇒ Modern look
 Apariencia clásica ⇒ Classic look
 Exportar rápido ⇒ Quick Export
@@ -20727,6 +20748,13 @@ const TOOLHELP = {
   lasso: ['Lazo', 'Lasso', 'L', 'Selecciona píxeles dibujando el contorno a mano.', 'Selects pixels by drawing the outline by hand.', 'Arrastra alrededor de lo que quieres elegir y suelta.', 'Drag around what you want to select and release.'],
   wand: ['Varita mágica', 'Magic wand', 'W', 'Selecciona de un clic los píxeles de color parecido.', 'Selects pixels of a similar color in one click.', 'Clic sobre un color · la tolerancia está en la barra de opciones.', 'Click a color · tolerance is in the options bar.'],
   brush: ['Pincel', 'Brush', 'B', 'Pinta sobre una capa de píxeles (y aclara, oscurece, difumina o clona).', 'Paints on a pixel layer (and lightens, darkens, blurs or clones).', 'Arrastra · tamaño y dureza en la barra de opciones.', 'Drag · size and hardness in the options bar.'],
+  clone: ['Clonar', 'Clone', '', 'Copia una parte de la foto encima de otra (quita cables, letreros o personas).', 'Copies one part of the photo over another (removes wires, signs or people).', 'Alt+clic = punto de origen · luego pinta donde quieres la copia.', 'Alt+click = source point · then paint where you want the copy.'],
+  heal: ['Corrector', 'Healing brush', '', 'Quita manchas, granos, migas o rayas mezclándolas con lo de alrededor.', 'Removes spots, pimples, crumbs or scratches by blending them with the surroundings.', 'Pinta sobre la mancha y suelta.', 'Paint over the spot and release.'],
+  fxbrush: ['Pincel de efectos', 'Effect brush', '', 'Retoca solo donde pintas: enfocar, difuminar, esponja, saturar, contraste, tono, aclarar, oscurecer o dedo.', 'Retouches only where you paint: sharpen, blur, sponge, saturate, contrast, hue, dodge, burn or smudge.', 'Elige el efecto en «Modo» de la barra de opciones · la opacidad es la fuerza.', 'Choose the effect in «Mode» on the options bar · opacity is the strength.'],
+  redeye: ['Ojos rojos', 'Red eye', '', 'Quita el rojo del flash en los ojos.', 'Removes red flash reflections from eyes.', 'Pinta sobre la pupila con un pincel de su tamaño.', 'Paint over the pupil with a brush of its size.'],
+  undobrush: ['Pincel deshacer', 'Undo brush', '', 'Devuelve la foto a como estaba antes de retocarla, solo donde pintas.', 'Brings the photo back to how it was before retouching, only where you paint.', 'Pinta sobre lo que quieres recuperar.', 'Paint over what you want to restore.'],
+  spray: ['Spray', 'Spray', '', 'Pinta con gotitas sueltas, como un aerógrafo o una lata de pintura.', 'Paints with loose droplets, like an airbrush or a spray can.', 'Arrastra · el tamaño es el ancho del chorro.', 'Drag · the size is the width of the spray.'],
+  liquify: ['Licuar', 'Liquify', '', 'Deforma la foto como si fuera líquida: empujar, remolino, contraer o expandir.', 'Warps the photo as if it were liquid: push, twirl, pinch or bloat.', 'Arrastra para empujar · mantén pulsado para remolino, contraer o expandir.', 'Drag to push · hold for twirl, pinch or bloat.'],
   eraser: ['Goma', 'Eraser', 'E', 'Borra píxeles de la capa.', 'Erases pixels from the layer.', 'Arrastra sobre lo que quieres borrar.', 'Drag over what you want to erase.'],
   bucket: ['Bote de pintura', 'Paint bucket', 'G', 'Rellena de color un área de píxeles parecidos.', 'Fills an area of similar pixels with color.', 'Clic dentro del área · la tolerancia está en la barra de opciones.', 'Click inside the area · tolerance is in the options bar.'],
   gradpx: ['Degradado de píxeles', 'Pixel gradient', 'G', 'Rellena la capa o la selección con un degradado.', 'Fills the layer or selection with a gradient.', 'Arrastra de donde empieza a donde termina.', 'Drag from where it starts to where it ends.'],
@@ -21019,6 +21047,14 @@ window.__ab = { at: abAt, cur: abCur, pages: abPages, newPage: abNewPage, PRE: A
     maglasso: () => dr('M22 44 L40 18 L66 26 L96 14', 3, K) + `<circle cx="22" cy="44" r="2.4" fill="${C}"/>`,
     brush: () => dr('M18 40 q14 -26 28 -4 t28 0 t28 -10', 3, C).replace('stroke-width="2"', 'stroke-width="6"'),
     eraser: () => `<rect x="22" y="22" width="76" height="22" fill="${F}"/><rect x="22" y="22" width="0" height="22" fill="#14161c">${an('width', '0;76;76;0', 3)}</rect><rect x="36" y="18" width="18" height="12" rx="2" fill="#fff" stroke="#111" stroke-width=".8">${mv('0 0;50 14;50 14;0 0', 3)}</rect>`,
+    /* v290: herramientas de retoque de Píxel */
+    clone: () => `<circle cx="34" cy="32" r="9" fill="#e36414"/><path d="M28 26l12 12M40 26L28 38" stroke="#fff" stroke-width="1.4"/><circle cx="84" cy="32" r="0" fill="#e36414">${an('r', '0;9;9;0', 3)}</circle><circle cx="84" cy="32" r="10" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray="2 2"/>`,
+    heal: () => `<rect x="20" y="14" width="80" height="36" rx="3" fill="#c98f6a"/><circle cx="60" cy="32" r="4" fill="#5a3322">${an('opacity', '1;0;0;1', 3)}</circle><circle cx="60" cy="32" r="9" fill="none" stroke="#fff" stroke-width="1.2">${mv('-20 0;0 0;0 0;-20 0', 3)}</circle>`,
+    fxbrush: () => `<rect x="20" y="14" width="80" height="36" rx="3" fill="#d9822b"/><rect x="20" y="14" width="0" height="36" rx="3" fill="#9a9a9a">${an('width', '0;80;80;0', 3)}</rect>`,
+    redeye: () => `<path d="M24 32s14-14 36-14 36 14 36 14-14 14-36 14-36-14-36-14z" fill="#f4e7da" stroke="${K}" stroke-width="1"/><circle cx="60" cy="32" r="9" fill="#d11">${an('fill', '#d11;#222;#222;#d11', 3)}</circle>`,
+    undobrush: () => `<rect x="20" y="14" width="80" height="36" rx="3" fill="#2b6cb0"/><rect x="20" y="14" width="80" height="36" rx="3" fill="#888" opacity="1">${an('opacity', '1;0;0;1', 3)}</rect><path d="M54 26a8 8 0 1 1 2 10M52 22v5h5" fill="none" stroke="#fff" stroke-width="1.6"/>`,
+    spray: () => [[40, 26], [48, 36], [56, 22], [62, 40], [70, 30], [78, 24], [84, 38], [52, 30], [66, 20]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="1.8" fill="${C}" opacity="0">${an('opacity', '0;1;1;0', 3, ` begin="${(i * .12).toFixed(2)}s"`)}</circle>`).join(''),
+    liquify: () => `<g fill="none" stroke="${C}" stroke-width="2"><path d="M20 20H100M20 32H100M20 44H100">${an('d', 'M20 20H100M20 32H100M20 44H100;M20 20Q60 8 100 20M20 32Q60 20 100 32M20 44Q60 32 100 44;M20 20H100M20 32H100M20 44H100', 3)}</path></g>`,
     bucket: () => `<path d="M30 44 L30 18 L90 18 L90 44Z" fill="none" stroke="${K}" stroke-width="1.6"/><rect x="31" y="19" width="0" height="25" fill="${C}">${an('width', '0;58;58;0', 3)}</rect>`,
     gradpx: () => `<defs><linearGradient id="dg2"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#111"/></linearGradient></defs><rect x="20" y="14" width="80" height="36" rx="3" fill="url(#dg2)"/>`,
     straighten: () => `<g>${rect(24, 18, 72, 28)}${RM ? '' : '<animateTransform attributeName="transform" type="rotate" values="-8 60 32;0 60 32;0 60 32;-8 60 32" dur="3s" repeatCount="indefinite"/>'}</g><line x1="14" y1="32" x2="106" y2="32" stroke="#e0472b" stroke-width="1" stroke-dasharray="3 2"/>`,
@@ -21642,6 +21678,129 @@ ACT['fps-meter'] = fpsMeter;
   ACT['adjl-new'] = create; ACT['adjl-edit'] = edit;
   window.__adjl = { create, edit, isAdjl, close: closeCard };
 }
+/* ============================================================
+   v290 · Píxel con las herramientas de un editor de fotos completo (al estilo de los programas de retoque como PHOTO-PAINT)
+   Herramientas propias en la barra de la izquierda (antes estaban escondidas en «Modo» del pincel):
+   - Clonar (Alt+clic = origen) · Corrector (quita manchas) · Pincel de efectos · Ojos rojos · Pincel deshacer · Spray · Licuar.
+   Nuevos modos del pincel de efectos: Enfocar, Esponja (quitar color), Saturar, Contraste, Cambiar tono, Teñir con el color,
+   Ojos rojos y Pincel deshacer (vuelve a como estaba la capa antes del primer retoque de esta sesión).
+   Licuar: Empujar, Remolino, Contraer y Expandir, con tamaño y fuerza (se aplica mientras arrastras o mantienes pulsado).
+   Todo trabaja sobre la capa de píxeles (una foto se rasteriza sola, como con el pincel) y respeta la selección.
+   ============================================================ */
+(function () {
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const copyCv = c => { const n = mkCanvas(c.width, c.height); n.getContext('2d').drawImage(c, 0, 0); return n; };
+  const ORIG = new Map(); /* id de la capa → cómo estaba antes del primer retoque */
+  Object.assign(BMODES, { sharpen: 'Enfocar', sponge: 'Esponja (quitar color)', saturate: 'Saturar (más color)', contrast: 'Contraste', huesh: 'Cambiar tono', tint: 'Teñir con el color', redeye: 'Ojos rojos', undo: 'Pincel deshacer (vuelve a como estaba)', spray: 'Spray (aerógrafo)' });
+  const viaFilter = f => base => { const c = mkCanvas(base.width, base.height), x = c.getContext('2d'); x.filter = f; x.drawImage(base, 0, 0); x.filter = 'none'; return c; };
+  function pixOp(base, fn) { const c = copyCv(base), x = c.getContext('2d'), im = x.getImageData(0, 0, c.width, c.height); fn(im.data, c.width, c.height); x.putImageData(im, 0, 0); return c; }
+  function sharpen(base) {
+    return pixOp(base, (d, W, H) => {
+      const s = new Uint8ClampedArray(d), a = .7;
+      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = (y * W + x) * 4; for (let k = 0; k < 3; k++) { const j = i + k; d[j] = s[j] * (1 + 4 * a) - a * (s[j - 4] + s[j + 4] + s[j - W * 4] + s[j + W * 4]); } }
+    });
+  }
+  const FX = {
+    sharpen,
+    sponge: viaFilter('saturate(.2)'),
+    saturate: viaFilter('saturate(1.8)'),
+    contrast: viaFilter('contrast(1.4)'),
+    huesh: base => viaFilter(`hue-rotate(${S.brush.hue == null ? 40 : S.brush.hue}deg)`)(base),
+    tint: base => { const c = copyCv(base), x = c.getContext('2d'); x.globalCompositeOperation = 'color'; x.fillStyle = S.brush.color; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(base, 0, 0); return c; },
+    redeye: base => pixOp(base, d => { for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2], m = Math.max(g, b); if (r > 50 && r > m * 1.35) { const v = (g + b) / 2 * .85; d[i] = v; d[i + 1] = Math.min(g, v * 1.05); d[i + 2] = Math.min(b, v * 1.05); } } }),
+    undo: (base, o) => { const g = ORIG.get(o.id); return g && g.width === base.width && g.height === base.height ? g : base; }
+  };
+  window.__retFX = FX;
+  /* ---------- el pincel: efectos nuevos y spray ---------- */
+  { const _ss = strokeStart; strokeStart = async function (e, w, erase) {
+      const r = await _ss.apply(this, arguments); const s = stroke; if (!s || !s.o) return r;
+      if (!ORIG.has(s.o.id)) ORIG.set(s.o.id, copyCv(s.base));
+      if (FX[s.mode]) { s.fx = FX[s.mode](s.base, s.o); composeStroke(); liveShow(s.o, s.c, s.mask); }
+      return r;
+    }; }
+  { const _st = strokeTo; strokeTo = function (e, w, first) {
+      const s = stroke; if (!s || s.mode !== 'spray') return _st.apply(this, arguments);
+      const o = s.o, B = S.brush, p = w2r(o, w.x, w.y), k = o.nw / o.w, R = Math.max(2, B.size * k / 2), sx = s.st.getContext('2d');
+      const n = Math.max(4, Math.round(R / 2)), col = s.mask ? '#ffffff' : B.color;
+      for (let i = 0; i < n; i++) { const a = Math.random() * 6.2832, rr = R * Math.sqrt(Math.random()), dsz = Math.max(1, R * (.04 + Math.random() * .1)), dd = dab(dsz, .85, col); sx.drawImage(dd, p.x + Math.cos(a) * rr - dd.width / 2, p.y + Math.sin(a) * rr - dd.height / 2); }
+      s.last = p; s.moved = true; composeStroke(); liveShow(o, s.c, s.mask);
+    }; }
+  /* ---------- herramientas propias en la barra (cada una es el pincel en su modo) ---------- */
+  const ALIAS = { clone: 'clone', heal: 'heal', fxbrush: 'sharpen', redeye: 'redeye', undobrush: 'undo', spray: 'spray' };
+  const MODE2T = m => m === 'clone' ? 'clone' : m === 'heal' ? 'heal' : m === 'redeye' ? 'redeye' : m === 'undo' ? 'undobrush' : m === 'spray' ? 'spray' : ['sharpen', 'sponge', 'saturate', 'contrast', 'huesh', 'tint', 'blur', 'dodge', 'burn', 'smudge'].includes(m) ? 'fxbrush' : 'brush';
+  const FXSET = ['sharpen', 'sponge', 'saturate', 'contrast', 'huesh', 'tint', 'blur', 'dodge', 'burn', 'smudge'];
+  function markAlias() { if (S.tool !== 'brush') return; const t = MODE2T(S.brush.mode); $$('#rail .tool').forEach(b => b.classList.toggle('on', b.dataset.tool === t)); }
+  { const _set = setTool; setTool = function (t) {
+      if (ALIAS[t]) { const want = ALIAS[t], cur = S.brush.mode; S.brush.mode = t === 'fxbrush' && FXSET.includes(cur) ? cur : want; S.ptool = t; const r = _set.call(this, 'brush'); markAlias(); return r; }
+      if (t === 'brush' && S.ptool) { S.brush.mode = 'paint'; S.ptool = null; }
+      const r = _set.apply(this, arguments); markAlias(); return r;
+    }; }
+  { const _br = buildRail; buildRail = function () { const r = _br.apply(this, arguments); markAlias(); return r; }; }
+  document.addEventListener('change', e => { if (e.target && e.target.id === 'br-mode') setTimeout(() => { S.ptool = MODE2T(S.brush.mode) === 'brush' ? null : MODE2T(S.brush.mode); markAlias(); }, 0); });
+  /* tono para «Cambiar tono» en la barra de opciones */
+  { const _bo = buildOpts; buildOpts = function () { const r = _bo.apply(this, arguments); if (S.tool === 'brush' && S.brush.mode === 'huesh') { const o = $('#opts'); if (o && !o.querySelector('#br-hue')) o.insertAdjacentHTML('beforeend', `<label>Tono ° <input type="number" id="br-hue" min="-180" max="180" step="5" value="${S.brush.hue == null ? 40 : S.brush.hue}"></label>`); } return r; }; }
+  document.addEventListener('input', e => { if (e.target && e.target.id === 'br-hue') S.brush.hue = clamp(+e.target.value || 0, -180, 180); if (e.target && e.target.id === 'lq-size') S.liq.size = clamp(+e.target.value || 80, 4, 800); if (e.target && e.target.id === 'lq-str') S.liq.str = clamp(+e.target.value || 50, 1, 100); });
+  document.addEventListener('change', e => { if (e.target && e.target.id === 'lq-mode') S.liq.mode = e.target.value; });
+
+  /* ---------- Licuar ---------- */
+  S.liq = S.liq || { mode: 'push', size: 80, str: 50 };
+  const LQM = { push: 'Empujar', twirl: 'Remolino', pinch: 'Contraer', bloat: 'Expandir' };
+  function warp(d, p, mv) {
+    const c = d.c, k = d.o.nw / d.o.w, R = Math.max(3, S.liq.size * k / 2), st = S.liq.str / 100;
+    const x0 = Math.max(0, Math.floor(p.x - R)), y0 = Math.max(0, Math.floor(p.y - R)), x1 = Math.min(c.width, Math.ceil(p.x + R)), y1 = Math.min(c.height, Math.ceil(p.y + R)), w = x1 - x0, h = y1 - y0; if (w < 2 || h < 2) return;
+    const ctx = c.getContext('2d'), im = ctx.getImageData(x0, y0, w, h), s = new Uint8ClampedArray(im.data), o = im.data, R2 = R * R, mode = S.liq.mode;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const dx = x0 + x + .5 - p.x, dy = y0 + y + .5 - p.y, r2 = dx * dx + dy * dy; if (r2 >= R2) continue; const f = Math.pow(1 - r2 / R2, 2) * st;
+      let sx, sy;
+      if (mode === 'push') { sx = x - mv[0] * f; sy = y - mv[1] * f; }
+      else if (mode === 'twirl') { const a = f * .35, ca = Math.cos(a), sa = Math.sin(a); sx = p.x - x0 + dx * ca - dy * sa - .5; sy = p.y - y0 + dx * sa + dy * ca - .5; }
+      else { const q = mode === 'pinch' ? 1 + f * .12 : 1 - f * .12; sx = p.x - x0 + dx * q - .5; sy = p.y - y0 + dy * q - .5; }
+      sx = clamp(sx, 0, w - 1.001); sy = clamp(sy, 0, h - 1.001); const ix = sx | 0, iy = sy | 0, fx = sx - ix, fy = sy - iy, a = (iy * w + ix) * 4, b = a + 4, cc = a + w * 4, dd = cc + 4, j = (y * w + x) * 4;
+      for (let ch = 0; ch < 4; ch++) o[j + ch] = (s[a + ch] * (1 - fx) + s[b + ch] * fx) * (1 - fy) + (s[cc + ch] * (1 - fx) + s[dd + ch] * fx) * fy;
+    }
+    ctx.putImageData(im, x0, y0); d.moved = true; preview(d);
+  }
+  let pvBusy = false, pvUrl = null;
+  function preview(d) {
+    if (pvBusy) return; pvBusy = true;
+    requestAnimationFrame(() => d.c.toBlob(bl => { pvBusy = false; if (!bl || S.drag !== d) return; const el = document.querySelector(`#content [data-id="${d.o.id}"]`), im = el && (el.tagName === 'image' ? el : el.querySelector('image')); if (!im) return; const u = URL.createObjectURL(bl); im.setAttribute('href', u); if (pvUrl) URL.revokeObjectURL(pvUrl); pvUrl = u; }, 'image/png'));
+  }
+  let lqDown = false; window.addEventListener('pointerup', () => { lqDown = false; }, true);
+  XT.liquify = {
+    tip: 'Arrastra sobre la foto para deformarla · Empujar mueve los píxeles con el cursor · Remolino, Contraer y Expandir actúan mientras mantienes pulsado',
+    opts: () => `<label>Modo <select id="lq-mode">${Object.entries(LQM).map(([k, l]) => `<option value="${k}" ${S.liq.mode === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label>Tamaño <input type="number" id="lq-size" min="4" max="800" value="${S.liq.size}"></label><label>Fuerza % <input type="number" id="lq-str" min="1" max="100" value="${S.liq.str}"></label>`,
+    async down(e, w, sx, sy) {
+      lqDown = true; let T = paintTarget();
+      if (!(T && !T.mask && isRas(T.t))) { const sel = selObjs().filter(o => !o.hidden && !isRas(o)); if (!sel.length && !T) return toast('Selecciona una foto o una capa de píxeles para licuar'); if (!T || T.mask) { toast('Rasterizando la selección para poder licuarla…'); await rasterizeSel(); T = paintTarget(); if (!T || T.mask) return; } }
+      const o = T.t; if (T.owner.locked || T.owner.hidden) return toast('La capa está bloqueada u oculta'); if (o.crop) return toast('Quita el recorte de la capa antes de licuar');
+      const c = await rasCanvas(o); if (!ORIG.has(o.id)) ORIG.set(o.id, copyCv(c)); if (!lqDown) return; /* ya soltó el botón mientras se preparaba */
+      const d = { k: 'xt', t: 'liquify', a: w, b: w, sx, sy, moved: false, o, c, last: w2r(o, w.x, w.y) }; S.drag = d;
+      if (S.liq.mode !== 'push') d.tm = setInterval(() => { if (S.drag !== d) return clearInterval(d.tm); warp(d, d.last, [0, 0]); }, 45);
+    },
+    move(d, w) { d.b = w; if (!d.c) return; const p = w2r(d.o, w.x, w.y), mv = [p.x - d.last.x, p.y - d.last.y]; if (S.liq.mode === 'push') { if (Math.hypot(mv[0], mv[1]) < .5) return; warp(d, p, mv); } d.last = p; },
+    up(d) { clearInterval(d.tm); if (!d.c || !d.moved) return; d.o.href = d.c.toDataURL('image/png'); RAS.set(d.o.id, { cv: d.c, href: d.o.href }); if (pvUrl) { URL.revokeObjectURL(pvUrl); pvUrl = null; } commit(); render(); buildPanel(); },
+    ov() { return ''; }
+  };
+  /* círculo del tamaño de Licuar */
+  { const _px = pxOverlay; pxOverlay = function () { let h = _px.apply(this, arguments); if (S.tool === 'liquify' && S.cur) { const [x, y] = w2s(S.cur.x, S.cur.y), r = Math.max(2, S.liq.size * S.zoom / 2); h += `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff" stroke-width="2.5" pointer-events="none"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#000" stroke-width="1" stroke-dasharray="4 3" pointer-events="none"/>`; } return h; }; }
+  cv.addEventListener('pointermove', e => { if (S.tool !== 'liquify') return; const r = cv.getBoundingClientRect(); S.cur = s2w(e.clientX - r.left, e.clientY - r.top); if (!S.drag) renderOverlay(); });
+
+  /* ---------- registro ---------- */
+  Object.assign(IC, {
+    clone: '<circle cx="7" cy="7" r="3.2"/><path d="M9.5 9.5l7 7M13 17h4v-4"/><path d="M3 15h5v-5" stroke-dasharray="2 1.6"/>',
+    heal: '<rect x="3" y="7" width="14" height="6" rx="3" transform="rotate(-40 10 10)"/><path d="M9 8.5l2 3M11 8l-2 3.5" />',
+    fxbrush: '<path d="M4 16c2 0 3-1 3-3l7-7 2 2-7 7c-2 0-3 1-5 1z"/><path d="M15 2.5v2M17.5 5h-2M3 4l1.2 1.2M6 2v1.7"/>',
+    redeye: '<path d="M2 10s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"/><circle cx="10" cy="10" r="2.6" fill="currentColor" opacity=".55"/>',
+    undobrush: '<path d="M4 9a6 6 0 1 1 2 5"/><path d="M3 5v4h4"/><path d="M10 7v3l2 2"/>',
+    spray: '<rect x="4" y="8" width="7" height="10" rx="1.5"/><path d="M6 8V5h3v3"/><circle cx="14" cy="4" r=".8"/><circle cx="16.5" cy="6.5" r=".8"/><circle cx="14" cy="8" r=".8"/><circle cx="17" cy="3" r=".8"/>',
+    liquify: '<path d="M3 13c2-4 4 2 6-2s4 2 6-2"/><path d="M3 8c2-4 4 2 6-2s4 2 6-2"/><path d="M3 18c2-4 4 2 6-2s4 2 6-2"/>'
+  });
+  const NEW = [['clone', 'Clonar: Alt+clic fija el origen y luego pinta', ''], ['heal', 'Corrector: pinta sobre manchas, granos o rayas y desaparecen', ''], ['fxbrush', 'Pincel de efectos: enfocar, difuminar, esponja, saturar, contraste, tono, aclarar, oscurecer, dedo', ''], ['redeye', 'Ojos rojos: pinta sobre la pupila', ''], ['undobrush', 'Pincel deshacer: pinta para devolver la foto a como estaba', ''], ['spray', 'Spray: pinta con gotitas sueltas, como un aerógrafo', ''], ['liquify', 'Licuar: empuja, gira, contrae o expande la foto', '']];
+  { let ti = TOOLS.findIndex(x => x[0] === 'eraser') + 1 || TOOLS.length; NEW.forEach(t => { if (!TOOLS.some(x => x[0] === t[0])) TOOLS.splice(ti++, 0, t); }); } /* en la barra salen junto al pincel y la goma */
+  const L = MODES.pixel[1]; let at = L.indexOf('eraser') + 1; NEW.forEach(([k]) => { if (!L.includes(k)) L.splice(at++, 0, k); });
+  try { buildRail(); } catch (e) { }
+  window.__retoque = { ORIG, ALIAS, markAlias, warp };
+})();
 /* ================= Capitular: la primera letra crece y el texto fluye a su alrededor (objeto de texto + ajuste de texto) ================= */
 {
   function dropCap(lines) {
@@ -27932,6 +28091,26 @@ window.__regresion = async function () {
         } catch (e) { r.err = String(e && e.stack || e); }
         finally { S.objs = o0; S.sel = sel0; S.tab = tab0; S.txTab = tt0; tcache.clear(); render(); buildPanel(); }
         chk('Contorno de letras: fuera / centro / dentro, difuminado y opacidad (pantalla, canvas, PDF/curvas) y para el texto entero en Texto › Trazo', r.svg && r.split && r.canvas && r.caja && r.todo, JSON.stringify(r)); }
+      { /* v290: Píxel con herramientas de editor de fotos: clonar, corrector, efectos, ojos rojos, pincel deshacer, spray y licuar */
+        const r = {}; const t0 = S.tool, m0 = S.brush.mode, md0 = S.mode; try {
+          const NEW = ['clone', 'heal', 'fxbrush', 'redeye', 'undobrush', 'spray', 'liquify']; r.tools = NEW.every(k => MODES.pixel[1].includes(k) && TOOLS.some(x => x[0] === k) && IC[k]) && !!XT.liquify;
+          setTool('clone'); r.alias = S.tool === 'brush' && S.brush.mode === 'clone' && !!document.querySelector('#rail .tool.on[data-tool="clone"]');
+          setTool('brush'); r.back = S.brush.mode === 'paint';
+          const px = (rgb) => { const c = mkCanvas(6, 6), x = c.getContext('2d'); x.fillStyle = rgb; x.fillRect(0, 0, 6, 6); return c; }, at = (c) => [...c.getContext('2d').getImageData(3, 3, 1, 1).data];
+          const re = at(__retFX.redeye(px('rgb(220,30,30)'))); r.ojos = re[0] < 60;
+          const sp = at(__retFX.sponge(px('rgb(220,30,30)'))); r.esponja = sp[0] - sp[2] < 120;
+          const ti = at((() => { const k = S.brush.color; S.brush.color = '#0000ff'; const c = __retFX.tint(px('rgb(200,200,200)')); S.brush.color = k; return c; })()); r.tenir = ti[2] > ti[0];
+          /* el efecto con borde suave ya no deja la capa medio transparente */
+          const W = 40, base = px('rgb(255,0,0)'), B2 = mkCanvas(W, W); B2.getContext('2d').drawImage(base, 0, 0, W, W); const st = mkCanvas(W, W); st.getContext('2d').drawImage(dab(30, 0, '#ffffff'), 5, 5);
+          const sel0 = S.sel; S.sel = []; const op0 = S.brush.op; S.brush.op = 1; stroke = { o: {}, c: mkCanvas(W, W), base: B2, st, tmp: mkCanvas(W, W), fx: (() => { const f = mkCanvas(W, W), x = f.getContext('2d'); x.fillStyle = '#0000ff'; x.fillRect(0, 0, W, W); return f; })(), mask: false, erase: false };
+          composeStroke(); const d = stroke.c.getContext('2d').getImageData(0, 0, W, W).data; let minA = 255; for (let i = 3; i < d.length; i += 4) minA = Math.min(minA, d[i]); r.alfa = minA; const ctr = [...stroke.c.getContext('2d').getImageData(20, 20, 1, 1).data]; r.centro = ctr[2] > ctr[0];
+          stroke = null; S.brush.op = op0; S.sel = sel0;
+          /* licuar: empujar mueve los píxeles */
+          const lc = mkCanvas(60, 60), lx = lc.getContext('2d'); for (let i = 0; i < 60; i += 6) { lx.fillStyle = i % 12 ? '#000' : '#fff'; lx.fillRect(i, 0, 6, 60); } const b4 = lx.getImageData(0, 0, 60, 60).data.slice();
+          const lq0 = Object.assign({}, S.liq); Object.assign(S.liq, { mode: 'push', size: 40, str: 100 }); __retoque.warp({ c: lc, o: { nw: 1, w: 1, id: 'lq-test' } }, { x: 30, y: 30 }, [8, 0]); Object.assign(S.liq, lq0);
+          const af = lx.getImageData(0, 0, 60, 60).data; let ch = 0; for (let i = 0; i < af.length; i += 4) if (af[i] !== b4[i]) ch++; r.licuar = ch > 50;
+        } catch (e) { r.err = String(e && e.stack || e); } finally { stroke = null; S.brush.mode = m0; if (S.mode !== md0) setMode(md0, true); setTool(t0); }
+        chk('Píxel: clonar, corrector, efectos, ojos rojos, pincel deshacer, spray y licuar (y el borde suave no deja la capa transparente)', r.tools && r.alias && r.back && r.ojos && r.esponja && r.tenir && r.alfa >= 250 && r.centro && r.licuar, JSON.stringify(r)); }
       { /* v289: apariencia moderna (letra del sistema, cristal, pestañas enteras) y se puede volver a la clásica */
         const r = {}; const H = document.documentElement; try {
           r.on = H.classList.contains('rs-modern'); r.font = /apple-system|system-ui/.test(getComputedStyle(document.body).fontFamily);
