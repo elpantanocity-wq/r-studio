@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v290</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v291</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -5018,7 +5018,7 @@ function menuDefs() {
     ['Edición', [I('Deshacer', { fn: 'undo' }, 'Ctrl+Z'), I('Rehacer', { fn: 'redo' }, 'Ctrl+Shift+Z'), SEP, I('Cortar', { fn: 'cut' }), I('Copiar', { fn: 'copy' }, 'Ctrl+C'), I('Pegar', { fn: 'paste' }, 'Ctrl+V'), I('Duplicar', { a: 'dup' }, 'Ctrl+J'), I('Borrar', { a: 'del' }, 'Supr'), SEP, I('Buscar y reemplazar…', { a: 'find-replace' }, 'Ctrl+H'), I('Seleccionar todo', { fn: 'selall' }, 'Ctrl+A'), I('Deseleccionar', { fn: 'desel' }, 'Ctrl+D'), SEP, I('Historial de cambios…', { tab: 'hist' })]],
     ['Ver', [I('Ajustar página', { a: 'zfit' }, '0'), I('Zoom 100%', { fn: 'z100' }, '1'), I('Zoom 200%', { fn: 'z200' }, '2'), I('Zoom 400%', { fn: 'z400' }, '3'), I('Acercar', { a: 'zin' }, 'Ctrl++'), I('Alejar', { a: 'zout' }, 'Ctrl+−'), I('Zoom a la selección', { a: 'zoom-sel' }), SEP,
       I('Reglas', { chk: '#c-rul' }), I('Regla en píxeles', { fn: 'rulerPx' }), I('Regla a escala real (unidad del plano)', { fn: 'rulerReal' }), I('Guías', { chk: '#c-gd' }), I('Filetes de párrafo', { chk: '#c-prl' }), I('Revisar ortografía al escribir', { chk: '#c-spell' }), I('Herramientas en dos columnas', { chk: '#c-rail2' }), I('Cuadrícula', { chk: '#c-grid' }), I('Imán', { chk: '#c-snap' }), I('Opciones de imán…', { fn: 'snapOpts' }), I('Paletas de color…', { fn: 'palMgr' }), I('Vista previa (sin reglas ni guías)', { fn: 'preview' }, 'Ctrl+Mayús+P'), I('Márgenes y guías…', { a: 'margins' }), I('Borrar guías de la página', { a: 'gd-clear' }), I('Cuadrícula de línea base…', { a: 'baseline' }), SEP,
-      I('Antes / después de la foto', { a: 'adj-ba' }, '\\'), I('Tema claro / oscuro', { fn: 'theme' }), I('Apariencia moderna', { a: 'look-toggle', chkLook: 1 }), I('Color de cada espacio…', { a: 'ui-colors' }), I('Buscar comando…', { a: 'cmd-search' }, 'Ctrl+K'), I('Medidor de fluidez', { a: 'fps-meter' }), I('Vista de contorno', { a: 'vec-outline' }, 'Ctrl+Y'), SEP, I('Ocultar / mostrar paneles', { a: 'ui-panels' }, 'Tab'), I('Modo concentración (solo el lienzo)', { a: 'ui-focus' }, '⇧Tab')]],
+      I('Antes / después de la foto', { a: 'adj-ba' }, '\\'), I('Tema claro / oscuro', { fn: 'theme' }), I('Apariencia moderna', { a: 'look-toggle', chkLook: 1 }), I('Módulos conectados', { a: 'mod-link', chkLink: 1 }), I('Personalizar herramientas…', { a: 'tools-custom' }), I('Color de cada espacio…', { a: 'ui-colors' }), I('Buscar comando…', { a: 'cmd-search' }, 'Ctrl+K'), I('Medidor de fluidez', { a: 'fps-meter' }), I('Vista de contorno', { a: 'vec-outline' }, 'Ctrl+Y'), SEP, I('Ocultar / mostrar paneles', { a: 'ui-panels' }, 'Tab'), I('Modo concentración (solo el lienzo)', { a: 'ui-focus' }, '⇧Tab')]],
     ['Insertar', [I('Página nueva', { a: 'pg-add' }), I('Duplicar página', { a: 'pg-dup' }), I('Borrar página', { a: 'pg-del' }), I('Quitar copias repetidas de la maestra', { a: 'ms-dedupe' }), I('Lo de la maestra: en qué páginas sale…', { a: 'ms-where' }), SEP, I('Marco de texto', { t: 'text' }, 'T'), I('Texto artístico', { t: 'textart' }), I('Tabla', { t: 'table' }), I('Tabla desde datos (CSV)…', { a: 'tb-data' }), I('Código QR…', { a: 'qr-new' }), I('Nota al pie…', { a: 'fn-manager' }, 'Ctrl+Alt+F'), I('Tabla de contenidos…', { a: 'toc-open' }), I('Actualizar tabla de contenidos', { a: 'toc-update' }), I('Índice analítico…', { a: 'idx-open' }), I('Actualizar índice', { a: 'idx-update' }), I('Combinar datos (CSV)…', { a: 'dm-open' }), I('Colocar varias imágenes…', { a: 'mi-open' }), SEP,
       I('Colocar imagen en la página…', { fn: 'placeImg' }), I('Varias fotos…', { a: 'ph-import' }), I('Capa de píxeles', { a: 'ras-new' }), I('Capa de ajuste (no destructiva)', { a: 'adjl-new' }), I('Editar capa de ajuste…', { a: 'adjl-edit' }), I('Capa vectorial', { a: 'lay-new' })]],
     ['Formato', [I('Texto', { sub: [I('Negrita', { a: 'tx-bold' }), I('Cursiva', { a: 'tx-it' }), I('Subrayado', { a: 'tx-ul' }), I('Tachado', { a: 'tx-st' }), I('Mayúsculas', { a: 'tx-caps' }), I('Capitular…', { a: 'tx-dropcap' }), SEP, I('Alinear a la izquierda', { a: 'tx-left' }), I('Centrar', { a: 'tx-center' }), I('Alinear a la derecha', { a: 'tx-right' }), I('Justificar', { a: 'tx-justify' }), SEP, I('Convertir en marco', { a: 'tx-frame' }), I('Convertir en artístico', { a: 'tx-art' }), I('Ajustar altura al texto', { a: 'tx-fit' }), I('Cortar enlace al marco siguiente', { a: 'tx-unlink' }), I('Evitar viudas y huérfanas', { a: 'tx-wo' }), SEP, I('Precios con puntos guía', { a: 'tx-prices' }), I('Puntos guía: puntos', { a: 'tx-ldr-dots' }), I('Puntos guía: solo alinear', { a: 'tx-ldr-none' }), I('Puntos guía: puntos sueltos (borrar uno por uno)', { a: 'tx-ldr-loose' }), SEP, I('Lista con viñetas', { a: 'tx-list-bullet' }, 'Ctrl+Mayús+8'), I('Lista numerada', { a: 'tx-list-num' }, 'Ctrl+Mayús+7'), I('Lista con letras', { a: 'tx-list-alpha' }), I('Aumentar nivel de lista', { a: 'tx-list-in' }), I('Reducir nivel de lista', { a: 'tx-list-out' }), I('Quitar lista', { a: 'tx-list-none' })] }),
@@ -5029,7 +5029,7 @@ function menuDefs() {
       I('Organizar', { sub: [I('Traer al frente', { a: 'front' }), I('Subir', { a: 'up' }), I('Bajar', { a: 'down' }), I('Enviar al fondo', { a: 'back' })] }), I('Agrupar', { a: 'group' }, 'Ctrl+G'), I('Unir textos en una caja', { a: 'txt-merge' }), I('Desagrupar', { a: 'ungroup' }, 'Ctrl+Shift+G'), I('Voltear horizontalmente', { a: 'flip-h' }), I('Voltear verticalmente', { a: 'flip-v' }), SEP,
       I('Máscara de recorte', { sub: [I('Crear máscara', { a: 'mask-make' }), I('Soltar máscara', { a: 'mask-release' })] }), I('Rasterizar a capa de píxeles', { a: 'ras-from' })]],
     ['Dibujar', [I('Pincel artístico', { sub: (window.__brushes ? window.__brushes.menu() : []) }), SEP, I('Rectángulo', { t: 'rect' }, 'M'), I('Elipse', { t: 'ellipse' }, 'M↺'), I('Polígono / estrella', { t: 'poly' }, 'U↺'), I('Formas', { t: 'shapes' }, 'U'), I('Símbolos de menú', { sub: [I('Vegetariano (hoja)', { fn: 'symVeg' }), I('Vegetariano (V en círculo)', { fn: 'symVegV' }), I('Cerdo', { fn: 'symPork' }), I('Carne cruda (estrella)', { fn: 'symRaw' })] }), I('Marco de foto', { t: 'pframe' }, 'Y'), I('Marco desde la forma seleccionada', { fn: 'pfFromShape' }), I('Meter foto en marco', { a: 'pf-wrap' }), I('Línea', { t: 'line' }, 'L'), SEP, I('Pluma', { t: 'pen' }, 'P'), I('Lápiz', { t: 'pencil' }, 'N'), I('Nodos', { t: 'node' }, 'A'), I('Tijeras', { t: 'scissors' }, 'K'), I('Cuchillo', { t: 'knife' }, 'K↺'), I('Esquina', { t: 'corner' }, 'C'), SEP, I('Girar', { t: 'rotate' }, 'R'), I('Escalar', { t: 'scale' }, 'S'), I('Reflejar', { t: 'reflect' }, 'O'), I('Inclinar', { t: 'shear' }), I('Transparencia', { t: 'transp' }, 'Y'), I('Constructor de formas', { t: 'shapebuilder' }), I('Contorno', { t: 'contour' }), SEP, I('Degradado de forma', { t: 'gradvec' }, 'G'), I('Cuentagotas', { t: 'dropper' }, 'I')]],
-    ['Modificar', [I('Transformar…', { a: 'v-xform' }), I('Transformar de nuevo (copia)', { a: 'xf-again' }), I('Redondear esquinas…', { a: 'v-round' }), I('Mezcla…', { a: 'v-blend' }), I('Tamaño del lienzo…', { a: 'cv-size' }), SEP, I('Convertir en trazado', { a: 'topath' }, 'Ctrl+Shift+C'), I('Combinar trazados', { a: 'v-combine' }), I('Separar partes', { a: 'v-break' }), I('Explotar (cada forma, con huecos)', { a: 'v-explode' }), I('Invertir sentido', { a: 'v-rev' }), I('Simplificar', { a: 'v-simp' }), I('Desplazar trazado', { a: 'v-off' }), I('Trazo a forma', { a: 'v-s2p' }), I('Efectos de trazado…', { a: 'v-fx' }), I('Editor XML…', { a: 'v-xml' }), SEP,
+    ['Modificar', [I('Transformar…', { a: 'v-xform' }), I('Transformar de nuevo (copia)', { a: 'xf-again' }), I('Redondear esquinas…', { a: 'v-round' }), I('Desconectar conectores', { a: 'conn-detach' }), I('Mezcla…', { a: 'v-blend' }), I('Tamaño del lienzo…', { a: 'cv-size' }), SEP, I('Convertir en trazado', { a: 'topath' }, 'Ctrl+Shift+C'), I('Combinar trazados', { a: 'v-combine' }), I('Separar partes', { a: 'v-break' }), I('Explotar (cada forma, con huecos)', { a: 'v-explode' }), I('Invertir sentido', { a: 'v-rev' }), I('Simplificar', { a: 'v-simp' }), I('Desplazar trazado', { a: 'v-off' }), I('Trazo a forma', { a: 'v-s2p' }), I('Efectos de trazado…', { a: 'v-fx' }), I('Editor XML…', { a: 'v-xml' }), SEP,
       I('Formas booleanas', { sub: [I('Unión', { a: 'bool-unite' }), I('Diferencia', { a: 'bool-subtract' }), I('Intersección', { a: 'bool-intersect' }), I('Exclusión', { a: 'bool-exclude' })] }),
       I('Texto en trazado', { a: 'v-tp' }), I('Soltar texto del trazado', { a: 'v-tp-off' }), I('Repetir selección', { a: 'rp-run' }), I('Repetir y desplazar…', { a: 'rp-grid' }), I('Vectorizar imagen / logo…', { a: 'trace-run' })]],
     ['Selección', [I('Todo', { a: 'sel-all' }), I('Ninguna', { a: 'sel-none' }), I('Invertir', { a: 'sel-inv' }, 'Ctrl+Shift+I'), SEP, I('Ampliar', { a: 'sel-grow' }), I('Reducir', { a: 'sel-shrink' }), I('Calar (suavizar borde)', { a: 'sel-feather' }), SEP, I('Rellenar con el color', { a: 'sel-fill' }), I('Borrar contenido', { a: 'sel-clear' }), I('Pasar a capa nueva', { a: 'sel-layer' }), I('Convertir en trazado', { a: 'sel-path' }), SEP,
@@ -5056,7 +5056,7 @@ function itemHtml(it, dyn) {
   if (it.sep) return '<hr>';
   const d = []; if (it.a) d.push(`data-a="${it.a}"`); if (it.n) d.push(`data-n="${esc(it.n)}"`); if (it.c) d.push(`data-mc="${it.c}"`); if (it.t) d.push(`data-mt="${it.t}"`); if (it.md) d.push(`data-mm="${it.md}"`); if (it.tab) d.push(`data-mtab="${it.tab}"`); if (it.fn) d.push(`data-mf="${it.fn}"`); if (it.fx) d.push(`data-mfx="${it.fx}"`); if (it.chk) d.push(`data-mchk="${it.chk}"`);
   if (it.sub) return `<div class="mi sub"><button class="mit" role="menuitem" aria-haspopup="true"><span class="mk"></span><span>${esc(it.l)}</span><i>▸</i></button><div class="mpop" role="menu">${it.sub.map(itemHtml).join('')}</div></div>`;
-  let mark = ''; if (it.chk) { const c = $(it.chk); mark = c && c.checked ? '✓' : ''; } else if (it.chkLook) mark = window.__look && __look.on() ? '✓' : ''; else if (it.chkTab) mark = S.tab === it.chkTab ? '✓' : ''; else if (it.t) mark = S.tool === it.t ? '●' : '';
+  let mark = ''; if (it.chk) { const c = $(it.chk); mark = c && c.checked ? '✓' : ''; } else if (it.chkLook) mark = window.__look && __look.on() ? '✓' : ''; else if (it.chkLink) mark = window.__modlink && __modlink.on() ? '✓' : ''; else if (it.chkTab) mark = S.tab === it.chkTab ? '✓' : ''; else if (it.t) mark = S.tool === it.t ? '●' : '';
   /* v288: una explicación larga (con espacios) ya no se pone en la columna de atajos: sale al pasar el ratón; los atajos en Mac con ⌘ ⇧ ⌥ */
   const k = it.k || '', desc = /\s/.test(k), tip = desc ? ` title="${esc(k)}"` : '';
   return `<button class="mit" role="menuitem" ${d.join(' ')}${tip}><span class="mk">${mark}</span><span>${esc(it.l)}</span><kbd>${desc ? '' : esc(macKey(k))}</kbd></button>`;
@@ -6719,6 +6719,75 @@ Solo la 1ª ⇒ Only the 1st
 Solo la última ⇒ Only the last
 Recuadro ⇒ Frame
 Imágenes ⇒ Images
+Pasos ⇒ Steps
+Recto ⇒ Straight
+En ángulo recto ⇒ Right angle
+Transformar la forma ⇒ Morph the shape
+Dientes ⇒ Teeth
+Oscurecer caras % ⇒ Darken faces %
+Untar (empujar el borde) ⇒ Smear (push the edge)
+Remolino ⇒ Twirl
+Atraer ⇒ Attract
+Repeler ⇒ Repel
+Rugoso ⇒ Roughen
+Empujar / tirar ⇒ Push / pull
+Cremallera ⇒ Zipper
+Torbellino ⇒ Twister
+Simétrica (Arquímedes) ⇒ Symmetric (Archimedes)
+Desconectar los elegidos ⇒ Disconnect selected
+Desconectar todos ⇒ Disconnect all
+Desconectar conectores ⇒ Disconnect connectors
+Las líneas elegidas dejan de seguir a sus objetos ⇒ The selected lines stop following their objects
+Todas las líneas del documento dejan de seguir a sus objetos ⇒ All lines in the document stop following their objects
+Módulos conectados ⇒ Linked modules
+Personalizar herramientas… ⇒ Customize tools…
+Encender todas ⇒ Turn all on
+Moldear y borrar ⇒ Shape and erase
+Efectos interactivos ⇒ Interactive effects
+Conectores y formas ⇒ Connectors and shapes
+Moldear ⇒ Shape brush
+Distorsión ⇒ Distort
+Borrador vectorial ⇒ Vector eraser
+Relleno inteligente ⇒ Smart fill
+Mezcla interactiva ⇒ Interactive blend
+Extrusión ⇒ Extrude
+Sombra interactiva ⇒ Drop shadow
+Conector ⇒ Connector
+Papel cuadriculado ⇒ Graph paper
+Caras de la extrusión ⇒ Extrusion faces
+Celda ⇒ Cell
+Moldear: untar, remolino, atraer, repeler y rugoso sobre los trazados ⇒ Shape brush: smear, twirl, attract, repel and roughen paths
+Distorsión: empujar/tirar, cremallera y torbellino ⇒ Distort: push/pull, zipper and twister
+Borrador vectorial: borra partes de las formas ⇒ Vector eraser: erases parts of shapes
+Relleno inteligente: clic dentro de una zona cerrada ⇒ Smart fill: click inside a closed area
+Mezcla interactiva: arrastra de un objeto a otro ⇒ Interactive blend: drag from one object to another
+Extrusión: arrastra desde una forma para darle profundidad ⇒ Extrude: drag from a shape to give it depth
+Sombra interactiva: arrastra desde un objeto ⇒ Drop shadow: drag from an object
+Conector: une dos objetos con una línea que los sigue ⇒ Connector: joins two objects with a line that follows them
+Papel cuadriculado: arrastra para crear una rejilla de celdas ⇒ Graph paper: drag to create a grid of cells
+Espiral: arrastra desde el centro ⇒ Spiral: drag from the center
+Moldear: pasa el pincel por el borde de las formas elegidas (Untar, Remolino, Atraer, Repeler o Rugoso) · Alt = remolino al revés ⇒ Shape brush: brush along the edge of the selected shapes (Smear, Twirl, Attract, Repel or Roughen) · Alt = reverse twirl
+Distorsión: arrastra a la derecha o a la izquierda sobre la forma (Empujar/tirar, Cremallera o Torbellino) ⇒ Distort: drag right or left over the shape (Push/pull, Zipper or Twister)
+Borrador vectorial: arrastra para borrar partes de las formas (si hay formas elegidas, solo esas) ⇒ Vector eraser: drag to erase parts of shapes (if shapes are selected, only those)
+Relleno inteligente: haz clic dentro de una zona cerrada por formas y se crea una forma nueva con el color de las formas nuevas ⇒ Smart fill: click inside an area closed by shapes to create a new shape with the color for new shapes
+Mezcla interactiva: arrastra desde un objeto hasta otro · se crean los pasos intermedios (forma, color y tamaño) ⇒ Interactive blend: drag from one object to another · the in-between steps are created (shape, color and size)
+Extrusión: arrastra desde una forma hacia donde quieres la profundidad (3D) ⇒ Extrude: drag from a shape toward where you want the depth (3D)
+Sombra interactiva: arrastra desde un objeto hacia donde cae la sombra · clic sin arrastrar = quitar la sombra ⇒ Drop shadow: drag from an object toward where the shadow falls · click without dragging = remove the shadow
+Conector: arrastra de un objeto a otro · la línea sigue unida aunque los muevas · «Desconectar» la deja suelta ⇒ Connector: drag from one object to another · the line stays attached when you move them · “Disconnect” sets it free
+Papel cuadriculado: arrastra un rectángulo y se llena de celdas (columnas × filas) ⇒ Graph paper: drag a rectangle and it fills with cells (columns × rows)
+Espiral: arrastra desde el centro hacia fuera (vueltas y tipo en la barra de opciones) ⇒ Spiral: drag from the center outward (turns and type in the options bar)
+Elige una forma o un trazado (o empieza sobre uno) ⇒ Select a shape or a path (or start on one)
+Elige UNA forma (o empieza sobre una) ⇒ Select ONE shape (or start on one)
+Elige un objeto (o empieza sobre uno) ⇒ Select an object (or start on one)
+Empieza sobre un objeto y suelta sobre otro ⇒ Start on an object and drop on another
+Suelta encima de otro objeto para mezclarlos ⇒ Drop on another object to blend them
+Haz clic dentro de una zona cerrada ⇒ Click inside a closed area
+No había formas debajo del borrador ⇒ There were no shapes under the eraser
+Elige uno o más conectores para desconectarlos ⇒ Select one or more connectors to disconnect them
+No hay conectores en el documento ⇒ There are no connectors in the document
+Módulos conectados: Layout, Vector, Píxel y Develop trabajan en el mismo documento ⇒ Linked modules: Layout, Vector, Pixel and Develop work on the same document
+Módulos desconectados: cada espacio tiene sus propios documentos ⇒ Modules unlinked: each workspace has its own documents
+Todas las herramientas en la barra ⇒ All tools on the bar
 Esponja (quitar color) ⇒ Sponge (remove colour)
 Saturar (más color) ⇒ Saturate (more colour)
 Cambiar tono ⇒ Shift hue
@@ -13760,7 +13829,7 @@ const DOCS = { list: [], cur: 0, n: 0, last: {} };
 const MOD_OF = { maqueta: 'layout', vector: 'vector', pixel: 'pixel', revelado: 'develop' }, MOD_MODE = { layout: 'maqueta', vector: 'vector', pixel: 'pixel', develop: 'revelado' }, MOD_NAME = { layout: 'Layout', vector: 'Vector', pixel: 'Pixel', develop: 'Develop' };
 const modOf = m => MOD_OF[m] || 'layout';
 /* v199 · Layout y Vector son el mismo «taller» (como Affinity): sus pestañas salen juntas, así los documentos que ya eran de Vector no se esconden */
-const modFam = m => m === 'vector' ? 'layout' : m;
+const modFam = m => (window.__modlink && window.__modlink.on()) ? 'layout' /* v291 · módulos conectados: todas las pestañas en todos los espacios */ : m === 'vector' ? 'layout' : m;
 const newUid = () => 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
 {
   const st = document.createElement('style');
@@ -13775,6 +13844,7 @@ const newUid = () => 'd' + Date.now().toString(36) + Math.random().toString(36).
   const pageName = () => { const p = (S.pages || []).find(q => !q.master && q.name); return p ? p.name : null; };
   const label = (d, i) => (d.name || (i === DOCS.cur ? pageName() : d.pname) || 'Sin título');
   const zoomTxt = d => d.view ? Math.round((d.view.zoom || 1) * 100) : 100;
+  window.__tabsRefresh = () => tabs();
   function tabs() {
     ensure(); idFill(); const cd = DOCS.list[DOCS.cur], cm = cd ? cd.mod : null; if (cd) DOCS.last[cm] = cd.uid; bar.dataset.mod = cm || ''; bar.innerHTML = DOCS.list.map((d, i) => modFam(d.mod) !== modFam(cm) ? '' : `<div class="dt ${i === DOCS.cur ? 'on' : ''}" role="tab" aria-selected="${i === DOCS.cur}" data-di="${i}" title="${esc(label(d, i))}"><span>${esc(label(d, i))} @ ${i === DOCS.cur ? Math.round(S.zoom * 100) : zoomTxt(d)}%${d.dirty ? '*' : ''}</span><i class="x" data-dx="${i}" title="Cerrar" aria-label="Cerrar pestaña">×</i></div>`).join('') + '<div class="dp" data-dnew title="Documento nuevo" role="button" aria-label="Documento nuevo">+</div>';
   }
@@ -13899,6 +13969,8 @@ const newUid = () => 'd' + Date.now().toString(36) + Math.random().toString(36).
     }
     /* v199 · como Affinity: Layout y Vector son dos «personas» del MISMO documento. Pasar de uno a otro no cambia de documento
        (antes Vector se iba a su último documento propio —una copia vieja del menú— y no se veían los cambios). */
+    /* v291 · módulos conectados (Ver › Módulos conectados): ningún espacio cambia de documento */
+    if (window.__modlink && window.__modlink.on()) return _sm.apply(this, arguments);
     { const LV = x => x === 'layout' || x === 'vector'; if (LV(target) && LV(cur.mod || modOf(S.mode))) return _sm.apply(this, arguments); }
     busy = true; quiet++; let r;
     try {
@@ -20754,6 +20826,16 @@ const TOOLHELP = {
   redeye: ['Ojos rojos', 'Red eye', '', 'Quita el rojo del flash en los ojos.', 'Removes red flash reflections from eyes.', 'Pinta sobre la pupila con un pincel de su tamaño.', 'Paint over the pupil with a brush of its size.'],
   undobrush: ['Pincel deshacer', 'Undo brush', '', 'Devuelve la foto a como estaba antes de retocarla, solo donde pintas.', 'Brings the photo back to how it was before retouching, only where you paint.', 'Pinta sobre lo que quieres recuperar.', 'Paint over what you want to restore.'],
   spray: ['Spray', 'Spray', '', 'Pinta con gotitas sueltas, como un aerógrafo o una lata de pintura.', 'Paints with loose droplets, like an airbrush or a spray can.', 'Arrastra · el tamaño es el ancho del chorro.', 'Drag · the size is the width of the spray.'],
+  cshape: ['Moldear', 'Shape brush', '', 'Pincel que deforma los bordes de las formas: untar, remolino, atraer, repeler o rugoso (como CorelDRAW).', 'Brush that reshapes the edges of shapes: smear, twirl, attract, repel or roughen (like CorelDRAW).', 'Elige la forma y pasa el pincel por su borde · Alt = remolino al revés.', 'Select the shape and brush along its edge · Alt = reverse twirl.'],
+  cdistort: ['Distorsión', 'Distort', '', 'Deforma la forma entera: empujar/tirar (pétalos o estrella), cremallera (dientes) o torbellino.', 'Distorts the whole shape: push/pull (petals or star), zipper (teeth) or twister.', 'Arrastra a la derecha o a la izquierda sobre la forma.', 'Drag right or left over the shape.'],
+  cerase: ['Borrador vectorial', 'Vector eraser', '', 'Borra partes de las formas como una goma, pero el resultado sigue siendo vector.', 'Erases parts of shapes like a rubber, but the result stays vector.', 'Arrastra sobre las formas · si hay formas elegidas, solo borra esas.', 'Drag over shapes · if shapes are selected, only those are erased.'],
+  csmartfill: ['Relleno inteligente', 'Smart fill', '', 'Crea una forma nueva con la zona cerrada donde haces clic (aunque la formen varias formas).', 'Creates a new shape from the closed area you click in (even if several shapes form it).', 'Clic dentro de la zona · usa el color de las formas nuevas.', 'Click inside the area · uses the color for new shapes.'],
+  cblend: ['Mezcla interactiva', 'Interactive blend', '', 'Crea los pasos intermedios entre dos objetos: forma, color, tamaño y opacidad.', 'Creates the in-between steps of two objects: shape, color, size and opacity.', 'Arrastra desde un objeto y suelta sobre el otro · pasos en la barra de opciones.', 'Drag from one object and drop on the other · steps in the options bar.'],
+  cextrude: ['Extrusión', 'Extrude', '', 'Da profundidad 3D a una forma con caras más oscuras.', 'Gives a shape 3D depth with darker faces.', 'Arrastra desde la forma hacia donde va la profundidad.', 'Drag from the shape toward the depth.'],
+  cshadow: ['Sombra interactiva', 'Drop shadow', '', 'Pone una sombra al objeto arrastrando hacia donde cae.', 'Adds a shadow to the object by dragging where it falls.', 'Arrastra desde el objeto · clic sin arrastrar = quitar la sombra.', 'Drag from the object · click without dragging = remove the shadow.'],
+  cconnect: ['Conector', 'Connector', '', 'Une dos objetos con una línea que los sigue cuando los mueves, hasta que eliges «Desconectar».', 'Joins two objects with a line that follows them when moved, until you choose “Disconnect”.', 'Arrastra de un objeto a otro · recto o en ángulo recto.', 'Drag from one object to another · straight or right-angle.'],
+  cgraph: ['Papel cuadriculado', 'Graph paper', '', 'Crea una rejilla de celdas (rectángulos) en un grupo.', 'Creates a grid of cells (rectangles) in a group.', 'Arrastra un rectángulo · columnas y filas en la barra de opciones.', 'Drag a rectangle · columns and rows in the options bar.'],
+  cspiral: ['Espiral', 'Spiral', '', 'Dibuja una espiral simétrica, logarítmica o áurea.', 'Draws a symmetric, logarithmic or golden spiral.', 'Arrastra desde el centro hacia fuera.', 'Drag from the center outward.'],
   liquify: ['Licuar', 'Liquify', '', 'Deforma la foto como si fuera líquida: empujar, remolino, contraer o expandir.', 'Warps the photo as if it were liquid: push, twirl, pinch or bloat.', 'Arrastra para empujar · mantén pulsado para remolino, contraer o expandir.', 'Drag to push · hold for twirl, pinch or bloat.'],
   eraser: ['Goma', 'Eraser', 'E', 'Borra píxeles de la capa.', 'Erases pixels from the layer.', 'Arrastra sobre lo que quieres borrar.', 'Drag over what you want to erase.'],
   bucket: ['Bote de pintura', 'Paint bucket', 'G', 'Rellena de color un área de píxeles parecidos.', 'Fills an area of similar pixels with color.', 'Clic dentro del área · la tolerancia está en la barra de opciones.', 'Click inside the area · tolerance is in the options bar.'],
@@ -21055,6 +21137,17 @@ window.__ab = { at: abAt, cur: abCur, pages: abPages, newPage: abNewPage, PRE: A
     undobrush: () => `<rect x="20" y="14" width="80" height="36" rx="3" fill="#2b6cb0"/><rect x="20" y="14" width="80" height="36" rx="3" fill="#888" opacity="1">${an('opacity', '1;0;0;1', 3)}</rect><path d="M54 26a8 8 0 1 1 2 10M52 22v5h5" fill="none" stroke="#fff" stroke-width="1.6"/>`,
     spray: () => [[40, 26], [48, 36], [56, 22], [62, 40], [70, 30], [78, 24], [84, 38], [52, 30], [66, 20]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="1.8" fill="${C}" opacity="0">${an('opacity', '0;1;1;0', 3, ` begin="${(i * .12).toFixed(2)}s"`)}</circle>`).join(''),
     liquify: () => `<g fill="none" stroke="${C}" stroke-width="2"><path d="M20 20H100M20 32H100M20 44H100">${an('d', 'M20 20H100M20 32H100M20 44H100;M20 20Q60 8 100 20M20 32Q60 20 100 32M20 44Q60 32 100 44;M20 20H100M20 32H100M20 44H100', 3)}</path></g>`,
+    /* v291: herramientas de Vector al estilo CorelDRAW */
+    cshape: () => `<path d="M20 40H100" fill="none" stroke="${C}" stroke-width="2.5">${an('d', 'M20 40H100;M20 40C50 40 50 18 60 18S70 40 100 40;M20 40H100', 3)}</path><circle cx="60" cy="24" r="10" fill="none" stroke="#fff" stroke-dasharray="2 2"/>`,
+    cdistort: () => `<path d="M40 16H80V48H40Z" fill="${F}" stroke="${K}">${an('d', 'M40 16H80V48H40Z;M40 16Q60 2 80 16Q94 32 80 48Q60 62 40 48Q26 32 40 16Z;M40 16H80V48H40Z', 3)}</path>`,
+    cerase: () => `<rect x="24" y="16" width="72" height="32" rx="3" fill="${C}"/><rect x="24" y="28" width="0" height="8" fill="#14161c">${an('width', '0;72;72;0', 3)}</rect>`,
+    csmartfill: () => `<circle cx="50" cy="32" r="16" fill="none" stroke="${K}" stroke-width="1.4"/><circle cx="70" cy="32" r="16" fill="none" stroke="${K}" stroke-width="1.4"/><path d="M60 19.2a16 16 0 0 1 0 25.6 16 16 0 0 1 0-25.6z" fill="${C}" opacity="0">${an('opacity', '0;1;1;0', 3)}</path>`,
+    cblend: () => `<circle cx="28" cy="32" r="8" fill="#e36414"/><rect x="84" y="22" width="16" height="20" fill="#2b6cb0"/>${[0, 1, 2, 3].map(i => `<circle cx="${42 + i * 10}" cy="32" r="${8 + i * .8}" fill="${['#c4602a', '#a05e4c', '#7c656f', '#566890'][i]}" opacity="0">${an('opacity', '0;1;1;0', 3, ` begin="${(i * .15).toFixed(2)}s"`)}</circle>`).join('')}`,
+    cextrude: () => `<path d="M40 24H70V50H40Z" fill="#7a3a12">${mv('0 0;12 -10;12 -10;0 0', 3)}</path><path d="M40 24H70V50H40Z" fill="#e36414"/>`,
+    cshadow: () => `<rect x="44" y="18" width="34" height="26" rx="3" fill="#000" opacity=".35">${mv('0 0;8 8;8 8;0 0', 3)}</rect><rect x="44" y="18" width="34" height="26" rx="3" fill="${C}"/>`,
+    cconnect: () => `<rect x="20" y="16" width="24" height="16" rx="2" fill="${C}"/><rect x="76" y="34" width="24" height="16" rx="2" fill="#2b6cb0">${mv('0 0;0 -18;0 -18;0 0', 3)}</rect><path d="M44 24L88 42" stroke="${K}" stroke-width="1.6">${an('d', 'M44 24L88 42;M44 24L88 24;M44 24L88 24;M44 24L88 42', 3)}</path>`,
+    cgraph: () => `<g fill="none" stroke="${K}" stroke-width="1"><rect x="30" y="14" width="60" height="36"/><path d="M45 14V50M60 14V50M75 14V50M30 26H90M30 38H90"/></g>`,
+    cspiral: () => `<path d="M60 32c0-2 3-2 3 .5 0 3.5-5.5 4-7 .8-2.4-4.8 2-10 7.6-8.8 6.8 1.6 8 10 3.2 14.8-6 6-16.8 3.2-18-5.2" fill="none" stroke="${C}" stroke-width="2"/>`,
     bucket: () => `<path d="M30 44 L30 18 L90 18 L90 44Z" fill="none" stroke="${K}" stroke-width="1.6"/><rect x="31" y="19" width="0" height="25" fill="${C}">${an('width', '0;58;58;0', 3)}</rect>`,
     gradpx: () => `<defs><linearGradient id="dg2"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#111"/></linearGradient></defs><rect x="20" y="14" width="80" height="36" rx="3" fill="url(#dg2)"/>`,
     straighten: () => `<g>${rect(24, 18, 72, 28)}${RM ? '' : '<animateTransform attributeName="transform" type="rotate" values="-8 60 32;0 60 32;0 60 32;-8 60 32" dur="3s" repeatCount="indefinite"/>'}</g><line x1="14" y1="32" x2="106" y2="32" stroke="#e0472b" stroke-width="1" stroke-dasharray="3 2"/>`,
@@ -26685,6 +26778,420 @@ window.__arr = { items: ARR_ITEMS.map(x => x[0]), can: arrCan };
   ACT['al-dlg'] = openAlignDlg2;
   window.__al2 = { open: openAlignDlg2, apply: alignApply2, ref: alRef, icons: { H, V, MS, IC } };
 }
+/* ================= v291 · Vector al estilo CorelDRAW + módulos conectados + herramientas que se pueden quitar =================
+   Herramientas nuevas del modo Vector (en tres botones desplegables, como los «flyouts» de CorelDRAW — mantén pulsado o clic derecho):
+   · Moldear: Untar · Remolino · Atraer · Repeler · Rugoso (pincel que deforma los trazados).
+   · Distorsión: Empujar/tirar · Cremallera · Torbellino (arrastra sobre la forma).
+   · Borrador vectorial (borra partes de las formas como una goma) y Relleno inteligente (clic dentro de una zona cerrada).
+   · Mezcla interactiva (arrastra de un objeto a otro, con transformación de forma), Extrusión y Sombra interactiva.
+   · Conector (líneas que siguen unidas a los objetos al moverlos, hasta que eliges «Desconectar»), Papel cuadriculado y Espiral.
+   Además: Ver › «Módulos conectados» (Layout, Vector, Píxel y Develop trabajan en el MISMO documento; se puede desconectar)
+   y Ver › «Personalizar herramientas…» (todas encendidas; quitas de la barra solo las que tú elijas · clic derecho sobre una herramienta). */
+(function () {
+  const W = window;
+  const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const lerpHex = (a, b, t) => { if (!/^#[0-9a-f]{6}$/i.test(a) || !/^#[0-9a-f]{6}$/i.test(b)) return a; const A = hexRGB(a), B = hexRGB(b); return rgbHex(lerp(A[0], B[0], t) * 255, lerp(A[1], B[1], t) * 255, lerp(A[2], B[2], t) * 255); };
+  const shade = (c, k) => { if (!/^#[0-9a-f]{6}$/i.test(c)) return '#555555'; const A = hexRGB(c); return rgbHex(A[0] * 255 * k, A[1] * 255 * k, A[2] * 255 * k); };
+  const strokeCol = () => (typeof S.defaults.stroke === 'string' && S.defaults.stroke !== 'none') ? S.defaults.stroke : '#14213d';
+  const wg = () => `<g transform="translate(${S.ox} ${S.oy}) scale(${S.zoom})" pointer-events="none">`;
+  const idAt = e => { try { const el = pickTop(e); return el && el.dataset.id || null; } catch (er) { return null; } };
+  const pathable = o => o && !o.locked && !o.hidden && (o.type === 'path' || o.type === 'rect' || o.type === 'ellipse') && !(typeof pfIsFrame === 'function' && pfIsFrame(o));
+  const allLeaves = () => S.objs.flatMap(leaves);
+  /* convierte en el sitio un rectángulo o una elipse en trazado (mismo id y mismo estilo) */
+  function toPathObj(o) {
+    if (!pathable(o)) return null; if (o.type === 'path') return o;
+    const subs = toPathSubs(o); if (!subs) return null; ['cx', 'cy', 'w', 'h', 'rot', 'rx'].forEach(k => delete o[k]); o.type = 'path'; o.subs = subs; return o;
+  }
+  const targets = e => { let L = selObjs().flatMap(leaves).filter(pathable); if (!L.length && e) { const id = idAt(e), o = id && top(id); if (pathable(o)) { setSel([o.id]); L = [o]; } } return L; };
+
+  /* ---------- trazados: dividir curvas y remuestrear ---------- */
+  function splitMid(a, b) {
+    const P0 = [a.x, a.y], P1 = [a.x + a.ox, a.y + a.oy], P2 = [b.x + b.ix, b.y + b.iy], P3 = [b.x, b.y], m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    const M01 = m(P0, P1), M12 = m(P1, P2), M23 = m(P2, P3), M012 = m(M01, M12), M123 = m(M12, M23), M = m(M012, M123);
+    const curved = a.ox || a.oy || b.ix || b.iy;
+    if (!curved) return seg(M[0], M[1]);
+    a.ox = M01[0] - P0[0]; a.oy = M01[1] - P0[1]; b.ix = M23[0] - P3[0]; b.iy = M23[1] - P3[1];
+    return seg(M[0], M[1], M012[0] - M[0], M012[1] - M[1], M123[0] - M[0], M123[1] - M[1], true);
+  }
+  function densify(sb, maxLen, cap) { /* parte los tramos largos (sin cambiar la forma) para que el pincel tenga nodos que mover */
+    const g = sb.segs, n = g.length; if (n < 2) return; const out = [], end = sb.closed ? n : n - 1;
+    const rec = (A, B, dp) => { if (dp > 8 || cap.n >= cap.max || Math.hypot(B.x - A.x, B.y - A.y) <= maxLen) return; cap.n++; const M = splitMid(A, B); rec(A, M, dp + 1); out.push(M); rec(M, B, dp + 1); };
+    for (let i = 0; i < end; i++) { const a = g[i], b = g[(i + 1) % n]; out.push(a); rec(a, b, 0); }
+    if (!sb.closed) out.push(g[n - 1]); sb.segs = out;
+  }
+  function resample(sb, M) { /* puntos repartidos por igual a lo largo del trazado */
+    const P = flattenSub(sb, 16); if (sb.closed) P.push(P[0]); const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    const T = L[L.length - 1] || 1, out = [], cnt = sb.closed ? M : M - 1; let j = 0;
+    for (let k = 0; k < M; k++) { const s = T * k / cnt; while (j < L.length - 2 && L[j + 1] < s) j++; const t = (s - L[j]) / ((L[j + 1] - L[j]) || 1); out.push([lerp(P[j][0], P[j + 1][0], t), lerp(P[j][1], P[j + 1][1], t)]); }
+    return out;
+  }
+  const polySub = (pts, closed) => ({ closed, segs: pts.map(p => seg(p[0], p[1])) });
+  const centerOf = o => { const b = bb(o); return { x: b.x + b.w / 2, y: b.y + b.h / 2, r: Math.max(b.w, b.h) / 2 || 1 }; };
+
+  /* ======================= 1) MOLDEAR (Untar · Remolino · Atraer · Repeler · Rugoso) ======================= */
+  S.cmo = S.cmo || { mode: 'smear', size: 60, str: 50 };
+  const CMO = { smear: 'Untar (empujar el borde)', twirl: 'Remolino', attract: 'Atraer', repel: 'Repeler', rough: 'Rugoso' };
+  function shapeTick(d, c, prev, alt) {
+    const R = Math.max(2, S.cmo.size / 2), k = S.cmo.str / 100, cap = { n: 0, max: 6000 }; let touched = false;
+    d.objs.forEach(o => o.subs.forEach(sb => {
+      densify(sb, Math.max(1.5, (S.cmo.mode === 'rough' || S.cmo.mode === 'twirl') ? R / 4 : R / 3), cap);
+      const g = sb.segs, n = g.length;
+      g.forEach((p, i) => {
+        const dx = p.x - c.x, dy = p.y - c.y, dist = Math.hypot(dx, dy); if (dist >= R) return; const f = Math.pow(1 - (dist / R) * (dist / R), 2); touched = true;
+        if (S.cmo.mode === 'smear') { p.x += (c.x - prev.x) * f; p.y += (c.y - prev.y) * f; }
+        else if (S.cmo.mode === 'attract') { p.x -= dx * f * k * .12; p.y -= dy * f * k * .12; }
+        else if (S.cmo.mode === 'repel') { const u = dist || 1; p.x += dx / u * f * k * R * .06; p.y += dy / u * f * k * R * .06; }
+        else if (S.cmo.mode === 'twirl') { const an = f * k * .09 * (alt ? -1 : 1), cs = Math.cos(an), sn = Math.sin(an); p.x = c.x + dx * cs - dy * sn; p.y = c.y + dx * sn + dy * cs; const ri = (x, y) => [x * cs - y * sn, x * sn + y * cs];[p.ix, p.iy] = ri(p.ix, p.iy);[p.ox, p.oy] = ri(p.ox, p.oy); }
+        else if (S.cmo.mode === 'rough') {
+          if (d.rough.has(p)) return; d.rough.add(p); const a = g[(i - 1 + n) % n], b = g[(i + 1) % n], tx = b.x - a.x, ty = b.y - a.y, tl = Math.hypot(tx, ty) || 1, amp = (Math.random() * 2 - 1) * f * k * R * .35;
+          p.x += -ty / tl * amp; p.y += tx / tl * amp; p.ix = p.iy = p.ox = p.oy = 0; p.sm = false;
+        }
+      });
+      if (S.cmo.mode === 'smear' || S.cmo.mode === 'repel' || S.cmo.mode === 'attract') densify(sb, Math.max(2, R / 3), cap);
+    }));
+    if (touched) { d.moved = true; render(); }
+  }
+  XT.cshape = {
+    tip: 'Moldear: pasa el pincel por el borde de las formas elegidas (Untar, Remolino, Atraer, Repeler o Rugoso) · Alt = remolino al revés',
+    opts: () => `<label>Modo <select id="cmo-mode">${Object.entries(CMO).map(([k, l]) => `<option value="${k}" ${S.cmo.mode === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label>Tamaño <input type="number" id="cmo-size" min="4" max="1000" value="${S.cmo.size}"></label><label>Fuerza % <input type="number" id="cmo-str" min="1" max="100" value="${S.cmo.str}"></label>`,
+    down(e, w, sx, sy) {
+      const L = targets(e); if (!L.length) return toast('Elige una forma o un trazado (o empieza sobre uno)');
+      const objs = L.map(toPathObj).filter(Boolean); const d = { k: 'xt', t: 'cshape', a: w, b: w, sx, sy, moved: false, objs, last: w, rough: new WeakSet(), alt: e.altKey }; S.drag = d;
+      if (S.cmo.mode !== 'smear') { shapeTick(d, w, w, d.alt); d.tm = setInterval(() => { if (S.drag !== d) return clearInterval(d.tm); shapeTick(d, d.last, d.last, d.alt); }, 45); }
+    },
+    move(d, w, e) { d.b = w; if (e) d.alt = e.altKey; S.cur = w; if (S.cmo.mode === 'smear') { if (Math.hypot(w.x - d.last.x, w.y - d.last.y) * S.zoom < .5) return; shapeTick(d, w, d.last, d.alt); } else if (S.cmo.mode === 'rough') shapeTick(d, w, d.last, d.alt); d.last = w; },
+    up(d) { clearInterval(d.tm); if (!d.moved) return; tcache.clear(); S.lastLabel = 'Moldear: ' + CMO[S.cmo.mode].split(' (')[0]; commit(); buildPanel(); render(); },
+    ov: d => { const [x, y] = w2s(d.b.x, d.b.y), r = Math.max(2, S.cmo.size * S.zoom / 2); return `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff" stroke-width="2.5" pointer-events="none"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#000" stroke-width="1" stroke-dasharray="4 3" pointer-events="none"/>`; }
+  };
+
+  /* ======================= 2) DISTORSIÓN (Empujar/tirar · Cremallera · Torbellino) ======================= */
+  S.cdi = S.cdi || { mode: 'push', teeth: 30 };
+  const CDI = { push: 'Empujar / tirar', zip: 'Cremallera', twist: 'Torbellino' };
+  function distort(o, orig, c, amt) {
+    const mode = S.cdi.mode;
+    o.subs = orig.map(sb0 => {
+      const sb = clone(sb0), g = sb.segs, n = g.length;
+      if (mode === 'push') {
+        if (n < 2) return sb; const end = sb.closed ? n : n - 1;
+        for (let i = 0; i < end; i++) {
+          const a = g[i], b = g[(i + 1) % n], vx = b.x - a.x, vy = b.y - a.y, L = Math.hypot(vx, vy) || 1; let nx = -vy / L, ny = vx / L; const mx = (a.x + b.x) / 2 - c.x, my = (a.y + b.y) / 2 - c.y; if (nx * mx + ny * my < 0) { nx = -nx; ny = -ny; }
+          const ox = (a.ox || a.oy) ? a.ox : vx / 3, oy = (a.ox || a.oy) ? a.oy : vy / 3, ix = (b.ix || b.iy) ? b.ix : -vx / 3, iy = (b.ix || b.iy) ? b.iy : -vy / 3;
+          a.ox = ox + nx * amt; a.oy = oy + ny * amt; b.ix = ix + nx * amt; b.iy = iy + ny * amt; a.sm = b.sm = false;
+        }
+        return sb;
+      }
+      if (mode === 'zip') {
+        const M = Math.max(6, Math.round(S.cdi.teeth) * 2), P = resample(sb0, M), out = P.map((p, i) => { const a = P[(i - 1 + M) % M], b = P[(i + 1) % M], tx = b[0] - a[0], ty = b[1] - a[1], tl = Math.hypot(tx, ty) || 1, s = (i % 2 ? 1 : -1) * amt; return (!sb0.closed && (i === 0 || i === M - 1)) ? p : [p[0] - ty / tl * s, p[1] + tx / tl * s]; });
+        return polySub(out, sb0.closed);
+      }
+      /* torbellino: cuanto más lejos del centro, más gira */
+      const cap = { n: 0, max: 5000 }; densify(sb, Math.max(2, c.r / 10), cap);
+      sb.segs.forEach(p => { const dx = p.x - c.x, dy = p.y - c.y, an = amt * Math.min(1.5, Math.hypot(dx, dy) / c.r), cs = Math.cos(an), sn = Math.sin(an); p.x = c.x + dx * cs - dy * sn; p.y = c.y + dx * sn + dy * cs; const ri = (x, y) => [x * cs - y * sn, x * sn + y * cs];[p.ix, p.iy] = ri(p.ix, p.iy);[p.ox, p.oy] = ri(p.ox, p.oy); });
+      return sb;
+    });
+  }
+  XT.cdistort = {
+    tip: 'Distorsión: arrastra a la derecha o a la izquierda sobre la forma (Empujar/tirar, Cremallera o Torbellino)',
+    opts: () => `<label>Tipo <select id="cdi-mode">${Object.entries(CDI).map(([k, l]) => `<option value="${k}" ${S.cdi.mode === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label>Dientes <input type="number" id="cdi-teeth" min="3" max="200" value="${S.cdi.teeth}"></label>`,
+    down(e, w, sx, sy) { const L = targets(e); if (!L.length) return toast('Elige una forma o un trazado (o empieza sobre uno)'); const objs = L.map(toPathObj).filter(Boolean); S.drag = { k: 'xt', t: 'cdistort', a: w, b: w, sx, sy, moved: false, objs, orig: objs.map(o => clone(o.subs)), cen: objs.map(centerOf), amt: 0 }; },
+    move(d, w) { d.b = w; const dx = w.x - d.a.x; d.amt = S.cdi.mode === 'twist' ? dx / 120 : S.cdi.mode === 'zip' ? dx / 4 : dx / 1.5; d.moved = Math.abs(dx) * S.zoom > 2; d.objs.forEach((o, i) => distort(o, d.orig[i], d.cen[i], d.moved ? d.amt : 0)); render(); },
+    up(d) { if (!d.moved) { d.objs.forEach((o, i) => o.subs = d.orig[i]); render(); return; } tcache.clear(); S.lastLabel = 'Distorsión: ' + CDI[S.cdi.mode]; commit(); buildPanel(); render(); },
+    ov: d => { const [x, y] = w2s(d.b.x, d.b.y); return vxLabel(x, y, S.cdi.mode === 'twist' ? Math.round(d.amt * 57.3) + '°' : (d.amt > 0 ? '+' : '') + Math.round(d.amt)); }
+  };
+
+  /* ======================= 3) BORRADOR VECTORIAL ======================= */
+  S.cer = S.cer || { size: 24 };
+  function eraseBand(trail, r) {
+    if (trail.length < 2 || Math.hypot(trail[trail.length - 1].x - trail[0].x, trail[trail.length - 1].y - trail[0].y) < r * .2) return new paper.Path.Circle({ center: [trail[0].x, trail[0].y], radius: r, insert: false });
+    const p = new paper.Path({ insert: false }); trail.forEach(q => p.add(new paper.Point(q.x, q.y))); return vxOffsetPaper(p, r, false);
+  }
+  XT.cerase = {
+    tip: 'Borrador vectorial: arrastra para borrar partes de las formas (si hay formas elegidas, solo esas)',
+    opts: () => `<label>Grosor <input type="number" id="cer-size" min="1" max="800" value="${S.cer.size}"></label>`,
+    down(e, w, sx, sy) { if (!hasPaper()) return toast('El borrador necesita la biblioteca de formas'); S.drag = { k: 'xt', t: 'cerase', a: w, b: w, sx, sy, moved: false, trail: [w], sel: selObjs().flatMap(leaves).filter(pathable) }; },
+    move(d, w) { d.b = w; const l = d.trail[d.trail.length - 1]; if (Math.hypot(w.x - l.x, w.y - l.y) * S.zoom > 2) { d.trail.push(w); d.moved = true; } },
+    up(d) {
+      const r = S.cer.size / 2; let band; try { band = eraseBand(d.trail, r); } catch (er) { console.error(er); return; } if (!band) return; const B = band.bounds;
+      const L = (d.sel.length ? d.sel : allLeaves().filter(pathable)).filter(o => { const b = bb(o); return !(b.x > B.right || b.x + b.w < B.left || b.y > B.bottom || b.y + b.h < B.top); });
+      let n = 0; const gone = [];
+      L.forEach(o => {
+        try {
+          const subs = toPathSubs(o), closed = subs.some(s => s.closed), P = toPaper(o); if (!P.intersects(band) && !band.contains(P.bounds.center) && !(closed && P.contains(new paper.Point(d.trail[0].x, d.trail[0].y)))) return;
+          const R = closed ? P.subtract(band, { insert: false }) : P.subtract(band, { insert: false, trace: false }); const sb = R ? fromPaper(R).filter(s => s.segs.length > 1) : [];
+          if (!sb.length) gone.push(o); else { toPathObj(o); o.subs = sb; } n++;
+        } catch (er) { console.error(er); }
+      });
+      gone.forEach(o => { const arr = parentOf(o.id); if (arr) arr.splice(arr.indexOf(o), 1); S.sel = S.sel.filter(id => id !== o.id); });
+      if (!n) return toast('No había formas debajo del borrador'); tcache.clear(); S.lastLabel = 'Borrador vectorial'; commit(); buildPanel(); render();
+    },
+    ov: d => `<polyline points="${d.trail.map(p => w2s(p.x, p.y).join(',')).join(' ')}" fill="none" stroke="rgba(229,72,77,.45)" stroke-width="${Math.max(2, S.cer.size * S.zoom)}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`
+  };
+
+  /* ======================= 4) RELLENO INTELIGENTE ======================= */
+  function smartFill(w) {
+    if (!hasPaper()) { toast('El relleno inteligente necesita la biblioteca de formas'); return null; }
+    const pt = new paper.Point(w.x, w.y), bin = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+    const C = allLeaves().filter(o => pathable(o) && toPathSubs(o).some(s => s.closed)), inside = [];
+    C.forEach(o => { if (bin(bb(o), w.x, w.y)) { const P = toPaper(o); if (P.contains(pt)) inside.push({ o, P }); } }); if (!inside.length) { toast('Haz clic dentro de una zona cerrada'); return null; }
+    let reg = inside[0].P; for (let i = 1; i < inside.length; i++) reg = reg.intersect(inside[i].P, { insert: false });
+    C.forEach(o => { if (inside.some(c => c.o === o)) return; const b = bb(o), R = reg.bounds; if (b.x > R.right || b.x + b.w < R.left || b.y > R.bottom || b.y + b.h < R.top) return; reg = reg.subtract(toPaper(o), { insert: false }); });
+    if (reg.children && reg.children.length > 1) { const outer = reg.children.filter(ch => ch.contains(pt)).sort((x, y) => pfArea(x) - pfArea(y))[0]; if (outer) { const keep = reg.children.filter(ch => ch === outer || (!ch.contains(pt) && outer.bounds.contains(ch.bounds) && outer.contains(ch.interiorPoint))); reg = new paper.CompoundPath({ children: keep.map(k => k.clone({ insert: false })), insert: false }); reg.fillRule = 'evenodd'; } }
+    const sb = fromPaper(reg); if (!sb.length) { toast('No se encontró la zona'); return null; }
+    const o = mkPath(sb, { fill: S.defaults.fill || '#e8833a', stroke: 'none', name: 'Relleno inteligente' }); addObj(o); S.lastLabel = 'Relleno inteligente'; commit(); buildPanel(); render(); return o;
+  }
+  XT.csmartfill = {
+    tip: 'Relleno inteligente: haz clic dentro de una zona cerrada por formas y se crea una forma nueva con el color de las formas nuevas',
+    down(e, w, sx, sy) { S.drag = { k: 'xt', t: 'csmartfill', a: w, b: w, sx, sy }; },
+    move(d, w) { d.b = w; },
+    up(d) { smartFill(d.a); },
+    ov: () => ''
+  };
+
+  /* ======================= 5) MEZCLA INTERACTIVA ======================= */
+  S.cbl = S.cbl || { n: 10, morph: true };
+  function bestShift(PA, PB) { const M = PA.length; let best = 0, bd = Infinity; for (let s = 0; s < M; s += 1) { let sum = 0; for (let i = 0; i < M; i += 3) { const q = PB[(i + s) % M]; sum += Math.hypot(PA[i][0] - q[0], PA[i][1] - q[1]); } if (sum < bd) { bd = sum; best = s; } } return { s: best, d: bd }; }
+  function blendObjs(A, B, n, morph) {
+    const arr = parentOf(A.id), made = [], bA = bb(A), bB = bb(B);
+    const sa = morph && pathable(A) && pathable(B) ? toPathSubs(A) : null, sbb = sa ? toPathSubs(B) : null;
+    let PA = null, PB = null, closed = true;
+    if (sa && sbb && sa.length === 1 && sbb.length === 1 && sa[0].closed === sbb[0].closed) {
+      closed = sa[0].closed; const M = 120; PA = resample(sa[0], M); PB = resample(sbb[0], M);
+      if (closed) { const f = bestShift(PA, PB), Rv = PB.slice().reverse(), g = bestShift(PA, Rv); const src = g.d < f.d ? Rv : PB, s = g.d < f.d ? g.s : f.s; PB = PA.map((_, i) => src[(i + s) % M]); }
+      else { const d1 = Math.hypot(PA[0][0] - PB[0][0], PA[0][1] - PB[0][1]), d2 = Math.hypot(PA[0][0] - PB[M - 1][0], PA[0][1] - PB[M - 1][1]); if (d2 < d1) PB.reverse(); }
+    }
+    for (let k = 1; k <= n; k++) {
+      const t = k / (n + 1); let c;
+      if (PA) c = mkPath([polySub(PA.map((p, i) => [lerp(p[0], PB[i][0], t), lerp(p[1], PB[i][1], t)]), closed)], pfStyle(A));
+      else {
+        c = reid(clone(A)); const w = lerp(bA.w, bB.w, t), h = lerp(bA.h, bB.h, t), cx = lerp(bA.x + bA.w / 2, bB.x + bB.w / 2, t), cy = lerp(bA.y + bA.h / 2, bB.y + bB.h / 2, t);
+        if (c.type === 'rect' || c.type === 'ellipse' || c.type === 'image') { c.cx = cx; c.cy = cy; c.w = Math.max(1, w); c.h = Math.max(1, h); c.rot = lerp(A.rot || 0, B.rot || 0, t); }
+        else { sc(c, bA.w ? Math.max(.01, w / bA.w) : 1, bA.h ? Math.max(.01, h / bA.h) : 1, bA.x + bA.w / 2, bA.y + bA.h / 2); mv(c, cx - (bA.x + bA.w / 2), cy - (bA.y + bA.h / 2)); }
+      }
+      if (typeof A.fill === 'string' && typeof B.fill === 'string') c.fill = lerpHex(A.fill, B.fill, t); if (typeof A.stroke === 'string' && typeof B.stroke === 'string') c.stroke = lerpHex(A.stroke, B.stroke, t);
+      c.sw = lerp(A.sw || 0, B.sw || 0, t); c.op = lerp(A.op == null ? 1 : A.op, B.op == null ? 1 : B.op, t); delete c.conn; made.push(c);
+    }
+    const g = mk('group', { children: made, name: 'Mezcla (' + n + ' pasos)', fill: 'none', stroke: 'none' }), iA = arr.indexOf(A), iB = parentOf(B.id) === arr ? arr.indexOf(B) : iA;
+    arr.splice(Math.min(iA, iB) + 1, 0, g); return g;
+  }
+  XT.cblend = {
+    tip: 'Mezcla interactiva: arrastra desde un objeto hasta otro · se crean los pasos intermedios (forma, color y tamaño)',
+    opts: () => `<label>Pasos <input type="number" id="cbl-n" min="1" max="200" value="${S.cbl.n}"></label><label class="mg-chk"><input type="checkbox" id="cbl-morph" ${S.cbl.morph ? 'checked' : ''}> Transformar la forma</label>`,
+    down(e, w, sx, sy) { const id = idAt(e), A = id && top(id); if (!A || A.locked) return toast('Empieza sobre un objeto y suelta sobre otro'); S.drag = { k: 'xt', t: 'cblend', a: w, b: w, sx, sy, A, B: null }; },
+    move(d, w, e) { d.b = w; const id = idAt(e), o = id && top(id); d.B = o && o !== d.A && !o.locked ? o : null; },
+    up(d, e) { if (e) { const id = idAt(e), o = id && top(id); if (o && o !== d.A) d.B = o; } if (!d.B) return toast('Suelta encima de otro objeto para mezclarlos'); const g = blendObjs(d.A, d.B, Math.max(1, Math.min(200, Math.round(S.cbl.n))), S.cbl.morph); setSel([g.id]); S.lastLabel = 'Mezcla interactiva'; commit(); buildPanel(); render(); toast('Mezcla de ' + S.cbl.n + ' pasos'); },
+    ov: d => { const c = centerOf(d.A), [x1, y1] = w2s(c.x, c.y), [x2, y2] = w2s(d.b.x, d.b.y); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="3" pointer-events="none"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 4" pointer-events="none"/>` + vxLabel(x2, y2, d.B ? S.cbl.n + ' pasos' : 'suelta sobre otro objeto'); }
+  };
+
+  /* ======================= 6) EXTRUSIÓN ======================= */
+  S.cex = S.cex || { dark: 55 };
+  function extrude(o, v) {
+    const subs = toPathSubs(o); if (!subs) return null; const L = Math.hypot(v.x, v.y), steps = Math.max(2, Math.min(160, Math.ceil(L / 1.2))), base = typeof o.fill === 'string' && o.fill !== 'none' ? o.fill : (typeof o.stroke === 'string' && o.stroke !== 'none' ? o.stroke : '#888888'), K = S.cex.dark / 100;
+    const parts = []; for (let k = steps; k >= 1; k--) { const t = k / steps, sb = clone(subs); sb.forEach(s => s.segs.forEach(p => { p.x += v.x * t; p.y += v.y * t; })); parts.push(mkPath(sb, { fill: shade(base, 1 - K * (.55 + .45 * t)), stroke: 'none', name: 'Cara' })); }
+    const arr = parentOf(o.id), i = arr.indexOf(o), side = mk('group', { children: parts, name: 'Caras de la extrusión', fill: 'none', stroke: 'none' });
+    const g = mk('group', { children: [side, o], name: 'Extrusión', fill: 'none', stroke: 'none' }); arr.splice(i, 1, g); return g;
+  }
+  XT.cextrude = {
+    tip: 'Extrusión: arrastra desde una forma hacia donde quieres la profundidad (3D)',
+    opts: () => `<label>Oscurecer caras % <input type="number" id="cex-dark" min="0" max="95" value="${S.cex.dark}"></label>`,
+    down(e, w, sx, sy) { const L = targets(e); if (L.length !== 1) return toast('Elige UNA forma (o empieza sobre una)'); S.drag = { k: 'xt', t: 'cextrude', a: w, b: w, sx, sy, o: L[0], moved: false }; },
+    move(d, w) { d.b = w; d.moved = Math.hypot(w.x - d.a.x, w.y - d.a.y) * S.zoom > 3; },
+    up(d) { if (!d.moved) return; const g = extrude(d.o, { x: d.b.x - d.a.x, y: d.b.y - d.a.y }); if (!g) return; setSel([g.id]); S.lastLabel = 'Extrusión'; commit(); buildPanel(); render(); },
+    ov: d => { const s = toPathSubs(d.o); if (!s) return ''; const dx = d.b.x - d.a.x, dy = d.b.y - d.a.y, m = clone(s); m.forEach(q => q.segs.forEach(p => { p.x += dx; p.y += dy; })); const [x1, y1] = w2s(d.a.x, d.a.y), [x2, y2] = w2s(d.b.x, d.b.y); return wg() + `<path d="${segsToD(m)}" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/></g><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--accent)" stroke-width="1.5" pointer-events="none"/>`; }
+  };
+
+  /* ======================= 7) SOMBRA INTERACTIVA ======================= */
+  S.csh = S.csh || { o: 40, b: 8, c: '#000000' };
+  function setShadow(o, x, y) {
+    o.fx = o.fx || {}; if (x == null) { if (o.fx.sh) o.fx.sh.on = 0; o.shadow = 0; return; }
+    o.fx.sh = Object.assign({}, FX0.sh, o.fx.sh || {}, { on: 1, x: Math.round(x), y: Math.round(y), b: +S.csh.b, o: +S.csh.o, c: S.csh.c }); o.shadow = 0;
+  }
+  XT.cshadow = {
+    tip: 'Sombra interactiva: arrastra desde un objeto hacia donde cae la sombra · clic sin arrastrar = quitar la sombra',
+    opts: () => `<label>Opacidad % <input type="number" id="csh-o" min="0" max="100" value="${S.csh.o}"></label><label>Difuminado <input type="number" id="csh-b" min="0" max="100" value="${S.csh.b}"></label><label>Color <input type="color" id="csh-c" value="${S.csh.c}"></label>`,
+    down(e, w, sx, sy) { let L = selObjs(); if (!L.length) { const id = idAt(e), o = id && top(id); if (o) { setSel([o.id]); L = [o]; } } L = L.filter(o => !o.locked); if (!L.length) return toast('Elige un objeto (o empieza sobre uno)'); S.drag = { k: 'xt', t: 'cshadow', a: w, b: w, sx, sy, L, moved: false }; },
+    move(d, w) { d.b = w; d.moved = Math.hypot(w.x - d.a.x, w.y - d.a.y) * S.zoom > 3; },
+    up(d) { d.L.forEach(o => d.moved ? setShadow(o, d.b.x - d.a.x, d.b.y - d.a.y) : setShadow(o, null)); tcache.clear(); S.lastLabel = d.moved ? 'Sombra interactiva' : 'Quitar sombra'; commit(); buildPanel(); render(); },
+    ov: d => { const [x1, y1] = w2s(d.a.x, d.a.y), [x2, y2] = w2s(d.b.x, d.b.y); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="3" pointer-events="none"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="1.2" pointer-events="none"/><rect x="${x2 - 4}" y="${y2 - 4}" width="8" height="8" fill="#000" stroke="#fff" pointer-events="none"/>` + vxLabel(x2, y2, Math.round(d.b.x - d.a.x) + ', ' + Math.round(d.b.y - d.a.y)); }
+  };
+
+  /* ======================= 8) CONECTOR (sigue unido a los objetos hasta que eliges «Desconectar») ======================= */
+  S.ccn = S.ccn || { k: 'straight' };
+  const CCN = { straight: 'Recto', elbow: 'En ángulo recto' };
+  const findAny = id => { try { return findDeep(S.objs, id); } catch (e) { return null; } };
+  function edgePt(b, from, to) { /* punto del borde de la caja b en la dirección from→to */
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2, dx = to.x - from.x, dy = to.y - from.y; if (!dx && !dy) return { x: cx, y: cy };
+    const tx = dx ? (b.w / 2) / Math.abs(dx) : Infinity, ty = dy ? (b.h / 2) / Math.abs(dy) : Infinity, t = Math.min(tx, ty); return { x: cx + dx * t, y: cy + dy * t };
+  }
+  function connGeom(c) {
+    const end = e => { if (e.id) { const o = findAny(e.id); if (!o) return null; const b = bb(o); return { b, c: { x: b.x + b.w / 2, y: b.y + b.h / 2 } }; } return { b: null, c: { x: e.x, y: e.y } }; };
+    const A = end(c.a), B = end(c.b); if (!A || !B) return null;
+    if (c.k === 'elbow') {
+      const hor = Math.abs(B.c.x - A.c.x) >= Math.abs(B.c.y - A.c.y), side = (E, O) => { if (!E.b) return E.c; return hor ? { x: E.c.x + Math.sign(O.c.x - E.c.x) * E.b.w / 2, y: E.c.y } : { x: E.c.x, y: E.c.y + Math.sign(O.c.y - E.c.y) * E.b.h / 2 }; };
+      const p1 = side(A, B), p2 = side(B, A); if (hor) { const mx = (p1.x + p2.x) / 2; return [p1, { x: mx, y: p1.y }, { x: mx, y: p2.y }, p2]; } const my = (p1.y + p2.y) / 2; return [p1, { x: p1.x, y: my }, { x: p2.x, y: my }, p2];
+    }
+    return [A.b ? edgePt(A.b, A.c, B.c) : A.c, B.b ? edgePt(B.b, B.c, A.c) : B.c];
+  }
+  function connUpdate() {
+    let any = false; const walk = arr => arr.forEach(o => { if (o.children) walk(o.children); if (o.conn && o.type === 'path') { any = true; const P = connGeom(o.conn); if (!P) return; const key = P.map(p => p.x.toFixed(2) + ',' + p.y.toFixed(2)).join(' '); if (o._ck === key) return; o.subs = [polySub(P.map(p => [p.x, p.y]), false)]; Object.defineProperty(o, '_ck', { value: key, writable: true, enumerable: false, configurable: true }); } });
+    walk(S.objs); return any;
+  }
+  const _rc = renderContent; renderContent = function () { try { connUpdate(); } catch (e) { } return _rc.apply(this, arguments); };
+  function connDetach(all) {
+    let n = 0; const L = all ? allLeaves() : selObjs().flatMap(leaves); L.forEach(o => { if (o.conn) { delete o.conn; n++; } });
+    if (!n) { toast(all ? 'No hay conectores en el documento' : 'Elige uno o más conectores para desconectarlos'); return 0; } S.lastLabel = 'Desconectar conector'; commit(); buildPanel(); render(); toast(n + ' conector(es) desconectado(s): ahora son líneas normales'); return n;
+  }
+  const endFor = (e, w, skip) => { const id = idAt(e); if (id && id !== skip) { const o = findAny(id); if (o && !o.conn) return { id }; } return { x: w.x, y: w.y }; };
+  XT.cconnect = {
+    tip: 'Conector: arrastra de un objeto a otro · la línea sigue unida aunque los muevas · «Desconectar» la deja suelta',
+    opts: () => `<label>Tipo <select id="ccn-k">${Object.entries(CCN).map(([k, l]) => `<option value="${k}" ${S.ccn.k === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><button class="btn" data-ccn="detach" title="Las líneas elegidas dejan de seguir a sus objetos">Desconectar los elegidos</button><button class="btn" data-ccn="all" title="Todas las líneas del documento dejan de seguir a sus objetos">Desconectar todos</button>`,
+    down(e, w, sx, sy) { S.drag = { k: 'xt', t: 'cconnect', a: w, b: w, sx, sy, A: endFor(e, w), B: null }; },
+    move(d, w, e) { d.b = w; d.B = endFor(e, w, d.A.id); },
+    up(d, e) {
+      const B = e ? endFor(e, d.b, d.A.id) : (d.B || { x: d.b.x, y: d.b.y }); if (!d.A.id && !B.id && Math.hypot(d.b.x - d.a.x, d.b.y - d.a.y) * S.zoom < 6) return;
+      const conn = { a: d.A, b: B, k: S.ccn.k }, P = connGeom(conn); if (!P) return; const o = mkPath([polySub(P.map(p => [p.x, p.y]), false)], { fill: 'none', stroke: strokeCol(), sw: Math.max(1, S.defaults.sw || 2), join: 'round', name: 'Conector', conn });
+      addObj(o); S.lastLabel = 'Conector'; commit(); buildPanel(); render(); if (!d.A.id || !B.id) toast('Conector creado · un extremo está suelto (empieza o suelta sobre un objeto para unirlo)');
+    },
+    ov: d => { const P = connGeom({ a: d.A, b: d.B && d.B.id ? d.B : { x: d.b.x, y: d.b.y }, k: S.ccn.k }); if (!P) return ''; return `<polyline points="${P.map(p => w2s(p.x, p.y).join(',')).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2" pointer-events="none"/>` + P.filter((_, i) => i === 0 || i === P.length - 1).map(p => { const [x, y] = w2s(p.x, p.y); return `<circle cx="${x}" cy="${y}" r="4" fill="#fff" stroke="var(--accent)" stroke-width="2" pointer-events="none"/>`; }).join(''); }
+  };
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ccn]'); if (!b) return; connDetach(b.dataset.ccn === 'all'); });
+
+  /* ======================= 9) PAPEL CUADRICULADO ======================= */
+  S.cgr = S.cgr || { c: 5, r: 4 };
+  const rectOf = d => ({ x: Math.min(d.a.x, d.b.x), y: Math.min(d.a.y, d.b.y), w: Math.abs(d.b.x - d.a.x), h: Math.abs(d.b.y - d.a.y) });
+  XT.cgraph = {
+    tip: 'Papel cuadriculado: arrastra un rectángulo y se llena de celdas (columnas × filas)',
+    opts: () => `<label>Columnas <input type="number" id="cgr-c" min="1" max="100" value="${S.cgr.c}"></label><label>Filas <input type="number" id="cgr-r" min="1" max="100" value="${S.cgr.r}"></label>`,
+    down(e, w, sx, sy) { S.drag = { k: 'xt', t: 'cgraph', a: w, b: w, sx, sy }; },
+    move(d, w) { d.b = w; },
+    up(d) {
+      const R = rectOf(d); if (R.w * S.zoom < 4 || R.h * S.zoom < 4) return; const C = Math.max(1, Math.round(S.cgr.c)), Rw = Math.max(1, Math.round(S.cgr.r)), cw = R.w / C, ch = R.h / Rw, cells = [];
+      for (let j = 0; j < Rw; j++) for (let i = 0; i < C; i++) cells.push(mkRect(R.x + i * cw, R.y + j * ch, cw, ch, { fill: 'none', stroke: strokeCol(), sw: 1, name: 'Celda' }));
+      const g = mk('group', { children: cells, name: 'Papel cuadriculado ' + C + '×' + Rw, fill: 'none', stroke: 'none' }); S.objs.push(g); setSel([g.id]); S.lastLabel = 'Papel cuadriculado'; commit(); buildPanel(); render();
+    },
+    ov: d => { const R = rectOf(d), C = Math.max(1, Math.round(S.cgr.c)), Rw = Math.max(1, Math.round(S.cgr.r)); let p = ''; for (let i = 0; i <= C; i++) { const x = R.x + R.w * i / C; p += `M${x} ${R.y}V${R.y + R.h}`; } for (let j = 0; j <= Rw; j++) { const y = R.y + R.h * j / Rw; p += `M${R.x} ${y}H${R.x + R.w}`; } return wg() + `<path d="${p}" fill="none" stroke="var(--accent)" stroke-width="1" vector-effect="non-scaling-stroke"/></g>`; }
+  };
+
+  /* ======================= 10) ESPIRAL (herramienta de arrastrar) ======================= */
+  const SPK = { arch: 'Simétrica (Arquímedes)', log: 'Logarítmica', gold: 'Áurea' };
+  const spSubs = d => { const r = Math.hypot(d.b.x - d.a.x, d.b.y - d.a.y); return spiralSubs(d.a.x, d.a.y, SP.turns, Math.max(1, r), SP.kind, SP.dir); };
+  XT.cspiral = {
+    tip: 'Espiral: arrastra desde el centro hacia fuera (vueltas y tipo en la barra de opciones)',
+    opts: () => `<label>Vueltas <input type="number" id="csp-t" min="1" max="40" step=".5" value="${SP.turns}"></label><label>Tipo <select id="csp-k">${Object.entries(SPK).map(([k, l]) => `<option value="${k}" ${SP.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label>Sentido <select id="csp-d"><option value="1" ${SP.dir === 1 ? 'selected' : ''}>Horario</option><option value="-1" ${SP.dir === -1 ? 'selected' : ''}>Antihorario</option></select></label>`,
+    down(e, w, sx, sy) { S.drag = { k: 'xt', t: 'cspiral', a: w, b: w, sx, sy }; },
+    move(d, w) { d.b = w; },
+    up(d) { if (Math.hypot(d.b.x - d.a.x, d.b.y - d.a.y) * S.zoom < 4) return; const o = mkPath(spSubs(d), { fill: 'none', stroke: strokeCol(), sw: SP.sw || 3, cap: 'round', name: 'Espiral' }); addObj(o); S.lastLabel = 'Espiral'; commit(); buildPanel(); render(); },
+    ov: d => wg() + `<path d="${segsToD(spSubs(d))}" fill="none" stroke="var(--accent)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></g>`
+  };
+
+  /* ---------- opciones de la barra ---------- */
+  const NUM = { 'cmo-size': [S.cmo, 'size', 4, 1000], 'cmo-str': [S.cmo, 'str', 1, 100], 'cdi-teeth': [S.cdi, 'teeth', 3, 200], 'cer-size': [S.cer, 'size', 1, 800], 'cbl-n': [S.cbl, 'n', 1, 200], 'cex-dark': [S.cex, 'dark', 0, 95], 'csh-o': [S.csh, 'o', 0, 100], 'csh-b': [S.csh, 'b', 0, 100], 'cgr-c': [S.cgr, 'c', 1, 100], 'cgr-r': [S.cgr, 'r', 1, 100], 'csp-t': [SP, 'turns', 1, 40] };
+  document.addEventListener('input', e => { const t = e.target; if (!t || !t.id) return; const q = NUM[t.id]; if (q) { const v = +t.value; if (isFinite(v) && t.value !== '') q[0][q[1]] = Math.max(q[2], Math.min(q[3], v)); } if (t.id === 'csh-c') S.csh.c = t.value; });
+  document.addEventListener('change', e => { const t = e.target; if (!t || !t.id) return; if (t.id === 'cmo-mode') S.cmo.mode = t.value; if (t.id === 'cdi-mode') S.cdi.mode = t.value; if (t.id === 'cbl-morph') S.cbl.morph = t.checked; if (t.id === 'ccn-k') S.ccn.k = t.value; if (t.id === 'csp-k') SP.kind = t.value; if (t.id === 'csp-d') SP.dir = +t.value; if (t.id === 'csh-c') S.csh.c = t.value; });
+
+  /* ---------- registro: iconos, nombres, barra (con desplegables como CorelDRAW) ---------- */
+  Object.assign(IC, {
+    cshape: '<path d="M3 14c3 0 3-6 7-6s4 4 7 4"/><circle cx="10" cy="8" r="4.5" stroke-dasharray="2 1.6"/>',
+    cdistort: '<path d="M4 4l3 3-3 3 3 3-3 3M10 4l3 3-3 3 3 3-3 3M16 4v12"/>',
+    cerase: '<path d="M8 17h9M3.5 12.5l7-7a1.5 1.5 0 0 1 2 0l3 3a1.5 1.5 0 0 1 0 2L11 15H6z"/><path d="M7 9l4.5 4.5"/>',
+    csmartfill: '<circle cx="7.5" cy="10" r="5"/><circle cx="12.5" cy="10" r="5"/><path d="M10 6.2a5 5 0 0 1 0 7.6 5 5 0 0 1 0-7.6z" fill="currentColor" opacity=".6"/>',
+    cblend: '<circle cx="4.5" cy="10" r="2.5"/><circle cx="10" cy="10" r="3" opacity=".6"/><rect x="13" y="6" width="5" height="8" rx="1"/>',
+    cextrude: '<path d="M3 7h9v9H3z"/><path d="M3 7l4-4h9l-4 4M12 16l4-4V3"/>',
+    cshadow: '<rect x="3" y="3" width="10" height="10" rx="1.5"/><path d="M15 6v9H6" stroke-width="3" opacity=".45"/>',
+    cconnect: '<rect x="2" y="3" width="6" height="5" rx="1"/><rect x="12" y="12" width="6" height="5" rx="1"/><path d="M8 5.5h3v9h1"/>',
+    cgraph: '<rect x="3" y="3" width="14" height="14"/><path d="M7.7 3v14M12.3 3v14M3 7.7h14M3 12.3h14"/>',
+    cspiral: '<path d="M10 10.5c0-1 1.6-1 1.6.3 0 1.8-2.8 2-3.6.4-1.2-2.4 1-5 3.8-4.4 3.4.8 4 5 1.6 7.4-3 3-8.4 1.6-9-2.6"/>'
+  });
+  const NEW = [['cshape', 'Moldear: untar, remolino, atraer, repeler y rugoso sobre los trazados', ''], ['cdistort', 'Distorsión: empujar/tirar, cremallera y torbellino', ''], ['cerase', 'Borrador vectorial: borra partes de las formas', ''], ['csmartfill', 'Relleno inteligente: clic dentro de una zona cerrada', ''],
+    ['cblend', 'Mezcla interactiva: arrastra de un objeto a otro', ''], ['cextrude', 'Extrusión: arrastra desde una forma para darle profundidad', ''], ['cshadow', 'Sombra interactiva: arrastra desde un objeto', ''],
+    ['cconnect', 'Conector: une dos objetos con una línea que los sigue', ''], ['cgraph', 'Papel cuadriculado: arrastra para crear una rejilla de celdas', ''], ['cspiral', 'Espiral: arrastra desde el centro', '']];
+  NEW.forEach(t => { if (!TOOLS.some(x => x[0] === t[0])) TOOLS.push(t); });
+  const FLY = { cshape: ['cshape', 'cdistort', 'cerase', 'csmartfill'], cblend: ['cblend', 'cextrude', 'cshadow'], cconnect: ['cconnect', 'cgraph', 'cspiral'] };
+  const FLYNAME = { cshape: 'Moldear y borrar', cblend: 'Efectos interactivos', cconnect: 'Conectores y formas' };
+  { const V = MODES.vector[1], addAfter = (after, ids) => { let at = V.indexOf(after); at = at < 0 ? V.length : at + 1; ids.forEach(k => { if (!V.includes(k)) V.splice(at++, 0, k); }); };
+    addAfter('shapebuilder', FLY.cshape); addAfter('line', FLY.cconnect); addAfter('contour', FLY.cblend);
+    const G = (i, after, ids) => { const g = VGROUPS[i]; if (!g) return; let at = g.indexOf(after); at = at < 0 ? g.length : at + 1; ids.forEach(k => { if (!g.includes(k)) g.splice(at++, 0, k); }); };
+    G(1, 'shapebuilder', FLY.cshape); G(3, 'line', FLY.cconnect); G(5, 'contour', FLY.cblend); }
+  let FLYCUR = {}; try { FLYCUR = JSON.parse(LS('rs-fly291') || '{}') || {}; } catch (e) { FLYCUR = {}; }
+  const flyOf = t => Object.keys(FLY).find(g => FLY[g].includes(t));
+
+  /* ---------- herramientas que se pueden quitar (todas encendidas hasta que tú elijas) ---------- */
+  let OFF = {}; try { OFF = JSON.parse(LS('rs-toolsoff291') || '{}') || {}; } catch (e) { OFF = {}; }
+  const isOff = (m, t) => (OFF[m] || []).includes(t);
+  const saveOff = () => LS('rs-toolsoff291', JSON.stringify(OFF));
+  const tname = t => { const x = TOOLS.find(q => q[0] === t); return x ? x[1].split(/[:(·]/)[0].trim() : t; };
+  function setOff(m, t, off) { const L = OFF[m] = (OFF[m] || []).filter(x => x !== t); if (off) L.push(t); if (!L.length) delete OFF[m]; saveOff(); try { buildRail(); } catch (e) { } }
+
+  const css = document.createElement('style');
+  css.textContent = '#rail .tool.fly{position:relative}#rail .tool.fly::after{content:"";position:absolute;right:3px;bottom:3px;border:3px solid transparent;border-right-color:currentColor;border-bottom-color:currentColor;opacity:.75}' +
+    '#rs-flypop{position:fixed;z-index:60;background:var(--panel,#222);color:var(--ink,#eee);border:1px solid var(--line,#444);border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:5px;min-width:230px;font-size:12.5px}#rs-flypop b{display:block;padding:4px 8px 6px;font-size:11px;opacity:.7;text-transform:uppercase;letter-spacing:.04em}' +
+    '#rs-flypop button{display:flex;align-items:center;gap:9px;width:100%;background:none;border:0;color:inherit;padding:6px 8px;border-radius:6px;text-align:left;cursor:pointer;font:inherit}#rs-flypop button:hover,#rs-flypop button.on{background:var(--accent);color:var(--accent-ink,#fff)}#rs-flypop svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.4;flex:none}#rs-flypop hr{border:0;border-top:1px solid var(--line,#444);margin:4px 2px}' +
+    '#dlg13 .tc-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;max-height:420px;overflow:auto;padding:2px}#dlg13 .tc-grid label{display:flex;align-items:center;gap:7px;font-size:12.5px;padding:3px 2px}#dlg13 .tc-grid svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.4;flex:none}';
+  document.head.appendChild(css);
+  const icon = t => `<svg viewBox="0 0 20 20">${IC[t] || ''}</svg>`;
+
+  { const _br = buildRail; buildRail = function () {
+    const r = _br.apply(this, arguments); const rail = document.getElementById('rail'); if (!rail) return r; const m = S.mode;
+    rail.querySelectorAll('.tool[data-tool]').forEach(b => { if (isOff(m, b.dataset.tool) && b.dataset.tool !== S.tool) b.remove(); });
+    if (m === 'vector') Object.keys(FLY).forEach(g => {
+      const bs = FLY[g].map(t => rail.querySelector(`.tool[data-tool="${t}"]`)).filter(Boolean); if (!bs.length) return;
+      let rep = FLY[g].includes(S.tool) ? S.tool : FLYCUR[g]; let keep = bs.find(b => b.dataset.tool === rep) || bs[0]; rep = keep.dataset.tool;
+      bs.forEach(b => { if (b !== keep) b.remove(); }); keep.classList.add('fly'); keep.dataset.fly = g; keep.title = tname(rep) + ' — mantén pulsado o clic derecho: ' + FLY[g].map(tname).join(' · ');
+    });
+    /* sin separadores repetidos ni sueltos */
+    let prevHr = true; [...rail.children].forEach(el => { if (el.tagName === 'HR') { if (prevHr) el.remove(); else prevHr = true; } else prevHr = false; }); const last = rail.lastElementChild; if (last && last.tagName === 'HR') last.remove();
+    rail.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', b.dataset.tool === S.tool));
+    return r;
+  }; }
+  { const _st = setTool; setTool = function (t) {
+    const r = _st.apply(this, arguments); const g = flyOf(t);
+    if (g && S.mode === 'vector') { if (FLYCUR[g] !== t) { FLYCUR[g] = t; LS('rs-fly291', JSON.stringify(FLYCUR)); } if (!document.querySelector(`#rail .tool[data-tool="${t}"]`)) try { buildRail(); } catch (e) { } }
+    return r;
+  }; }
+
+  /* menú desplegable de la barra (flyout) y clic derecho sobre cualquier herramienta */
+  let POP = null; const closePop = () => { if (POP) { POP.remove(); POP = null; } };
+  function openPop(btn) {
+    closePop(); const t = btn.dataset.tool, g = btn.dataset.fly, m = S.mode, r = btn.getBoundingClientRect(); const p = document.createElement('div'); p.id = 'rs-flypop'; let h = '';
+    if (g) h += `<b>${FLYNAME[g]}</b>` + FLY[g].filter(x => !isOff(m, x)).map(x => `<button data-fp="tool" data-t="${x}" class="${S.tool === x ? 'on' : ''}">${icon(x)}<span>${tname(x)}</span></button>`).join('') + '<hr>';
+    h += `<button data-fp="hide" data-t="${t}">${icon(t)}<span>Quitar «${tname(t)}» de la barra</span></button><button data-fp="custom"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14"/><circle cx="7" cy="5" r="1.6"/><circle cx="13" cy="10" r="1.6"/><circle cx="9" cy="15" r="1.6"/></svg><span>Personalizar herramientas…</span></button>`;
+    p.innerHTML = h; document.body.appendChild(p); const ph = p.offsetHeight; p.style.left = Math.round(r.right + 6) + 'px'; p.style.top = Math.round(Math.max(6, Math.min(innerHeight - ph - 6, r.top))) + 'px'; POP = p;
+    p.addEventListener('click', e => { const b = e.target.closest('[data-fp]'); if (!b) return; const k = b.dataset.fp; closePop(); if (k === 'tool') setTool(b.dataset.t); else if (k === 'hide') { setOff(m, b.dataset.t, true); toast(`«${tname(b.dataset.t)}» quitada de la barra · Ver › Personalizar herramientas para volver a ponerla`); } else if (k === 'custom') customDlg(); });
+  }
+  document.addEventListener('pointerdown', e => { if (POP && !POP.contains(e.target)) closePop(); }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closePop(); }, true);
+  document.addEventListener('contextmenu', e => { const b = e.target.closest && e.target.closest('#rail .tool[data-tool]'); if (!b) return; e.preventDefault(); e.stopPropagation(); openPop(b); }, true);
+  { let tm = 0; document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('#rail .tool.fly'); if (!b || e.button !== 0) return; clearTimeout(tm); tm = setTimeout(() => openPop(b), 380); const stop = () => { clearTimeout(tm); document.removeEventListener('pointerup', stop, true); }; document.addEventListener('pointerup', stop, true); }, true); }
+
+  function customDlg() {
+    const m = S.mode, L = (MODES[m] && MODES[m][1] || []).filter((x, i, a) => a.indexOf(x) === i && TOOLS.some(q => q[0] === x));
+    PLG_dlg('Personalizar herramientas · ' + (MODES[m] ? MODES[m][0] : m), `<p class="hint">Todas las herramientas están conectadas. Desmarca las que quieras quitar de la barra de este espacio (siguen funcionando con su atajo de teclado). Clic derecho sobre una herramienta = quitarla.</p><div class="tc-grid">${L.map(t => `<label><input type="checkbox" data-tc="${t}" ${isOff(m, t) ? '' : 'checked'}>${icon(t)}<span>${tname(t)}</span></label>`).join('')}</div>`, {
+      w: 560, ok: 'Guardar', extra: '<button class="btn" data-tcall="1" style="margin-right:auto">Encender todas</button>',
+      onClick: (e, mm) => { if (e.target.closest('[data-tcall]')) mm.querySelectorAll('[data-tc]').forEach(c => c.checked = true); },
+      onOk: mm => { const off = [...mm.querySelectorAll('[data-tc]')].filter(c => !c.checked).map(c => c.dataset.tc); if (off.length) OFF[m] = off; else delete OFF[m]; saveOff(); try { buildRail(); } catch (e) { } toast(off.length ? off.length + ' herramienta(s) quitadas de la barra' : 'Todas las herramientas en la barra'); }
+    });
+  }
+
+  /* ======================= MÓDULOS CONECTADOS (Layout · Vector · Píxel · Develop en el mismo documento) ======================= */
+  const linkOn = () => LS('rs-modlink291') !== 'off';
+  function linkSet(on) { LS('rs-modlink291', on ? 'on' : 'off'); try { if (typeof W.__tabsRefresh === 'function') W.__tabsRefresh(); } catch (e) { } try { buildPanel(); render(); } catch (e) { } toast(on ? 'Módulos conectados: Layout, Vector, Píxel y Develop trabajan en el mismo documento' : 'Módulos desconectados: cada espacio tiene sus propios documentos'); }
+  W.__modlink = { on: linkOn, set: linkSet, toggle: () => linkSet(!linkOn()) };
+
+  Object.assign(ACT, {
+    'mod-link': () => W.__modlink.toggle(),
+    'tools-custom': customDlg,
+    'conn-detach': () => connDetach(false),
+    'conn-detach-all': () => connDetach(true),
+    'v-smartfill-at': w => smartFill(w)
+  });
+  try { buildRail(); } catch (e) { }
+  function railExpect(ids, m) { /* lo que la barra muestra de una lista de herramientas: sin las quitadas y un solo botón por desplegable */
+    let L = ids.filter(t => !isOff(m, t) || t === S.tool); if (m !== 'vector') return L;
+    Object.keys(FLY).forEach(g => { const vis = L.filter(t => FLY[g].includes(t)); if (!vis.length) return; let rep = FLY[g].includes(S.tool) ? S.tool : FLYCUR[g]; if (!vis.includes(rep)) rep = vis[0]; L = L.filter(t => !FLY[g].includes(t) || t === rep); });
+    return L;
+  }
+  W.__corel = { railExpect, FLY, FLYCUR, OFF: () => OFF, setOff, isOff, toPathObj, densify, resample, shapeTick, distort, eraseBand, smartFill, blendObjs, extrude, setShadow, connGeom, connUpdate, connDetach, customDlg, openPop };
+})();
 /* ============================================================
    v289 · Apariencia moderna (para que se vea como un programa que se vende)
    - Letra del sistema (San Francisco en Mac / iPad), números alineados (tabulares) en vez de letra de máquina de escribir.
@@ -27399,7 +27906,8 @@ window.__regresion = async function () {
         S.sel = [tc.id]; buildPanel(); await wait(120); const wi = $('#opts [data-bdb=w]'); if (wi) { wi.value = '5'; wi.dispatchEvent(new Event('input', { bubbles: true })); wi.dispatchEvent(new Event('change', { bubbles: true })); } await wait(120); const puesto = !!(tc.bd && tc.bd.w === 5) || !!(S.objs.find(x => x.id === tc.id).bd);
         S.objs = S.objs.filter(x => x !== tc && x !== ic && x !== gf); S.sel = []; buildPanel();
         chk('Borde en las barras de arriba: texto, foto y marco de foto lo muestran y el grosor lo pone', res.texto && res.foto && res.marco && puesto, JSON.stringify(res) + ' ' + puesto); }
-      { DOCS.flat = false; const nDoc0 = DOCS.list.length, d0 = DOCS.list[DOCS.cur], uid0 = d0.uid, mode0 = S.mode, mA = d0.mod, T = mA === 'pixel' ? 'layout' : 'pixel', TM = MOD_MODE[T], marca = mkRect(10, 10, 30, 30, { fill: '#123456' }); S.objs.push(marca);
+      { const lk291 = !!(window.__modlink && __modlink.on()); try { localStorage.setItem('rs-modlink291', 'off'); } catch (e) { } /* v291: esta prueba es de módulos DESCONECTADOS */
+        DOCS.flat = false; const nDoc0 = DOCS.list.length, d0 = DOCS.list[DOCS.cur], uid0 = d0.uid, mode0 = S.mode, mA = d0.mod, T = mA === 'pixel' ? 'layout' : 'pixel', TM = MOD_MODE[T], marca = mkRect(10, 10, 30, 30, { fill: '#123456' }); S.objs.push(marca);
         const until = async f => { for (let k = 0; k < 20 && !f(); k++) await wait(100); return f(); }; /* espera a que el cambio de módulo termine (máx. 2 s) */
         setMode(TM); await until(() => DOCS.list[DOCS.cur].mod === T && S.mode === TM); const dT = DOCS.list[DOCS.cur], enT = dT.mod === T && dT.uid !== uid0 && !S.objs.some(o => o.id === marca.id) && S.mode === TM, dbgT = { mod: dT.mod, T, mode: S.mode, TM, marca: S.objs.some(o => o.id === marca.id), flat: DOCS.flat, home: DOCS.home };
         const vis = [...document.querySelectorAll('#doctabs .dt')].length === DOCS.list.filter(d => d.mod === T).length;
@@ -27407,7 +27915,7 @@ window.__regresion = async function () {
         const uids = new Set(DOCS.list.map(d => d.uid)).size === DOCS.list.length && DOCS.list.every(d => d.uid && d.mod);
         setMode(TM); await wait(400); const ti = DOCS.list.findIndex(d => d.mod === T && d.uid === dT.uid); docClose(ti, true); await wait(200); const sigue = DOCS.list[DOCS.cur].mod === T && S.mode === TM;
         setMode(mode0); await wait(400); S.objs = S.objs.filter(o => o.id !== marca.id); for (let k = DOCS.list.length - 1; k >= 0; k--) { if (DOCS.list.length > nDoc0 && DOCS.list[k].uid !== uid0 && DOCS.list[k].mod === T && k !== DOCS.cur) docClose(k, true); } await wait(100);
-        chk('Documentos por módulo: cada módulo tiene los suyos, cambiar de módulo no toca el documento, el uid es único y cerrar no salta de módulo', enT && vis && vuelve && uids && sigue, JSON.stringify({ enT, vis, vuelve, uids, sigue, dbgT, dbgV })); DOCS.flat = true; }
+        chk('Documentos por módulo: cada módulo tiene los suyos, cambiar de módulo no toca el documento, el uid es único y cerrar no salta de módulo', enT && vis && vuelve && uids && sigue, JSON.stringify({ enT, vis, vuelve, uids, sigue, dbgT, dbgV })); DOCS.flat = true; try { localStorage.setItem('rs-modlink291', lk291 ? 'on' : 'off'); window.__tabsRefresh && __tabsRefresh(); } catch (e) { } }
       { const lkA0 = lkAuto(); lkAutoSet(false); const curD = DOCS.list[DOCS.cur], idx = await regLoad(), pg0 = JSON.parse(JSON.stringify(S.pages.find(p => !p.master) || S.pages[0])), mkSrc = async (u, nombre, rects, extra) => { const b = JSON.parse(snapshot(true)); b.pages = [pg0]; b.objs = rects.map(r => mkRect(pg0.x + r[0], pg0.y + r[1], r[2], r[3], { fill: r[4] })); if (extra) b.objs.push(extra); const j = JSON.stringify(b), h = regHash(j), prev = idx[u]; await IDB.put(regKey(u), { snap: j }); idx[u] = { uid: u, name: nombre, mod: 'vector', ver: prev ? prev.ver + 1 : 1, t: Date.now(), h, pages: 1, hist: [] }; };
         const n0 = S.objs.length; await mkSrc('t_src', 'Logo prueba', [[10, 10, 100, 60, '#c0392b'], [30, 30, 40, 20, '#ffffff']]);
         const r1 = await regInsert('t_src', true, 0), g = S.objs[S.objs.length - 1], enlazado = r1.ok && g.lk && g.lk.u === 't_src' && g.lk.v === 1 && g.children.length === 2 && (await lkSummary()).state === 'linked';
@@ -27809,7 +28317,7 @@ window.__regresion = async function () {
       const toolsOk = ['corner', 'knife', 'rotate', 'scale', 'reflect', 'shear', 'transp'].every(t => TOOLS.some(x => x[0] === t) && XT[t] && IC[t]) && MODES.vector[1].length >= 25;
       chk('Modo Vector: 7 herramientas nuevas (Esquina, Cuchillo, Girar, Escalar, Reflejar, Inclinar, Transparencia) y barra de herramientas más completa', toolsOk, MODES.vector[1].length + ' herramientas');
       const savedMode = S.mode; S.mode = 'vector'; buildRail(); const railIds = [...document.querySelectorAll('#rail .tool[data-tool]')].map(b => b.dataset.tool); S.mode = savedMode; /* v175: sin el botón Organizar */ buildRail();
-      chk('Modo Vector: la barra de herramientas va por grupos (selección · dibujo y corte · transformar · formas · texto · relleno · vista)', railIds.join() === VGROUPS.flat().filter(id => MODES.vector[1].includes(id)).join() && VGROUPS.length === 7, railIds.length + ' botones');
+      chk('Modo Vector: la barra de herramientas va por grupos (selección · dibujo y corte · transformar · formas · texto · relleno · vista)', railIds.join() === (window.__corel ? __corel.railExpect(VGROUPS.flat().filter(id => MODES.vector[1].includes(id)), 'vector') /* v291: desplegables y herramientas quitadas */ : VGROUPS.flat().filter(id => MODES.vector[1].includes(id))).join() && VGROUPS.length === 7, railIds.length + ' botones');
       const fresh = () => { const r = mkR(); const d = { ox: r.cx, oy: r.cy, a: { x: r.cx + 100, y: r.cy }, b: { x: r.cx + 100, y: r.cy }, shift: false }; return { r, d }; };
       let { r: r1, d: d1 } = fresh(); d1.b = { x: r1.cx, y: r1.cy + 100 }; d1.ids = [r1.id]; d1.orig = [clone(r1)]; d1.moved = true; XT.rotate.move(d1, d1.b, { shiftKey: false }); const rotOk = Math.abs(r1.rot - 90) < .01;
       let { r: r2, d: d2 } = fresh(); d2.b = { x: r2.cx + 200, y: r2.cy }; d2.ids = [r2.id]; d2.orig = [clone(r2)]; d2.moved = true; XT.scale.move(d2, d2.b, { shiftKey: false }); const scOk = Math.abs(r2.w - 400) < .01 && Math.abs(r2.h - 200) < .01;
@@ -28091,6 +28599,29 @@ window.__regresion = async function () {
         } catch (e) { r.err = String(e && e.stack || e); }
         finally { S.objs = o0; S.sel = sel0; S.tab = tab0; S.txTab = tt0; tcache.clear(); render(); buildPanel(); }
         chk('Contorno de letras: fuera / centro / dentro, difuminado y opacidad (pantalla, canvas, PDF/curvas) y para el texto entero en Texto › Trazo', r.svg && r.split && r.canvas && r.caja && r.todo, JSON.stringify(r)); }
+      { /* v291: Vector al estilo CorelDRAW (moldear, distorsión, borrador, relleno inteligente, mezcla, extrusión, sombra, conector, cuadrícula, espiral), módulos conectados y herramientas que se pueden quitar */
+        const r = {}; const t0 = S.tool, md0 = S.mode, sel0 = S.sel.slice(), n0 = S.objs.length, link0 = __modlink.on(); const tmp = [];
+        try {
+          const NEW = ['cshape', 'cdistort', 'cerase', 'csmartfill', 'cblend', 'cextrude', 'cshadow', 'cconnect', 'cgraph', 'cspiral']; r.tools = NEW.every(k => MODES.vector[1].includes(k) && TOOLS.some(x => x[0] === k) && IC[k] && XT[k]);
+          setMode('vector', true); buildRail(); r.fly = document.querySelectorAll('#rail .tool.fly').length === 3 && NEW.filter(k => document.querySelector(`#rail .tool[data-tool="${k}"]`)).length === 3;
+          const add = o => { S.objs.push(o); tmp.push(o); return o; }, C = __corel;
+          const A = add(mkEllipse(-5000, -5000, 80, 80, { fill: '#ff0000' })), B = add(mkRect(-4700, -5000, 120, 80, { fill: '#0000ff' }));
+          const g = C.blendObjs(A, B, 4, true); tmp.push(g); r.mezcla = g.children.length === 4 && g.children[1].type === 'path' && g.children[1].fill !== '#ff0000';
+          const E = add(mkRect(-5000, -4800, 100, 60, { fill: '#e36414' })), ex = C.extrude(E, { x: 30, y: -20 }); tmp.push(ex); r.extrusion = ex.children.length === 2 && ex.children[0].children.length > 5;
+          const D = add(mkRect(-5000, -4600, 50, 50, { fill: '#000' })); C.setShadow(D, 6, 8); r.sombra = D.fx.sh.on === 1 && D.fx.sh.x === 6;
+          const k1 = add(mkRect(-5000, -4400, 40, 40)), k2 = add(mkRect(-4800, -4400, 40, 40)), ln = add(mkPath([{ closed: false, segs: [seg(0, 0), seg(1, 1)] }], { fill: 'none', stroke: '#000', conn: { a: { id: k1.id }, b: { id: k2.id }, k: 'straight' } }));
+          C.connUpdate(); const x1 = ln.subs[0].segs[1].x; k2.cx += 100; C.connUpdate(); r.conector = Math.round(ln.subs[0].segs[1].x - x1) === 100;
+          S.sel = [ln.id]; const H0 = H.a.length; C.connDetach(false); r.desconectar = !ln.conn;
+          const c1 = add(mkEllipse(-5000, -4200, 100, 100, { fill: 'none' })), c2 = add(mkEllipse(-4950, -4200, 100, 100, { fill: 'none' })); const sf = C.smartFill({ x: -4925, y: -4150 }); if (sf) tmp.push(sf); r.relleno = !!sf && sf.subs.length === 1;
+          const er = add(mkRect(-5000, -4000, 200, 100)), band = C.eraseBand([{ x: -4900, y: -4020 }, { x: -4900, y: -3880 }], 10), res = toPaper(er).subtract(band, { insert: false }); r.borrador = fromPaper(res).length === 2;
+          const z = add(mkRect(-5000, -3800, 100, 100)); C.toPathObj(z); const o0 = clone(z.subs), sm0 = S.cdi.mode; S.cdi.mode = 'zip'; C.distort(z, o0, { x: -4950, y: -3750, r: 50 }, 6); S.cdi.mode = sm0; r.cremallera = z.subs[0].segs.length > 20;
+          const m = add(mkRect(-5000, -3600, 100, 100)); C.toPathObj(m); const md = S.cmo.mode; S.cmo.mode = 'smear'; const dd = { objs: [m], rough: new WeakSet() }; C.shapeTick(dd, { x: -4950, y: -3598 }, { x: -4950, y: -3618 }); S.cmo.mode = md; r.moldear = !!dd.moved;
+          r.enlazados = link0 === true || __modlink.on() === link0; __modlink.set(false); r.desenlazar = !__modlink.on(); __modlink.set(link0);
+          C.setOff('vector', 'shear', true); r.quitar = !document.querySelector('#rail .tool[data-tool="shear"]'); C.setOff('vector', 'shear', false); r.poner = !!document.querySelector('#rail .tool[data-tool="shear"]');
+          r.ayuda = NEW.every(k => TOOLHELP[k] && TOOLHELP[k].length === 7);
+        } catch (e) { r.err = String(e && e.stack || e); } finally {
+          const rm = o => { const arr = parentOf(o.id); if (arr) arr.splice(arr.indexOf(o), 1); }; tmp.slice().reverse().forEach(o => { try { rm(o); } catch (e) { } }); S.objs.length > n0 && (S.objs.length = Math.max(n0, S.objs.length)); S.sel = sel0; try { __modlink.set(link0); } catch (e) { } if (S.mode !== md0) setMode(md0, true); setTool(t0); render(); }
+        chk('Vector como CorelDRAW: moldear, distorsión, borrador, relleno inteligente, mezcla, extrusión, sombra, conector que sigue a los objetos, módulos conectados y quitar herramientas', r.tools && r.fly && r.mezcla && r.extrusion && r.sombra && r.conector && r.desconectar && r.relleno && r.borrador && r.cremallera && r.moldear && r.desenlazar && r.quitar && r.poner && r.ayuda, JSON.stringify(r)); }
       { /* v290: Píxel con herramientas de editor de fotos: clonar, corrector, efectos, ojos rojos, pincel deshacer, spray y licuar */
         const r = {}; const t0 = S.tool, m0 = S.brush.mode, md0 = S.mode; try {
           const NEW = ['clone', 'heal', 'fxbrush', 'redeye', 'undobrush', 'spray', 'liquify']; r.tools = NEW.every(k => MODES.pixel[1].includes(k) && TOOLS.some(x => x[0] === k) && IC[k]) && !!XT.liquify;
