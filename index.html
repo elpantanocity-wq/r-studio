@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v291</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v292</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -5018,7 +5018,7 @@ function menuDefs() {
     ['Edición', [I('Deshacer', { fn: 'undo' }, 'Ctrl+Z'), I('Rehacer', { fn: 'redo' }, 'Ctrl+Shift+Z'), SEP, I('Cortar', { fn: 'cut' }), I('Copiar', { fn: 'copy' }, 'Ctrl+C'), I('Pegar', { fn: 'paste' }, 'Ctrl+V'), I('Duplicar', { a: 'dup' }, 'Ctrl+J'), I('Borrar', { a: 'del' }, 'Supr'), SEP, I('Buscar y reemplazar…', { a: 'find-replace' }, 'Ctrl+H'), I('Seleccionar todo', { fn: 'selall' }, 'Ctrl+A'), I('Deseleccionar', { fn: 'desel' }, 'Ctrl+D'), SEP, I('Historial de cambios…', { tab: 'hist' })]],
     ['Ver', [I('Ajustar página', { a: 'zfit' }, '0'), I('Zoom 100%', { fn: 'z100' }, '1'), I('Zoom 200%', { fn: 'z200' }, '2'), I('Zoom 400%', { fn: 'z400' }, '3'), I('Acercar', { a: 'zin' }, 'Ctrl++'), I('Alejar', { a: 'zout' }, 'Ctrl+−'), I('Zoom a la selección', { a: 'zoom-sel' }), SEP,
       I('Reglas', { chk: '#c-rul' }), I('Regla en píxeles', { fn: 'rulerPx' }), I('Regla a escala real (unidad del plano)', { fn: 'rulerReal' }), I('Guías', { chk: '#c-gd' }), I('Filetes de párrafo', { chk: '#c-prl' }), I('Revisar ortografía al escribir', { chk: '#c-spell' }), I('Herramientas en dos columnas', { chk: '#c-rail2' }), I('Cuadrícula', { chk: '#c-grid' }), I('Imán', { chk: '#c-snap' }), I('Opciones de imán…', { fn: 'snapOpts' }), I('Paletas de color…', { fn: 'palMgr' }), I('Vista previa (sin reglas ni guías)', { fn: 'preview' }, 'Ctrl+Mayús+P'), I('Márgenes y guías…', { a: 'margins' }), I('Borrar guías de la página', { a: 'gd-clear' }), I('Cuadrícula de línea base…', { a: 'baseline' }), SEP,
-      I('Antes / después de la foto', { a: 'adj-ba' }, '\\'), I('Tema claro / oscuro', { fn: 'theme' }), I('Apariencia moderna', { a: 'look-toggle', chkLook: 1 }), I('Módulos conectados', { a: 'mod-link', chkLink: 1 }), I('Personalizar herramientas…', { a: 'tools-custom' }), I('Color de cada espacio…', { a: 'ui-colors' }), I('Buscar comando…', { a: 'cmd-search' }, 'Ctrl+K'), I('Medidor de fluidez', { a: 'fps-meter' }), I('Vista de contorno', { a: 'vec-outline' }, 'Ctrl+Y'), SEP, I('Ocultar / mostrar paneles', { a: 'ui-panels' }, 'Tab'), I('Modo concentración (solo el lienzo)', { a: 'ui-focus' }, '⇧Tab')]],
+      I('Antes / después de la foto', { a: 'adj-ba' }, '\\'), I('Apariencia…', { a: 'ui-look' }), I('Tema claro / oscuro', { a: 'theme-quick' }), I('Apariencia moderna', { a: 'look-toggle', chkLook: 1 }), I('Módulos conectados', { a: 'mod-link', chkLink: 1 }), I('Personalizar herramientas…', { a: 'tools-custom' }), I('Color de cada espacio…', { a: 'ui-colors' }), I('Buscar comando…', { a: 'cmd-search' }, 'Ctrl+K'), I('Medidor de fluidez', { a: 'fps-meter' }), I('Vista de contorno', { a: 'vec-outline' }, 'Ctrl+Y'), SEP, I('Ocultar / mostrar paneles', { a: 'ui-panels' }, 'Tab'), I('Modo concentración (solo el lienzo)', { a: 'ui-focus' }, '⇧Tab')]],
     ['Insertar', [I('Página nueva', { a: 'pg-add' }), I('Duplicar página', { a: 'pg-dup' }), I('Borrar página', { a: 'pg-del' }), I('Quitar copias repetidas de la maestra', { a: 'ms-dedupe' }), I('Lo de la maestra: en qué páginas sale…', { a: 'ms-where' }), SEP, I('Marco de texto', { t: 'text' }, 'T'), I('Texto artístico', { t: 'textart' }), I('Tabla', { t: 'table' }), I('Tabla desde datos (CSV)…', { a: 'tb-data' }), I('Código QR…', { a: 'qr-new' }), I('Nota al pie…', { a: 'fn-manager' }, 'Ctrl+Alt+F'), I('Tabla de contenidos…', { a: 'toc-open' }), I('Actualizar tabla de contenidos', { a: 'toc-update' }), I('Índice analítico…', { a: 'idx-open' }), I('Actualizar índice', { a: 'idx-update' }), I('Combinar datos (CSV)…', { a: 'dm-open' }), I('Colocar varias imágenes…', { a: 'mi-open' }), SEP,
       I('Colocar imagen en la página…', { fn: 'placeImg' }), I('Varias fotos…', { a: 'ph-import' }), I('Capa de píxeles', { a: 'ras-new' }), I('Capa de ajuste (no destructiva)', { a: 'adjl-new' }), I('Editar capa de ajuste…', { a: 'adjl-edit' }), I('Capa vectorial', { a: 'lay-new' })]],
     ['Formato', [I('Texto', { sub: [I('Negrita', { a: 'tx-bold' }), I('Cursiva', { a: 'tx-it' }), I('Subrayado', { a: 'tx-ul' }), I('Tachado', { a: 'tx-st' }), I('Mayúsculas', { a: 'tx-caps' }), I('Capitular…', { a: 'tx-dropcap' }), SEP, I('Alinear a la izquierda', { a: 'tx-left' }), I('Centrar', { a: 'tx-center' }), I('Alinear a la derecha', { a: 'tx-right' }), I('Justificar', { a: 'tx-justify' }), SEP, I('Convertir en marco', { a: 'tx-frame' }), I('Convertir en artístico', { a: 'tx-art' }), I('Ajustar altura al texto', { a: 'tx-fit' }), I('Cortar enlace al marco siguiente', { a: 'tx-unlink' }), I('Evitar viudas y huérfanas', { a: 'tx-wo' }), SEP, I('Precios con puntos guía', { a: 'tx-prices' }), I('Puntos guía: puntos', { a: 'tx-ldr-dots' }), I('Puntos guía: solo alinear', { a: 'tx-ldr-none' }), I('Puntos guía: puntos sueltos (borrar uno por uno)', { a: 'tx-ldr-loose' }), SEP, I('Lista con viñetas', { a: 'tx-list-bullet' }, 'Ctrl+Mayús+8'), I('Lista numerada', { a: 'tx-list-num' }, 'Ctrl+Mayús+7'), I('Lista con letras', { a: 'tx-list-alpha' }), I('Aumentar nivel de lista', { a: 'tx-list-in' }), I('Reducir nivel de lista', { a: 'tx-list-out' }), I('Quitar lista', { a: 'tx-list-none' })] }),
@@ -5041,7 +5041,7 @@ function menuDefs() {
       I('Filtros de píxeles', { sub: FXMENU.map(([k, l]) => I(l, { fx: k })) })]],
     ['Herramientas', [I('Comprobación previa…', { a: 'pre-open' }), I('Buscar y reemplazar…', { a: 'find-replace' }), I('Revisar ortografía…', { a: 'txt-spell' }), I('Igualar estilos de texto…', { a: 'txt-match' }), SEP, I('Maqueta', { sub: toolsOf('maqueta') }), I('Vector', { sub: toolsOf('vector') }), I('Píxel', { sub: toolsOf('pixel') }), I('Revelado', { sub: toolsOf('revelado') }), SEP, I('Pincel', { t: 'brush' }, 'B'), I('Goma', { t: 'eraser' }, 'E'), I('Zoom', { t: 'zoom' }, 'Z'), I('Mano', { t: 'hand' }, 'H'), SEP,
       I('Modo de trabajo', { sub: [I('Maqueta', { md: 'maqueta' }, 'F1'), I('Vector', { md: 'vector' }, 'F2'), I('Píxel', { md: 'pixel' }, 'F3'), I('Revelado', { md: 'revelado' }, 'F4')] })]],
-    ['Ventana', [I('Paneles del modo ' + MODES[M][0], { sub: tabsOf }), I('Mostrar / ocultar panel lateral', { fn: 'panel' }), I('Restablecer orden de paneles', { a: 'panel-reset' }), I('Disposiciones del escritorio…', { a: 'fw-layouts' }), I('Organizar paneles (Capas a la izquierda)', { a: 'org-panels' }), I('Acoplar todos los paneles', { a: 'fw-dock-all' }), I('Escritorio flotante', { a: 'fw-desk' }), SEP, I('Modo Maqueta', { md: 'maqueta' }, 'F1'), I('Modo Vector', { md: 'vector' }, 'F2'), I('Modo Píxel', { md: 'pixel' }, 'F3'), I('Modo Revelado', { md: 'revelado' }, 'F4'), SEP, I('Tema claro / oscuro', { fn: 'theme' })]],
+    ['Ventana', [I('Paneles del modo ' + MODES[M][0], { sub: tabsOf }), I('Mostrar / ocultar panel lateral', { fn: 'panel' }), I('Restablecer orden de paneles', { a: 'panel-reset' }), I('Disposiciones del escritorio…', { a: 'fw-layouts' }), I('Organizar paneles (Capas a la izquierda)', { a: 'org-panels' }), I('Acoplar todos los paneles', { a: 'fw-dock-all' }), I('Escritorio flotante', { a: 'fw-desk' }), SEP, I('Modo Maqueta', { md: 'maqueta' }, 'F1'), I('Modo Vector', { md: 'vector' }, 'F2'), I('Modo Píxel', { md: 'pixel' }, 'F3'), I('Modo Revelado', { md: 'revelado' }, 'F4'), SEP, I('Apariencia…', { a: 'ui-look' }), I('Tema claro / oscuro', { a: 'theme-quick' })]],
     ['Ayuda', [I('Atajos de teclado', { fn: 'keys' }, '?'), I('Asistente de IA…', { a: 'ai-open' }, 'Ctrl+/'), I('Acerca de R Studio', { fn: 'about' }), I('English / Español', { a: 'lang-toggle' })]]
   ];
 }
@@ -6719,6 +6719,37 @@ Solo la 1ª ⇒ Only the 1st
 Solo la última ⇒ Only the last
 Recuadro ⇒ Frame
 Imágenes ⇒ Images
+Apariencia… ⇒ Appearance…
+Apariencia ⇒ Appearance
+Apariencia: tema y colores ⇒ Appearance: theme and colors
+Tema ⇒ Theme
+Como viene ⇒ Default
+Oscuro ⇒ Dark
+Negro ⇒ Black
+Grafito ⇒ Graphite
+Gris ⇒ Gray
+Claro ⇒ Light
+Blanco ⇒ White
+Arena ⇒ Sand
+Noche ⇒ Night
+Bosque ⇒ Forest
+Vino ⇒ Wine
+Color de realce ⇒ Accent color
+Automático ⇒ Automatic
+Turquesa ⇒ Turquoise
+Azul ⇒ Blue
+Violeta ⇒ Violet
+Verde ⇒ Green
+Naranja ⇒ Orange
+Rosa ⇒ Pink
+Dorado ⇒ Gold
+Apariencia moderna (esquinas redondas, sombras suaves) ⇒ Modern look (rounded corners, soft shadows)
+Un color distinto para cada espacio… ⇒ A different color for each workspace…
+Los cambios se ven al instante y se guardan. El lienzo y tus diseños no cambian. ⇒ Changes show instantly and are saved. The canvas and your designs don't change.
+Ahora cada espacio tiene su propio color. Elige un tema para igualarlos. ⇒ Each workspace has its own color now. Pick a theme to match them.
+Listo ⇒ Done
+Tema claro ⇒ Light theme
+Tema oscuro ⇒ Dark theme
 Pasos ⇒ Steps
 Recto ⇒ Straight
 En ángulo recto ⇒ Right angle
@@ -27305,6 +27336,102 @@ ${M} ::-webkit-scrollbar-track{background:transparent}
   ACT['look-toggle'] = toggle;
   window.__look = { on, toggle, apply };
 }
+/* ============================================================
+   v292 · Panel de Apariencia sencillo (Ver › Apariencia… · ⚙ › Tema)
+   Antes el botón «Tema» solo cambiaba en Maqueta: Vector, Píxel y Revelado traen sus colores fijos (:root[data-m=…])
+   y le ganaban; además no se guardaba al cerrar. Ahora un clic en un tema pinta TODO el programa (los 4 espacios)
+   usando el mismo sistema que «Color de cada espacio» (estilos en línea que sí ganan), y se recuerda.
+   - Temas: Como viene, Oscuro, Negro, Grafito, Gris, Claro, Blanco, Arena, Noche, Bosque, Vino.
+   - Color de realce (botones, selección): Automático o uno de 7.
+   - «Tema claro / oscuro» del menú ahora alterna de verdad entre Oscuro y Claro.
+   El lienzo y las páginas no cambian nunca: solo la interfaz.
+   ============================================================ */
+{
+  const R = document.documentElement, AK = 'rs-accent292';
+  const THEMES = [['auto', 'Como viene', null], ['oscuro', 'Oscuro', '#1c2027'], ['negro', 'Negro', '#0b0b0c'], ['grafito', 'Grafito', '#2b2d31'], ['gris', 'Gris', '#4a4d52'],
+    ['claro', 'Claro', '#e9ebee'], ['blanco', 'Blanco', '#f8f8f9'], ['arena', 'Arena', '#e6dcc8'], ['noche', 'Noche', '#17233a'], ['bosque', 'Bosque', '#1d3328'], ['vino', 'Vino', '#3a1820']];
+  const ACCENTS = [['', 'Automático'], ['#4cc3d9', 'Turquesa'], ['#3d8bff', 'Azul'], ['#8b6cff', 'Violeta'], ['#2fb86e', 'Verde'], ['#ff8a3d', 'Naranja'], ['#ff5c8a', 'Rosa'], ['#d9a62e', 'Dorado']];
+  const uc = () => window.__uc;
+  const getAcc = () => { try { const v = localStorage.getItem(AK) || ''; return /^#[0-9a-f]{6}$/i.test(v) ? v : ''; } catch (e) { return ''; } };
+  // tema actual: el que tiene el mismo color en los 4 espacios; «auto» si no hay ninguno; null si cada espacio es distinto
+  const current = () => {
+    const v = uc().ucLoad(), cs = UC_MODES.map(m => (v[m] || '').toLowerCase());
+    if (cs.every(c => !c)) return 'auto';
+    const t = THEMES.find(t => t[2] && cs.every(c => c === t[2])); return t ? t[0] : null;
+  };
+  function setTheme(id) {
+    const t = THEMES.find(t => t[0] === id); if (!t) return false;
+    delete R.dataset.theme;
+    const v = {}; if (t[2]) UC_MODES.forEach(m => v[m] = t[2]);
+    try { localStorage.setItem(UC_KEY, JSON.stringify(v)); } catch (e) { }
+    uc().ucApply(); applyAcc(); return true;
+  }
+  // realce: se pone encima de los colores del tema; se vuelve a poner si algo lo borra (observador con guarda)
+  function applyAcc() {
+    const a = getAcc(), st = R.style;
+    if (!a) { if (st.getPropertyValue('--rs-acc292')) { st.removeProperty('--rs-acc292'); uc().ucApply(); } return; }
+    const ink = ucLum(a) > .42 ? '#0c1014' : '#ffffff', soft = `color-mix(in srgb,var(--chrome) 72%,${a})`;
+    if (st.getPropertyValue('--accent') !== a) st.setProperty('--accent', a);
+    if (st.getPropertyValue('--accent-ink') !== ink) st.setProperty('--accent-ink', ink);
+    if (st.getPropertyValue('--accent-soft') !== soft) st.setProperty('--accent-soft', soft);
+    if (st.getPropertyValue('--rs-acc292') !== '1') st.setProperty('--rs-acc292', '1');
+  }
+  function setAccent(hex) { try { if (hex) localStorage.setItem(AK, hex); else localStorage.removeItem(AK); } catch (e) { } applyAcc(); }
+  new MutationObserver(applyAcc).observe(R, { attributes: true, attributeFilter: ['data-m', 'data-theme', 'style'] });
+  const isDark = () => ucLum((getComputedStyle(R).getPropertyValue('--chrome').trim() || '#1c2027').replace(/^(#[0-9a-f]{6}).*$/i, '$1')) < .215;
+  function quick() { const to = isDark() ? 'claro' : 'oscuro'; setTheme(to); toast(to === 'claro' ? 'Tema claro' : 'Tema oscuro'); }
+
+  // mini vista previa de cada tema: barra, herramientas, mesa con la página y el realce
+  const preview = (base, sel) => {
+    const tk = base ? ucTokens(base) : { '--chrome': '#1c2027', '--desk': '#12151a', '--line': '#363c47', '--ink-2': '#98a2b3' };
+    const acc = getAcc() || (base ? tk['--accent'] : '#4cc3d9');
+    const half = base ? '' : `<div style="position:absolute;right:0;top:0;bottom:0;width:50%;background:linear-gradient(90deg,#222733,#434343)"></div>`;
+    return `<div style="position:relative;width:100%;flex:none;height:46px;border-radius:7px;overflow:hidden;background:${tk['--desk']};border:1px solid ${tk['--line']}">${half}
+      <div style="position:absolute;left:0;right:0;top:0;height:9px;background:${tk['--chrome']};border-bottom:1px solid ${tk['--line']}"></div>
+      <div style="position:absolute;left:0;top:9px;bottom:0;width:9px;background:${tk['--chrome']};border-right:1px solid ${tk['--line']}"></div>
+      <div style="position:absolute;left:3px;top:13px;width:4px;height:4px;border-radius:1px;background:${acc}"></div>
+      <div style="position:absolute;left:24px;top:15px;width:22px;height:27px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4)"></div>
+      <div style="position:absolute;right:6px;top:14px;width:20px;height:5px;border-radius:2px;background:${tk['--ink-2']};opacity:.55"></div>
+      <div style="position:absolute;right:6px;top:23px;width:14px;height:5px;border-radius:2px;background:${acc}"></div></div>`;
+  };
+  function dialog() {
+    const body = () => {
+      const cur = current(), acc = getAcc(), mod = window.__look && __look.on();
+      return `<div class="ap-lbl">Tema</div><div class="ap-grid">${THEMES.map(([id, n, c]) => `<button class="ap-card${cur === id ? ' on' : ''}" data-apt="${id}" aria-pressed="${cur === id}" title="${n}">${preview(c)}<span>${n}</span></button>`).join('')}</div>
+        ${cur === null ? '<p class="hint" style="margin:4px 0 0">Ahora cada espacio tiene su propio color. Elige un tema para igualarlos.</p>' : ''}
+        <div class="ap-lbl">Color de realce</div><div class="ap-acc">${ACCENTS.map(([c, n]) => `<button data-apa="${c}" title="${n}" aria-label="${n}" aria-pressed="${acc === c}" class="${acc === c ? 'on' : ''}" style="background:${c || 'conic-gradient(#4cc3d9,#6c8cff,#3d9bff,#4d9cf5,#4cc3d9)'}">${c ? '' : 'A'}</button>`).join('')}</div>
+        <label class="ap-row"><input type="checkbox" id="ap-modern" ${mod ? 'checked' : ''}> Apariencia moderna (esquinas redondas, sombras suaves)</label>
+        <div class="ap-row" style="gap:8px"><button class="btn" data-apx="spaces">Un color distinto para cada espacio…</button></div>
+        <p class="hint" style="margin:6px 0 0">Los cambios se ven al instante y se guardan. El lienzo y tus diseños no cambian.</p>`;
+    };
+    const m = window.PLG_dlg('Apariencia', `<div id="ap-body">${body()}</div>`, { w: 520, noOk: true, cancel: 'Listo' });
+    const redraw = () => { m.querySelector('#ap-body').innerHTML = body(); if (typeof I18N !== 'undefined' && I18N.lang === 'en') I18N.walk(m); };
+    m.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.apt) { setTheme(b.dataset.apt); redraw(); }
+      else if (b.dataset.apa !== undefined) { setAccent(b.dataset.apa); redraw(); }
+      else if (b.dataset.apx === 'spaces') { const c = m.querySelector('.mg-end .btn'); if (c) c.click(); setTimeout(() => ACT['ui-colors'](), 30); }
+    });
+    m.addEventListener('change', e => { if (e.target.id === 'ap-modern') { if (window.__look && __look.on() !== e.target.checked) __look.toggle(); } });
+    if (typeof I18N !== 'undefined' && I18N.lang === 'en') I18N.walk(m);
+    return m;
+  }
+  const css = document.createElement('style'); css.id = 'rs-ap292-css';
+  css.textContent = `.ap-lbl{font:650 11px var(--ui);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2);margin:12px 0 6px}.ap-lbl:first-child{margin-top:2px}
+.ap-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ap-card{display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:5px;border-radius:10px;border:1px solid var(--line);background:var(--chrome-2);color:var(--ink);font:500 12px var(--ui);cursor:pointer;text-align:center}
+.ap-card:hover{border-color:var(--accent)}.ap-card.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.ap-acc{display:flex;gap:8px;flex-wrap:wrap}.ap-acc button{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);cursor:pointer;color:#fff;font:700 11px var(--ui);text-shadow:0 1px 2px #000}
+.ap-acc button.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--accent)}
+.ap-row{display:flex;align-items:center;gap:6px;margin-top:12px;font-size:12.5px}`;
+  document.head.appendChild(css);
+  ACT['ui-look'] = dialog; ACT['theme-quick'] = quick;
+  // el botón «Tema» (⚙) abre el panel; se pone después del arranque, que le asignaba el cambio viejo
+  const hook = () => { const b = $('#b-theme'); if (b) { b.onclick = e => { if (e) e.stopPropagation(); const p = $('#m-prefs'); if (p) p.hidden = true; dialog(); }; b.title = 'Apariencia: tema y colores'; } };
+  setTimeout(hook, 0); window.addEventListener('load', hook);
+  applyAcc();
+  window.__ap = { THEMES, ACCENTS, current, setTheme, setAccent, getAcc, applyAcc, quick, isDark, dialog, hook };
+}
 /* ================= v93: prueba de regresión — lo ya arreglado no se puede volver a romper =================
    window.__regresion() revisa, sin tocar el documento abierto (trabaja en una copia y la devuelve), todo lo que el
    usuario ya pidió y aprobó. Ejecutarla antes de instalar una versión nueva (docs/ESTADO.md ▸ Antes de instalar).
@@ -28599,6 +28726,19 @@ window.__regresion = async function () {
         } catch (e) { r.err = String(e && e.stack || e); }
         finally { S.objs = o0; S.sel = sel0; S.tab = tab0; S.txTab = tt0; tcache.clear(); render(); buildPanel(); }
         chk('Contorno de letras: fuera / centro / dentro, difuminado y opacidad (pantalla, canvas, PDF/curvas) y para el texto entero en Texto › Trazo', r.svg && r.split && r.canvas && r.caja && r.todo, JSON.stringify(r)); }
+      { /* v292: panel de Apariencia — un tema pinta los 4 espacios (antes Vector/Píxel/Revelado no cambiaban), se guarda, realce y alternar claro/oscuro */
+        const R = document.documentElement, m0 = R.dataset.m, th0 = R.dataset.theme, uc0 = localStorage.getItem('pliego.uiColors'), ak0 = localStorage.getItem('rs-accent292');
+        const ch = () => getComputedStyle(R).getPropertyValue('--chrome').trim().toLowerCase(), cols = [];
+        __ap.setTheme('claro'); for (const md of ['maqueta', 'vector', 'pixel', 'revelado']) { R.dataset.m = md; await wait(20); cols.push(ch()); }
+        R.dataset.m = m0; await wait(20); const saved = JSON.parse(localStorage.getItem('pliego.uiColors') || '{}'), curC = __ap.current();
+        __ap.setAccent('#ff5c8a'); await wait(20); const ac = getComputedStyle(R).getPropertyValue('--accent').trim().toLowerCase();
+        R.dataset.m = 'vector'; await wait(20); const ac2 = getComputedStyle(R).getPropertyValue('--accent').trim().toLowerCase(); R.dataset.m = m0; await wait(20);
+        const d1 = __ap.isDark(); __ap.quick(); await wait(20); const d2 = __ap.isDark(); __ap.quick(); await wait(20); const d3 = __ap.isDark();
+        const dlg = __ap.dialog(), cards = dlg.querySelectorAll('[data-apt]').length; dlg.querySelector('[data-apt="noche"]').click(); await wait(20); const nc = ch(), onCard = !!dlg.querySelector('[data-apt="noche"].on'); const cb = dlg.querySelector('.mg-end .btn'); if (cb) cb.click();
+        __ap.setTheme('auto'); const autoC = __ap.current(); __ap.setAccent('');
+        if (uc0 === null) localStorage.removeItem('pliego.uiColors'); else localStorage.setItem('pliego.uiColors', uc0); if (ak0 === null) localStorage.removeItem('rs-accent292'); else localStorage.setItem('rs-accent292', ak0);
+        if (th0) R.dataset.theme = th0; else delete R.dataset.theme; window.__uc.ucApply(); __ap.applyAcc(); await wait(20);
+        chk('Apariencia: un tema cambia los 4 espacios y se guarda, color de realce, claro/oscuro alterna de verdad y el panel tiene 11 temas', cols.every(c => c === '#e9ebee') && saved.pixel === '#e9ebee' && curC === 'claro' && ac === '#ff5c8a' && ac2 === '#ff5c8a' && d1 === false && d2 === true && d3 === false && cards === 11 && nc === '#17233a' && onCard && autoC === 'auto' && !!ACT['ui-look'] && !!ACT['theme-quick'], cols.join(',') + ' ' + curC + ' ' + ac + '/' + ac2 + ' ' + [d1, d2, d3] + ' ' + cards + ' ' + nc + ' ' + onCard + ' ' + autoC); }
       { /* v291: Vector al estilo CorelDRAW (moldear, distorsión, borrador, relleno inteligente, mezcla, extrusión, sombra, conector, cuadrícula, espiral), módulos conectados y herramientas que se pueden quitar */
         const r = {}; const t0 = S.tool, md0 = S.mode, sel0 = S.sel.slice(), n0 = S.objs.length, link0 = __modlink.on(); const tmp = [];
         try {
