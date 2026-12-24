@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v297</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v298</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -25667,7 +25667,44 @@ const figStop = () => { FIG_PICK = null; document.body.classList.remove('fig-pic
     setTimeout(() => { if (!FIG_PICK) return; const sh = selObjs().filter(o => !leaves(o).some(x => x.type === 'text')); if (!sh.length) return; const P = FIG_PICK; figStop(); figApply(P.ids, sh, P.sel); }, 80);
   }, true);
   document.addEventListener('keydown', e => { if (FIG_PICK && e.key === 'Escape') { figStop(); toast('Cancelado'); } }, true);
-  window.__figLdr = { imgPath: figImgPath, iconFrom: figIconFrom, apply: figApply, start: figStart, stop: figStop, get pick() { return FIG_PICK; } };
+  /* v298: el menú nativo de macOS no dibuja las letras de «RS Iconos» (salían «?»): al hacer clic, se abre un menú propio
+     con cada relleno dibujado de verdad (y «Usar figura o imagen» arriba, destacado). El teclado sigue usando el desplegable de siempre. */
+  let LDM_POP = null;
+  const ldmClose = () => { if (LDM_POP) { LDM_POP.remove(); LDM_POP = null; } };
+  const st2 = document.createElement('style'); st2.textContent = `#ldmpop{position:fixed;z-index:200;min-width:250px;max-height:70vh;overflow:auto;background:var(--chrome);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.4);padding:6px;font:13px var(--ui);color:var(--ink)}
+#ldmpop .lm{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:5px 8px;color:inherit;font:inherit;cursor:pointer}#ldmpop .lm:hover{background:var(--accent);color:#fff}
+#ldmpop .lm .pv{font-family:'IBM Plex Sans','RS Iconos',sans-serif;font-size:17px;min-width:78px;white-space:pre;overflow:hidden}#ldmpop .lm.on{font-weight:600}#ldmpop .lm.on::after{content:'✓';margin-left:auto}
+#ldmpop .lm.fig{background:var(--chrome-2);border:1px dashed var(--accent);margin-bottom:6px;padding:8px}#ldmpop .lm.fig:hover{background:var(--accent)}#ldmpop .sepm{height:1px;background:var(--line);margin:5px 2px}`; document.head.appendChild(st2);
+  function ldmOpen(sel) {
+    ldmClose(); const r = sel.getBoundingClientRect(), d = document.createElement('div'); d.id = 'ldmpop';
+    const cur = [...sel.options].find(o => o.value !== '' && /^✓/.test(o.textContent.trim()));
+    let html = '', icoStarted = false;
+    [...sel.options].forEach((o, i) => {
+      if (i === 0) return; const v = o.value, txt = o.textContent.replace(/^✓\s*/, '').replace(/^⇥\s*/, ''), on = cur === o ? ' on' : '';
+      if (v === '__fig') { html += `<button type="button" class="lm fig" data-lmv="__fig"><span class="pv">✚ 🖼</span><span>${esc(txt.replace(/^✚\s*/, ''))}</span></button>`; return; }
+      const isIco = /^[\uE900-\uE9FF] $/.test(v); if (isIco && !icoStarted) { icoStarted = true; html += '<div class="sepm"></div>'; }
+      if (!isIco && icoStarted && (v === '__otro' || v === '__suelto')) { icoStarted = false; html += '<div class="sepm"></div>'; }
+      const m = txt.match(/^(.*?\S)\s{2,}(.+)$/), pv = isIco ? (v + v + v) : m ? m[1] : '', lab = isIco ? txt.replace(/^(?:[\uE900-\uE9FF]\s*)+/, '') : m ? m[2] : txt;
+      html += `<button type="button" class="lm${on}" data-lmv="${esc(v)}"><span class="pv">${esc(pv)}</span><span>${esc(lab)}</span></button>`;
+    });
+    d.innerHTML = html; document.body.appendChild(d); LDM_POP = d; d._sel = sel;
+    const h = d.offsetHeight, w = d.offsetWidth; d.style.left = Math.max(4, Math.min(innerWidth - w - 4, r.left)) + 'px'; d.style.top = (r.bottom + 4 + h > innerHeight ? Math.max(4, innerHeight - h - 4) : r.bottom + 4) + 'px';
+    if (typeof I18N !== 'undefined' && I18N.lang === 'en') try { I18N.walk(d); } catch (e) { }
+  }
+  document.addEventListener('mousedown', e => {
+    if (LDM_POP && e.target.closest && e.target.closest('#ldmpop')) { e.preventDefault(); return; }
+    const sel = e.target.closest && e.target.closest('#opts select[data-txb="ldr"]');
+    if (sel && e.button === 0) { e.preventDefault(); if (LDM_POP && LDM_POP._sel === sel) return ldmClose(); ldmOpen(sel); return; }
+    if (LDM_POP) ldmClose();
+  }, true);
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('#ldmpop [data-lmv]'); if (!b || !LDM_POP) return; e.preventDefault();
+    const sel = LDM_POP._sel, v = b.dataset.lmv; ldmClose(); if (!sel || !sel.isConnected) return;
+    sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true }));
+  }, true);
+  document.addEventListener('keydown', e => { if (LDM_POP && e.key === 'Escape') { e.stopPropagation(); ldmClose(); } }, true);
+  addEventListener('resize', ldmClose); document.addEventListener('wheel', e => { if (LDM_POP && !(e.target.closest && e.target.closest('#ldmpop'))) ldmClose(); }, true);
+  window.__figLdr = { menuOpen: ldmOpen, menuClose: ldmClose, imgPath: figImgPath, iconFrom: figIconFrom, apply: figApply, start: figStart, stop: figStop, get pick() { return FIG_PICK; } };
 }
 /* ============================================================
    v224 · Más control en los puntos guía (Texto ▸ Párrafo ▸ «Puntos guía», si el texto tiene tabuladores)
@@ -29134,10 +29171,15 @@ window.__regresion = async function () {
             const im = mk('image', { href: cv.toDataURL('image/png'), cx: 300, cy: 300, w: 160, h: 110, name: 'glifo.png' }), pth = await __figLdr.imgPath(im);
             const subs = pth ? pth.subs || pth.paths || [] : []; r.img = !!pth; r.hueco = Array.isArray(subs) ? subs.length >= 2 : true;
             const n1 = S.icons.length, tt2 = mkText(100, 200, 'SOPE\t8'); S.objs.push(tt2, im); r.imgOk = await __figLdr.apply([tt2.id], [im], null); r.imgIco = S.icons.length === n1 + 1 && (tt2.ldr || '').charCodeAt(0) >= 0xE980; }
+          { /* v298: menú propio (el de macOS pintaba «?» en vez de los iconos) */
+            const host = document.createElement('div'); host.id = 'opts-t'; host.innerHTML = txBarHtml(tt); const sl = host.querySelector('select[data-txb="ldr"]'); document.body.appendChild(host);
+            __figLdr.menuOpen(sl); const pop = document.getElementById('ldmpop'); r.pop = !!pop && !!pop.querySelector('.lm.fig') && pop.querySelector('.lm.fig') === pop.querySelector('.lm') && [...pop.querySelectorAll('.pv')].some(x => /(?:[\uE900-\uE9FF]\s*){3}/.test(x.textContent));
+            if (!r.pop) r.popInfo = pop ? [...pop.querySelectorAll('.lm')].slice(0, 3).map(b => b.className + '|' + b.textContent).join(' / ') + ' · ' + [...sl.options].slice(0, 3).map(x => x.value + '|' + x.textContent).join(' / ') : 'sin menú';
+            __figLdr.menuClose(); r.cerrado = !document.getElementById('ldmpop'); host.remove(); }
           r.menu = /value="__fig"/.test(txBarHtml(tt)) && txBarHtml(tt).includes('value="' + tt.ldr + '"');
         } catch (e) { r.err = String(e && e.stack || e); }
         finally { S.objs = o0; S.sel = sel0; S.icons = ic0; tcache.clear(); __icons.load(); render(); buildPanel(); }
-        chk('Relleno con figura: la figura elegida se vuelve letra y se repite entre el plato y el precio', r.ok && r.ch && r.ico && r.same && r.run && r.menu && r.img && r.imgOk && r.imgIco, JSON.stringify(r)); }
+        chk('Relleno con figura: la figura elegida se vuelve letra y se repite entre el plato y el precio', r.ok && r.ch && r.ico && r.same && r.run && r.menu && r.img && r.imgOk && r.imgIco && r.pop && r.cerrado, JSON.stringify(r)); }
       { /* v295: fotos que quedaban vacías para siempre (33 fotos de un menú): una ficha que no se pudo leer ya no se vuelve '' y Archivo ›
            Recuperar fotos vacías… las trae del archivo guardado (mismo id o mismo nombre) */
         const R = __recFotos, a = mk('image', { href: '', name: 'taco.jpg', cx: 10, cy: 10, w: 40, h: 30 }), b = mk('image', { href: '', name: 'sope.jpg', cx: 60, cy: 10, w: 40, h: 30 }), c = mk('image', { href: '@iabc', name: 'x.jpg', cx: 90, cy: 10, w: 10, h: 10 });
