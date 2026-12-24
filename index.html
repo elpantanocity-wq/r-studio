@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v296</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v297</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -9437,6 +9437,10 @@ No hay ninguna imagen copiada. En la página de la IA: clic derecho sobre la ima
 Herramientas en dos columnas ⇒ Tools in two columns
 Del Mac ⇒ On this Mac
 Otro… (escribe tu adorno) ⇒ Other… (type your own)
+✚ Usar figura o imagen como relleno… ⇒ ✚ Use a shape or image as leader…
+Ahora haz clic en la figura o imagen que quieres repetir (Esc cancela) ⇒ Now click the shape or image you want to repeat (Esc cancels)
+Convirtiendo la imagen en figura… ⇒ Turning the image into a shape…
+No se pudo sacar la figura: usa un PNG con fondo transparente o liso, o una forma vectorial ⇒ Could not get the shape: use a PNG with a transparent or plain background, or a vector shape
 ✚ Usar una figura como relleno… ⇒ ✚ Use a shape as leader…
 Ahora haz clic en la figura que quieres repetir (Esc cancela) ⇒ Now click the shape you want to repeat (Esc cancels)
 Figura puesta como relleno entre el plato y el precio · el color se cambia con el cuadrito de al lado ⇒ Shape set as the leader between dish and price · change its color with the swatch next to it
@@ -25516,7 +25520,7 @@ async function icoLoad() {
   try {
     const buf = icoTTF(icoBuiltIn().concat(icoUser())), f = new FontFace(ICO_FAM, buf); await f.load();
     if (ICO_FACE) document.fonts.delete(ICO_FACE); document.fonts.add(f); ICO_FACE = f; window.__icoTTF = buf;
-    try { tcache.clear(); allTexts().forEach(t => { if (!t.frame) measureText(t, true); }); } catch (e) { } render();
+    try { if (typeof MW_C !== "undefined") MW_C.clear(); /* v297: anchos de antes de cargar la letra nueva (el relleno con figura se pasaba del precio) */ tcache.clear(); allTexts().forEach(t => { if (!t.frame) measureText(t, true); }); } catch (e) { } render();
   } catch (e) { console.error('RS Iconos', e); }
 }
 const icoAll = () => ICO_LIST.map(([k, l], i) => ({ ch: String.fromCharCode(ICO_BASE + i), name: l })).concat((S.icons || []).map((u, i) => u && u.d ? { ch: String.fromCharCode(ICO_USER + i), name: u.n || 'Icono ' + (i + 1), user: i } : null).filter(Boolean));
@@ -25589,6 +25593,24 @@ function icoPalRefresh() { if (ICO_PAL && ICO_PAL.isConnected) ICO_PAL.querySele
    - Los iconos del documento (y los fijos) salen también en la lista para volver a elegirlos.
    ============================================================ */
 let FIG_PICK = null;
+/* v297: una IMAGEN (PNG/JPG) también sirve: se separa la figura del fondo (transparencia, o el color que no toca los bordes) y se vuelve trazado */
+async function figImgPath(o) {
+  const img = await loadImg(o.href), k = Math.min(1, 700 / Math.max(img.naturalWidth, img.naturalHeight, 1)), W = Math.max(2, Math.round(img.naturalWidth * k)), H = Math.max(2, Math.round(img.naturalHeight * k)), N = W * H;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0, W, H);
+  const px = ctx.getImageData(0, 0, W, H).data, m = new Uint8Array(N); let tr = 0; for (let i = 0; i < N; i++) if (px[i * 4 + 3] < 128) tr++;
+  if (tr > N * .03) { for (let i = 0; i < N; i++) m[i] = px[i * 4 + 3] >= 128 ? 1 : 0; }
+  else {
+    const op = new Uint8ClampedArray(px); const cs = kmeans(op, N, 4), lab = new Uint8Array(N), cnt = [0, 0, 0, 0], brd = [0, 0, 0, 0];
+    for (let p = 0; p < N; p++) { let bi = 0, bd = Infinity; for (let j = 0; j < cs.length; j++) { const e = cs[j], d = (px[p * 4] - e[0]) ** 2 + (px[p * 4 + 1] - e[1]) ** 2 + (px[p * 4 + 2] - e[2]) ** 2; if (d < bd) { bd = d; bi = j; } } lab[p] = bi; cnt[bi]++; const x = p % W, y = (p / W) | 0; if (x < 3 || y < 3 || x >= W - 3 || y >= H - 3) brd[bi]++; }
+    let best = -1, bs = -1; for (let j = 0; j < cs.length; j++) { const f = cnt[j] ? brd[j] / cnt[j] : 1, sc = f < .02 ? cnt[j] : cnt[j] * .01 * (1 - Math.min(1, f * 10)); if (sc > bs) { bs = sc; best = j; } }
+    /* junta los tonos parecidos al elegido (sombras y bordes suaves de la figura) */
+    const e0 = cs[best]; for (let p = 0; p < N; p++) { const d = (px[p * 4] - e0[0]) ** 2 + (px[p * 4 + 1] - e0[1]) ** 2 + (px[p * 4 + 2] - e0[2]) ** 2; m[p] = lab[p] === best || d < 1600 ? 1 : 0; }
+  }
+  const a = new Uint8ClampedArray(N * 4); for (let i = 0; i < N; i++) a[i * 4 + 3] = m[i] ? 255 : 0;
+  const minA = N * .0004, subs = traceAlpha(a, W, H).filter(lp => loopArea(lp) >= minA).map(lp => loopToSub(lp, q => [q[0], q[1]], 1.1)).filter(Boolean);
+  if (!subs.length) return null; const pth = mkPath(subs, { fill: '#000000' }); pth.name = o.name; return pth;
+}
+async function figShapes(objs) { const out = []; for (const o of objs.flatMap(leaves)) { if (o.type === 'text') continue; if (o.type === 'image') { try { const p = await figImgPath(o); if (p) out.push(p); } catch (e) { console.error(e); } } else out.push(o); } return out; }
 /* la forma → icono para relleno (cabe en una caja de 55 de alto, centrada en la altura de la minúscula) */
 function figIconFrom(objs) {
   const ob = objs.flatMap(leaves).filter(o => o.type !== 'text' && o.type !== 'image');
@@ -25602,8 +25624,9 @@ function figIconFrom(objs) {
   if (i < 0) { if (S.icons.filter(Boolean).length >= 120) { toast('Ya hay muchos iconos propios'); return null; } const nm = ob[0].name && !/^(Trazado|Forma|Path|Curva)/.test(ob[0].name) ? ob[0].name : 'Relleno ' + (S.icons.length + 1); S.icons.push({ n: nm, d, ld: 1 }); i = S.icons.length - 1; }
   return String.fromCharCode(ICO_USER + i);
 }
-function figApply(textIds, shapes, sel) {
-  const ch = figIconFrom(shapes); if (!ch) { toast('No se pudo leer la figura: elige una forma (vector), no una foto ni un texto'); return false; }
+async function figApply(textIds, shapes, sel) {
+  if (shapes.flatMap(leaves).some(o => o.type === 'image')) toast('Convirtiendo la imagen en figura…');
+  const ch = figIconFrom(await figShapes(shapes)); if (!ch) { toast('No se pudo sacar la figura: usa un PNG con fondo transparente o liso, o una forma vectorial'); return false; }
   S.sel = textIds.slice(); if (sel) __ldr.sel(Object.assign({}, sel, { at: Date.now() }));
   __ldr.setLeader(ch + ' ');
   icoLoad().then(() => { buildPanel(); if (typeof icoPalRefresh === 'function') icoPalRefresh(); });
@@ -25616,7 +25639,7 @@ function figStart(sel) {
   if (sh.length) { figApply(tx.map(o => o.id), sh, sel); return; }
   if (S.editing && typeof closeTextEdit === 'function') closeTextEdit();
   FIG_PICK = { ids: tx.map(o => o.id), sel, at: Date.now() };
-  document.body.classList.add('fig-pick'); toast('Ahora haz clic en la figura que quieres repetir (Esc cancela)');
+  document.body.classList.add('fig-pick'); toast('Ahora haz clic en la figura o imagen que quieres repetir (Esc cancela)');
 }
 const figStop = () => { FIG_PICK = null; document.body.classList.remove('fig-pick'); };
 {
@@ -25628,7 +25651,8 @@ const figStop = () => { FIG_PICK = null; document.body.classList.remove('fig-pic
       const h = f.frame ? chainHead(f) : f, cur = typeof h.ldr === 'string' ? h.ldr : '';
       const opts = icoAll().map(g => { const v = g.ch + ' '; return `<option value="${esc(v)}">${v === cur ? '✓ ' : ''}⇥ ${g.ch} ${g.ch} ${g.ch}  ${esc(g.name)}</option>`; }).join('');
       s = s.replace(/<option value="[^"]*">✓ ⇥ [^<]*\(propio\)<\/option>/, m => /[\uE900-\uE9FF]/.test(m) ? '' : m) /* el icono ya marcado sale en su sitio */
-        .replace('<option value="__otro">', `<option value="__fig">⇥ ✚ Usar una figura como relleno…</option>${opts}<option value="__otro">`);
+        .replace('<option value="__otro">', `${opts}<option value="__otro">`)
+        .replace(/(<select data-txb="ldr"[^>]*>(?:<option[^>]*>[^<]*<\/option>))/, `$1<option value="__fig">✚ Usar figura o imagen como relleno…</option>`);
     } catch (e) { }
     return s;
   };
@@ -25643,7 +25667,7 @@ const figStop = () => { FIG_PICK = null; document.body.classList.remove('fig-pic
     setTimeout(() => { if (!FIG_PICK) return; const sh = selObjs().filter(o => !leaves(o).some(x => x.type === 'text')); if (!sh.length) return; const P = FIG_PICK; figStop(); figApply(P.ids, sh, P.sel); }, 80);
   }, true);
   document.addEventListener('keydown', e => { if (FIG_PICK && e.key === 'Escape') { figStop(); toast('Cancelado'); } }, true);
-  window.__figLdr = { iconFrom: figIconFrom, apply: figApply, start: figStart, stop: figStop, get pick() { return FIG_PICK; } };
+  window.__figLdr = { imgPath: figImgPath, iconFrom: figIconFrom, apply: figApply, start: figStart, stop: figStop, get pick() { return FIG_PICK; } };
 }
 /* ============================================================
    v224 · Más control en los puntos guía (Texto ▸ Párrafo ▸ «Puntos guía», si el texto tiene tabuladores)
@@ -29100,14 +29124,20 @@ window.__regresion = async function () {
         try {
           const tt = mkText(100, 100, 'TACO\t9.99'); tt.font = 'IBM Plex Sans'; tt.fs = 20; const sh = mkPath([{ closed: true, segs: [seg(0, 0), seg(30, 0), seg(30, 20), seg(0, 20)] }], { fill: '#8a6d55' });
           S.objs = [tt, sh]; S.sel = [tt.id, sh.id]; measureText(tt, true);
-          r.ok = __figLdr.apply([tt.id], [sh], null); const c = (tt.ldr || '').charCodeAt(0);
+          r.ok = await __figLdr.apply([tt.id], [sh], null); const c = (tt.ldr || '').charCodeAt(0);
           r.ch = c >= 0xE980 && c < 0xEA00 && tt.ldr.length === 2; r.ico = !!(S.icons && S.icons[c - 0xE980] && S.icons[c - 0xE980].ld);
           const n0 = S.icons.length; __figLdr.iconFrom([sh]); r.same = S.icons.length === n0; /* la misma figura no se repite */
           tcache.clear(); const L = textLayout(tt); r.run = L.runs.some(q => q.ld && q.t.includes(tt.ldr[0]));
+          { /* v297: también con una imagen (figura café sobre fondo oscuro con manchas) */
+            const cv = document.createElement('canvas'); cv.width = 160; cv.height = 110; const cx = cv.getContext('2d'); cx.fillStyle = '#333'; cx.fillRect(0, 0, 160, 110); cx.fillStyle = '#4a6a8a'; cx.fillRect(5, 60, 20, 30);
+            cx.fillStyle = '#8a6d55'; cx.fillRect(30, 20, 100, 70); cx.fillStyle = '#333'; cx.fillRect(60, 40, 30, 20);
+            const im = mk('image', { href: cv.toDataURL('image/png'), cx: 300, cy: 300, w: 160, h: 110, name: 'glifo.png' }), pth = await __figLdr.imgPath(im);
+            const subs = pth ? pth.subs || pth.paths || [] : []; r.img = !!pth; r.hueco = Array.isArray(subs) ? subs.length >= 2 : true;
+            const n1 = S.icons.length, tt2 = mkText(100, 200, 'SOPE\t8'); S.objs.push(tt2, im); r.imgOk = await __figLdr.apply([tt2.id], [im], null); r.imgIco = S.icons.length === n1 + 1 && (tt2.ldr || '').charCodeAt(0) >= 0xE980; }
           r.menu = /value="__fig"/.test(txBarHtml(tt)) && txBarHtml(tt).includes('value="' + tt.ldr + '"');
         } catch (e) { r.err = String(e && e.stack || e); }
         finally { S.objs = o0; S.sel = sel0; S.icons = ic0; tcache.clear(); __icons.load(); render(); buildPanel(); }
-        chk('Relleno con figura: la figura elegida se vuelve letra y se repite entre el plato y el precio', r.ok && r.ch && r.ico && r.same && r.run && r.menu, JSON.stringify(r)); }
+        chk('Relleno con figura: la figura elegida se vuelve letra y se repite entre el plato y el precio', r.ok && r.ch && r.ico && r.same && r.run && r.menu && r.img && r.imgOk && r.imgIco, JSON.stringify(r)); }
       { /* v295: fotos que quedaban vacías para siempre (33 fotos de un menú): una ficha que no se pudo leer ya no se vuelve '' y Archivo ›
            Recuperar fotos vacías… las trae del archivo guardado (mismo id o mismo nombre) */
         const R = __recFotos, a = mk('image', { href: '', name: 'taco.jpg', cx: 10, cy: 10, w: 40, h: 30 }), b = mk('image', { href: '', name: 'sope.jpg', cx: 60, cy: 10, w: 40, h: 30 }), c = mk('image', { href: '@iabc', name: 'x.jpg', cx: 90, cy: 10, w: 10, h: 10 });
