@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v295</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v296</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -9437,6 +9437,11 @@ No hay ninguna imagen copiada. En la página de la IA: clic derecho sobre la ima
 Herramientas en dos columnas ⇒ Tools in two columns
 Del Mac ⇒ On this Mac
 Otro… (escribe tu adorno) ⇒ Other… (type your own)
+✚ Usar una figura como relleno… ⇒ ✚ Use a shape as leader…
+Ahora haz clic en la figura que quieres repetir (Esc cancela) ⇒ Now click the shape you want to repeat (Esc cancels)
+Figura puesta como relleno entre el plato y el precio · el color se cambia con el cuadrito de al lado ⇒ Shape set as the leader between dish and price · change its color with the swatch next to it
+No se pudo leer la figura: elige una forma (vector), no una foto ni un texto ⇒ Could not read the shape: pick a vector shape, not a photo or text
+Selecciona primero el texto del menú ⇒ Select the menu text first
 (propio) ⇒ (own)
 Línea decorativa propia ⇒ Custom leader
 Escribe el adorno que se repetirá entre el plato y el precio, con los espacios que quieras (por ejemplo «~*~», «· • ·» o «- »). ⇒ Type the ornament to repeat between the dish and the price, with any spaces you want (for example “~*~”, “· • ·” or “- ”).
@@ -18965,7 +18970,7 @@ ACT['tx-prices'] = () => {
 };
 ACT['tx-ldr-dots'] = () => setLeader('.');
 ACT['tx-ldr-none'] = () => setLeader(' ');
-window.__ldr = { pricesMulti, tabRuns, tabMeasure, pricesToTabs, setLeader, sel: v => { LDR_SEL = v; } };
+window.__ldr = { pricesMulti, tabRuns, tabMeasure, pricesToTabs, setLeader, sel: v => { LDR_SEL = v; }, peek: () => LDR_SEL };
 /* ================= v115: letras con estilo propio (color, tipo, tamaño, negrita, cursiva, subrayado… por tramo) =================
    El texto (o.text) no cambia: los tramos viven aparte en la cabeza de la cadena de marcos, head.rs = [{a,b,c,f,s,w,i,u,k}]
    (a..b = posiciones en o.text · c color · f tipografía · s tamaño en px · w grosor · i cursiva 1/0 · u subrayado · k espaciado de letras).
@@ -25575,6 +25580,72 @@ function icoPalRefresh() { if (ICO_PAL && ICO_PAL.isConnected) ICO_PAL.querySele
   window.__icons = { load: icoLoad, insert: icoInsert, fromSel: icoFromSel, pal: icoPal, all: icoAll, ttf: icoTTF, list: ICO_LIST };
 }
 /* ============================================================
+   v296 · Una FIGURA como relleno entre el plato y el precio (en el desplegable ⇥ de la barra de texto)
+   «Usar una figura como relleno…»: la figura elegida (p. ej. un glifo azteca) se vuelve una letra de «RS Iconos»
+   —del tamaño de una minúscula, apoyada en la línea base— y se repite como puntos guía. Como es letra, sale igual
+   en pantalla, PNG, PDF, SVG y curvas, y toma el color de la línea decorativa.
+   - Con el texto Y la figura elegidos: se aplica al momento.
+   - Solo con el texto: avisa «haz clic en la figura» y la toma con el siguiente clic (Esc cancela).
+   - Los iconos del documento (y los fijos) salen también en la lista para volver a elegirlos.
+   ============================================================ */
+let FIG_PICK = null;
+/* la forma → icono para relleno (cabe en una caja de 55 de alto, centrada en la altura de la minúscula) */
+function figIconFrom(objs) {
+  const ob = objs.flatMap(leaves).filter(o => o.type !== 'text' && o.type !== 'image');
+  if (!ob.length || typeof toPaper !== 'function' || typeof paper === 'undefined') return null;
+  let it = null; for (const o of ob) { const p = toPaper(o); if (!p) continue; it = it ? it.unite(p, { insert: false }) : p; }
+  if (!it) return null;
+  const b = it.bounds, k = Math.min(100 / Math.max(b.width, 1e-6), 55 / Math.max(b.height, 1e-6));
+  it.translate(new paper.Point(-b.x, -b.y)); it.scale(k, new paper.Point(0, 0)); it.translate(new paper.Point((100 - b.width * k) / 2, 62 - b.height * k / 2));
+  const d = it.pathData; S.icons = S.icons || [];
+  let i = S.icons.findIndex(u => u && u.d === d && u.ld); /* la misma figura otra vez: el mismo icono */
+  if (i < 0) { if (S.icons.filter(Boolean).length >= 120) { toast('Ya hay muchos iconos propios'); return null; } const nm = ob[0].name && !/^(Trazado|Forma|Path|Curva)/.test(ob[0].name) ? ob[0].name : 'Relleno ' + (S.icons.length + 1); S.icons.push({ n: nm, d, ld: 1 }); i = S.icons.length - 1; }
+  return String.fromCharCode(ICO_USER + i);
+}
+function figApply(textIds, shapes, sel) {
+  const ch = figIconFrom(shapes); if (!ch) { toast('No se pudo leer la figura: elige una forma (vector), no una foto ni un texto'); return false; }
+  S.sel = textIds.slice(); if (sel) __ldr.sel(Object.assign({}, sel, { at: Date.now() }));
+  __ldr.setLeader(ch + ' ');
+  icoLoad().then(() => { buildPanel(); if (typeof icoPalRefresh === 'function') icoPalRefresh(); });
+  toast('Figura puesta como relleno entre el plato y el precio · el color se cambia con el cuadrito de al lado');
+  return true;
+}
+function figStart(sel) {
+  const all = selObjs(), tx = all.filter(o => leaves(o).some(x => x.type === 'text')), sh = all.filter(o => !leaves(o).some(x => x.type === 'text'));
+  if (!tx.length) { toast('Selecciona primero el texto del menú'); return; }
+  if (sh.length) { figApply(tx.map(o => o.id), sh, sel); return; }
+  if (S.editing && typeof closeTextEdit === 'function') closeTextEdit();
+  FIG_PICK = { ids: tx.map(o => o.id), sel, at: Date.now() };
+  document.body.classList.add('fig-pick'); toast('Ahora haz clic en la figura que quieres repetir (Esc cancela)');
+}
+const figStop = () => { FIG_PICK = null; document.body.classList.remove('fig-pick'); };
+{
+  const st = document.createElement('style'); st.textContent = 'body.fig-pick #stage, body.fig-pick #stage *{cursor:copy!important}'; document.head.appendChild(st);
+  const _txb = txBarHtml;
+  txBarHtml = function (f) {
+    let s = _txb.apply(this, arguments);
+    try {
+      const h = f.frame ? chainHead(f) : f, cur = typeof h.ldr === 'string' ? h.ldr : '';
+      const opts = icoAll().map(g => { const v = g.ch + ' '; return `<option value="${esc(v)}">${v === cur ? '✓ ' : ''}⇥ ${g.ch} ${g.ch} ${g.ch}  ${esc(g.name)}</option>`; }).join('');
+      s = s.replace(/<option value="[^"]*">✓ ⇥ [^<]*\(propio\)<\/option>/, m => /[\uE900-\uE9FF]/.test(m) ? '' : m) /* el icono ya marcado sale en su sitio */
+        .replace('<option value="__otro">', `<option value="__fig">⇥ ✚ Usar una figura como relleno…</option>${opts}<option value="__otro">`);
+    } catch (e) { }
+    return s;
+  };
+  $('#opts').addEventListener('change', e => {
+    if (!e.target.dataset || e.target.dataset.txb !== 'ldr' || e.target.value !== '__fig') return;
+    e.stopImmediatePropagation(); const sel = typeof __ldr.peek === 'function' ? __ldr.peek() : null; buildPanel(); figStart(sel);
+  }, true);
+  /* el siguiente clic elige la figura */
+  document.addEventListener('pointerup', e => {
+    if (!FIG_PICK) return; if (Date.now() - FIG_PICK.at > 60000) return figStop();
+    if (!e.target.closest || !e.target.closest('#stage')) return;
+    setTimeout(() => { if (!FIG_PICK) return; const sh = selObjs().filter(o => !leaves(o).some(x => x.type === 'text')); if (!sh.length) return; const P = FIG_PICK; figStop(); figApply(P.ids, sh, P.sel); }, 80);
+  }, true);
+  document.addEventListener('keydown', e => { if (FIG_PICK && e.key === 'Escape') { figStop(); toast('Cancelado'); } }, true);
+  window.__figLdr = { iconFrom: figIconFrom, apply: figApply, start: figStart, stop: figStop, get pick() { return FIG_PICK; } };
+}
+/* ============================================================
    v224 · Más control en los puntos guía (Texto ▸ Párrafo ▸ «Puntos guía», si el texto tiene tabuladores)
    - Estilo de la línea (lo mismo que el desplegable ⇥ de la barra).
    - «No partir el renglón del precio»: la última palabra del plato, la línea y el precio van siempre juntos (por defecto).
@@ -29024,6 +29095,19 @@ window.__regresion = async function () {
         } catch (e) { r.err = String(e && e.stack || e); }
         finally { S.objs = o0; S.sel = sel0; S.tab = tab0; S.txTab = tt0; tcache.clear(); render(); buildPanel(); }
         chk('Contorno de letras: fuera / centro / dentro, difuminado y opacidad (pantalla, canvas, PDF/curvas) y para el texto entero en Texto › Trazo', r.svg && r.split && r.canvas && r.caja && r.todo, JSON.stringify(r)); }
+      { /* v296: una figura (p. ej. un glifo) como relleno entre el plato y el precio: se vuelve letra de «RS Iconos» y se repite como puntos guía */
+        const r = {}, o0 = S.objs, sel0 = S.sel, ic0 = S.icons ? S.icons.slice() : undefined;
+        try {
+          const tt = mkText(100, 100, 'TACO\t9.99'); tt.font = 'IBM Plex Sans'; tt.fs = 20; const sh = mkPath([{ closed: true, segs: [seg(0, 0), seg(30, 0), seg(30, 20), seg(0, 20)] }], { fill: '#8a6d55' });
+          S.objs = [tt, sh]; S.sel = [tt.id, sh.id]; measureText(tt, true);
+          r.ok = __figLdr.apply([tt.id], [sh], null); const c = (tt.ldr || '').charCodeAt(0);
+          r.ch = c >= 0xE980 && c < 0xEA00 && tt.ldr.length === 2; r.ico = !!(S.icons && S.icons[c - 0xE980] && S.icons[c - 0xE980].ld);
+          const n0 = S.icons.length; __figLdr.iconFrom([sh]); r.same = S.icons.length === n0; /* la misma figura no se repite */
+          tcache.clear(); const L = textLayout(tt); r.run = L.runs.some(q => q.ld && q.t.includes(tt.ldr[0]));
+          r.menu = /value="__fig"/.test(txBarHtml(tt)) && txBarHtml(tt).includes('value="' + tt.ldr + '"');
+        } catch (e) { r.err = String(e && e.stack || e); }
+        finally { S.objs = o0; S.sel = sel0; S.icons = ic0; tcache.clear(); __icons.load(); render(); buildPanel(); }
+        chk('Relleno con figura: la figura elegida se vuelve letra y se repite entre el plato y el precio', r.ok && r.ch && r.ico && r.same && r.run && r.menu, JSON.stringify(r)); }
       { /* v295: fotos que quedaban vacías para siempre (33 fotos de un menú): una ficha que no se pudo leer ya no se vuelve '' y Archivo ›
            Recuperar fotos vacías… las trae del archivo guardado (mismo id o mismo nombre) */
         const R = __recFotos, a = mk('image', { href: '', name: 'taco.jpg', cx: 10, cy: 10, w: 40, h: 30 }), b = mk('image', { href: '', name: 'sope.jpg', cx: 60, cy: 10, w: 40, h: 30 }), c = mk('image', { href: '@iabc', name: 'x.jpg', cx: 90, cy: 10, w: 10, h: 10 });
