@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v300</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v301</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -14086,11 +14086,15 @@ const newUid = () => 'd' + Date.now().toString(36) + Math.random().toString(36).
   { const _ej = exportJSON; exportJSON = function () { const r = _ej.apply(this, arguments); ensure(); DOCS.list[DOCS.cur].dirty = false; tabs(); return r; }; }
   /* las pestañas persisten entre sesiones (best effort, IndexedDB) */
   const fullSnap = d => { try { const j = JSON.parse(d.snap); expandRefs(j.objs); j.sel = null; return JSON.stringify(j); } catch (e) { return null; } };
-  let tpt = 0; const tabsPersist = () => { clearTimeout(tpt); tpt = setTimeout(async () => { idFill(); if (DOCS.home) { try { await IDB.put('tabs', null); } catch (e) { } return; } try { for (let i = 0; i < DOCS.list.length; i++) { const d = DOCS.list[i]; if (i !== DOCS.cur && d.snap && d._pk !== d.snap) { const sn = d.snap; await imgPackStore(sn, 'tabdoc:' + d.uid); d._pk = sn; } } } catch (e) { } try { await IDB.put('tabs', { t: Date.now(), cur: DOCS.cur, docs: DOCS.list.map((d, i) => i === DOCS.cur ? { uid: d.uid, mod: d.mod, name: d.name, dirty: d.dirty, created: d.created } : { uid: d.uid, mod: d.mod, created: d.created, name: d.name, pname: d.pname, dirty: d.dirty, view: d.view, ext: 1 }) }); } catch (e) { } }, 900); };
+  /* v301 · cada pestaña recuerda SU archivo y SU carpeta aunque se cierre la app (antes al reabrir se olvidaban
+     y ⌘S proponía la última carpeta usada: el menú de Aaktun acababa en la carpeta de Mezcalito) */
+  const tabFileMeta = d => { const m = {}; if (!d) return m; for (const k of ['fileName', 'path', 'dir', 'srcDir', 'fmt', 'saved']) if (d[k] != null && d[k] !== '') m[k] = d[k]; return m; };
+  window.__tabFileMeta = tabFileMeta;
+  let tpt = 0; const tabsPersist = () => { clearTimeout(tpt); tpt = setTimeout(async () => { idFill(); if (DOCS.home) { try { await IDB.put('tabs', null); } catch (e) { } return; } try { for (let i = 0; i < DOCS.list.length; i++) { const d = DOCS.list[i]; if (i !== DOCS.cur && d.snap && d._pk !== d.snap) { const sn = d.snap; await imgPackStore(sn, 'tabdoc:' + d.uid); d._pk = sn; } } } catch (e) { } try { await IDB.put('tabs', { t: Date.now(), cur: DOCS.cur, docs: DOCS.list.map((d, i) => Object.assign(i === DOCS.cur ? { uid: d.uid, mod: d.mod, name: d.name, dirty: d.dirty, created: d.created } : { uid: d.uid, mod: d.mod, created: d.created, name: d.name, pname: d.pname, dirty: d.dirty, view: d.view, ext: 1 }, tabFileMeta(d))) }); } catch (e) { } }, 900); };
   { const _p = persist; persist = function () { const r = _p.apply(this, arguments); tabsPersist(); return r; }; }
   (async () => { try { await new Promise(r => setTimeout(r, 600)); const r = await IDB.get('tabs'); if (!r || !r.docs || !r.docs.length || DOCS.list.length > 1) { tabs(); return; }
     for (const d of r.docs) { if (d.ext && d.uid) { try { const q = await IDB.get('tabdoc:' + d.uid); if (q && q.j) d.j = await imgUnpack(q.j); } catch (e) { } } }
-    DOCS.list = r.docs.map((d, i) => { const o = { id: ++DOCS.n, uid: d.uid || newUid(), mod: d.mod || modOf(d.view && d.view.mode), created: d.created, name: d.name || null, pname: d.pname || null, dirty: !!d.dirty, view: d.view }; if (i !== r.cur && d.j) { o.snap = d.j; o.H = { a: [d.j], i: 0, l: ['Abrir'] }; } return o; }).filter((o, i) => i === r.cur || o.snap);
+    DOCS.list = r.docs.map((d, i) => { const o = { id: ++DOCS.n, uid: d.uid || newUid(), mod: d.mod || modOf(d.view && d.view.mode), created: d.created, name: d.name || null, pname: d.pname || null, dirty: !!d.dirty, view: d.view }; Object.assign(o, tabFileMeta(d)); if (i !== r.cur && d.j) { o.snap = d.j; o.H = { a: [d.j], i: 0, l: ['Abrir'] }; } return o; }).filter((o, i) => i === r.cur || o.snap);
     DOCS.cur = Math.min(Math.max(0, r.cur), DOCS.list.length - 1); tabs(); } catch (e) { tabs(); } })();
   tabs();
 }
@@ -16510,7 +16514,24 @@ const pJoin = (d, n) => String(d).replace(/\/+$/, '') + '/' + n;
    docDir(d): la carpeta que eligió para ese documento › la del archivo guardado › la del archivo que abrió › la que se recuerda por nombre.
    Un documento nuevo sin carpeta pregunta con el diálogo del Mac (empieza en la última usada). */
 const docCur = () => { try { return DOCS.list[DOCS.cur] || null; } catch (e) { return null; } };
-const docDir = d => { if (!d) return ''; if (d.dir) return d.dir; if (d.path) return pDir(d.path); if (d.srcDir) return d.srcDir; try { return (d.fileName && localStorage.getItem('rs-ddir:' + d.fileName)) || ''; } catch (e) { return ''; } };
+const docDir = d => { if (!d) return ''; if (d.dir) return d.dir; if (d.path) return pDir(d.path); if (d.srcDir) return d.srcDir; try { return (d.fileName && localStorage.getItem('rs-ddir:' + d.fileName)) || docGuessDir(d); } catch (e) { return ''; } };
+/* v301 · un documento sin carpeta propia (pestaña vieja, copia «#4», «new …») usa la carpeta del archivo de su MISMO menú
+   (por el nombre: «Aaktun_Dinner_Bar #4» → la carpeta donde está «Aaktun_Dinner_Bar»), nunca la del último menú que guardaste */
+const docNorm = n => String(n || '').toLowerCase().replace(/\.(svg|json|pdf|png|jpe?g|webp)$/i, '').replace(/^\s*(new|nuevo|copia de|copy of)\s+/i, '').replace(/\s*\((copia|copy)[^)]*\)\s*/g, ' ').replace(/\s*(#\s*\d+|copia\s*\d*|copy\s*\d*)\s*$/i, '').replace(/[\s_\-.]+/g, ' ').replace(/\s+\d+$/, '').trim();
+function docGuessDir(d) {
+  const want = docNorm(d && (d.fileName || d.name || d.pname)); if (want.length < 3) return '';
+  let best = '', score = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i), m = /^rs-(np|ddir):(.+)$/.exec(k || ''); if (!m) continue;
+      const v = localStorage.getItem(k); if (!v || v[0] !== '/') continue; const dir = m[1] === 'np' ? pDir(v) : v, have = docNorm(m[2]); if (!have) continue;
+      let sc = 0; if (have === want) sc = 1000 + have.length; else if (have.length >= 5 && want.length >= 5 && (want.startsWith(have) || have.startsWith(want))) sc = Math.min(have.length, want.length);
+      const w1 = want.split(' ')[0]; if (sc && w1.length >= 4 && dir.toLowerCase().includes(w1)) sc += 500; /* la carpeta que lleva el nombre del restaurante gana */
+      if (sc > score) { score = sc; best = dir; }
+    }
+  } catch (e) { }
+  return best;
+}
 const docSetDir = (d, dir) => { if (!d || !dir) return; d.dir = dir; try { if (d.fileName) localStorage.setItem('rs-ddir:' + d.fileName, dir); } catch (e) { } };
 /* ruta legible: «iCloud Drive › TAQUERIAS › MENU» en lugar de /Users/…/Library/Mobile Documents/com~apple~CloudDocs/… */
 function prettyDir(d) {
@@ -16697,7 +16718,7 @@ let EXP_NAME = null, EXP_T = 0; /* nombre elegido en «Guardar como» para la ex
       if (!own) return; for (let t = 0; t < 100; t += 1) { await new Promise(r => setTimeout(r, 100)); const d = cur(); if (d && strip(d.name || '') === base) { d.fh = hs[0]; d.fileName = hs[0].name; d.saved = true; d.dirty = false; d.fmt = fmtOf(hs[0].name); try { await IDB.put('fh:' + hs[0].name, hs[0]); } catch (e) { } try { docTabsRefresh(); } catch (e) { } return; } }
     }).catch(e => { if (!e || e.name !== 'AbortError') nativeClick.call(inp); });
   };
-  window.__guardar = { setDir: h => { SAVEDIR = h; SAVEDIR_OK = true; }, getDir: () => SAVEDIR, native: on => { const o = NAT_ON; if (on !== undefined) NAT_ON = !!on; return o; }, natDir, natSetDir, prettyDir, linkPath, note: savedNote, docDir, docSetDir };
+  window.__guardar = { setDir: h => { SAVEDIR = h; SAVEDIR_OK = true; }, getDir: () => SAVEDIR, native: on => { const o = NAT_ON; if (on !== undefined) NAT_ON = !!on; return o; }, natDir, natSetDir, prettyDir, linkPath, note: savedNote, docDir, docSetDir, docGuessDir, docNorm };
 })();
 /* ============================================================
    v274 · Las letras del Mac viajan dentro del archivo (web e iPad se ven igual)
@@ -29278,6 +29299,18 @@ window.__regresion = async function () {
         } catch (e) { r.err = String(e && e.stack || e); }
         finally { S.objs = o0; S.sel = sel0; S.icons = ic0; tcache.clear(); __icons.load(); render(); buildPanel(); }
         chk('Relleno con figura: la figura elegida se vuelve letra y se repite entre el plato y el precio', r.ok && r.ch && r.ico && r.same && r.run && r.menu && r.img && r.imgOk && r.imgIco && r.pop && r.cerrado && r.peso, JSON.stringify(r)); }
+      { /* v301: cada archivo recuerda su carpeta: las pestañas guardan archivo y carpeta al cerrar la app, y una copia («#4», «new …») usa la carpeta de su mismo menú */
+        const r = {}, G = __guardar, ks = ['rs-np:Zaktun_Bar.svg', 'rs-np:Zaktun_Bar #4.svg', 'rs-ddir:Zmezcalito_menu.svg'], old = ks.map(k => localStorage.getItem(k));
+        try {
+          localStorage.setItem(ks[0], '/U/x/Zaktun 2/menus/Zaktun_Bar.svg'); localStorage.setItem(ks[1], '/U/x/GREENSBORO/Zaktun_Bar #4.svg'); localStorage.setItem(ks[2], '/U/x/ZMEZCALITOS/menus');
+          r.norm = G.docNorm('new Zaktun_Bar #8.svg') === 'zaktun bar' && G.docNorm('Zmezcalito_menu (copia de R Studio).json') === 'zmezcalito menu';
+          r.aktun = G.docDir({ name: 'new Zaktun_Bar #8' }) === '/U/x/Zaktun 2/menus'; r.mezc = G.docDir({ name: 'Zmezcalito_menu' }) === '/U/x/ZMEZCALITOS/menus';
+          r.propia = G.docDir({ name: 'Zaktun_Bar', path: '/A/b/Zaktun_Bar.svg' }) === '/A/b'; r.nada = G.docDir({ name: 'otro distinto' }) === '';
+          const m = __tabFileMeta({ fileName: 'a.svg', path: '/p/a.svg', dir: '/p', fh: {}, snap: 'x', fmt: 'svg', saved: true }); r.meta = m.fileName === 'a.svg' && m.path === '/p/a.svg' && m.dir === '/p' && !m.fh && !m.snap && m.saved === true;
+          r.ok = true;
+        } catch (e) { r.err = String(e && e.stack || e); }
+        finally { ks.forEach((k, i) => old[i] == null ? localStorage.removeItem(k) : localStorage.setItem(k, old[i])); }
+        chk('Cada archivo recuerda su carpeta: las pestañas no la olvidan al cerrar la app y las copias usan la carpeta de su mismo menú', r.ok && r.norm && r.aktun && r.mezc && r.propia && r.nada && r.meta, JSON.stringify(r)); }
       { /* v300: la herramienta Recortar también recorta formas (y varias a la vez): no destructivo, se ajusta de nuevo, Esc cancela, «Quitar recorte» */
         const r = {}, o0 = S.objs.slice(), sel0 = S.sel.slice(), t0 = S.tool;
         try {
