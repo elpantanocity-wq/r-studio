@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v298</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v300</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -6517,6 +6517,15 @@ Arco ⇒ Arc
 Aro ⇒ Ring
 Arrastra el área de la tabla · doble clic en una celda para escribir ⇒ Drag the table area · double-click a cell to type
 Arrastra los tiradores de la foto seleccionada para recortar · el recorte es no destructivo y se puede ajustar de nuevo ⇒ Drag the handles of the selected photo to crop · cropping is non-destructive and can be readjusted
+Arrastra las orillas para recortar · arrastra dentro para mover el recorte · no destructivo ⇒ Drag the edges to crop · drag inside to move the crop · non-destructive
+Elige una foto, una forma, un texto o un grupo y arrastra sus orillas para recortarlo · no destructivo, se puede ajustar de nuevo ⇒ Pick a photo, shape, text or group and drag its edges to crop it · non-destructive, can be readjusted
+Recortar: fotos, formas y textos (C) ⇒ Crop: photos, shapes and text (C)
+Quitar recorte ⇒ Remove crop
+Cancelar (Esc) ⇒ Cancel (Esc)
+Recorte aplicado · con Recortar (C) se puede ajustar de nuevo ⇒ Crop applied · use Crop (C) to readjust it
+Recorte quitado: se ve todo otra vez ⇒ Crop removed: everything shows again
+Elige un recorte hecho con Recortar ⇒ Pick a crop made with Crop
+Capa bloqueada: desbloquéala en el panel Capas para recortarla ⇒ Locked layer: unlock it in the Layers panel to crop it
 Arrastra los tiradores del marco: el texto se reajusta. El cuadro rojo + indica texto que no cabe: púlsalo y haz clic en otro marco para continuar. ⇒ Drag the frame handles: the text reflows. The red + box means overflowing text: click it, then click another frame to continue.
 Arrastra nodos y tiradores · doble clic en el trazado añade un nodo ⇒ Drag nodes and handles · double-click the path to add a node
 Arrastra nodos y tiradores. Doble clic en el trazado añade un nodo. Alt al arrastrar un tirador lo separa. ⇒ Drag nodes and handles. Double-click the path to add a node. Alt while dragging a handle splits it.
@@ -13916,6 +13925,94 @@ window.addEventListener('keydown', e => {
   if (S.tool !== 'crop' || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return; const o = selObjs()[0]; if (!o || o.type !== 'image') return;
   if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); cropApply(e.shiftKey); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cropCancel(); }
 }, true);
+/* ================= v300 · La herramienta Recortar (C) también recorta formas, textos, grupos y varias cosas a la vez =================
+   Igual que con las fotos: tiradores en las orillas, no destructivo y se puede ajustar de nuevo.
+   Por dentro mete lo elegido en un grupo «Recorte» con una máscara rectangular (la misma máscara de recorte de siempre). */
+const SHC = { st: null, drag: null };
+function shcGroup() { const s = selObjs(); const g = s.length === 1 ? s[0] : null; return g && g.type === 'group' && g.shcrop && g.mask && g.mask.type === 'rect' && !g.mask.rot ? g : null; }
+function shcItems() { const s = selObjs(); if (!s.length || (s.length === 1 && s[0].type === 'image')) return null; return s; }
+function shcBox() {
+  const g = shcGroup(); if (g) { const m = g.mask, F = unionB(g.children.map(bb)); return F && { x: m.cx - m.w / 2, y: m.cy - m.h / 2, w: m.w, h: m.h, F, g }; }
+  const it = shcItems(); if (!it) return null; const b = unionB(it.map(bb)); return b && b.w > 0 && b.h > 0 ? { x: b.x, y: b.y, w: b.w, h: b.h, F: b, g: null } : null;
+}
+function shcBegin() {
+  const g0 = shcGroup(); if (g0) { if (!SHC.st || SHC.st.gid !== g0.id) SHC.st = { gid: g0.id, created: false, prev: clone(g0.mask) }; return g0; }
+  const it = shcItems(); if (!it) return null;
+  if (it.some(o => o.locked)) { toast('Capa bloqueada: desbloquéala en el panel Capas para recortarla'); return null; }
+  const arr = parentOf(it[0].id); if (!arr || !it.every(o => parentOf(o.id) === arr)) { toast('Los objetos deben estar en el mismo nivel de capas'); return null; }
+  const items = arr.filter(o => S.sel.includes(o.id)); if (!items.length) return null; const b = unionB(items.map(bb)); if (!b || !(b.w > 0 && b.h > 0)) return null;
+  const snap = arr.slice(), sel0 = S.sel.slice(), idx = Math.max(...items.map(o => arr.indexOf(o))), pos = arr.slice(0, idx).filter(o => !items.includes(o)).length, rest = arr.filter(o => !items.includes(o));
+  const g = mk('group', { children: items, mask: mkRect(b.x, b.y, b.w, b.h, { fill: '#000000', stroke: 'none' }), name: 'Recorte', shcrop: 1, fill: 'none', blend: 'normal', op: 1 });
+  rest.splice(pos, 0, g); arr.splice(0, arr.length, ...rest); S.sel = [g.id]; S.nsel = null;
+  SHC.st = { gid: g.id, created: true, arr, snap, sel0 }; return g;
+}
+function shcUnwrap(g) { const arr = parentOf(g.id); if (!arr) return; const i = arr.indexOf(g); arr.splice(i, 1, ...g.children); S.sel = g.children.map(c => c.id); }
+function shcFinish(silent) {
+  const st = SHC.st; SHC.st = null; SHC.drag = null; if (!st) return; const g = top(st.gid); if (!g || !g.mask) return;
+  const m = g.mask, F = unionB(g.children.map(bb)), same = (a, b) => Math.abs(a - b) < .01;
+  const full = F && same(m.cx - m.w / 2, F.x) && same(m.cy - m.h / 2, F.y) && same(m.w, F.w) && same(m.h, F.h);
+  if (st.created && full) { shcUnwrap(g); render(); buildPanel(); return; } /* no se recortó nada: todo queda como estaba */
+  if (!st.created && st.prev && same(st.prev.cx, m.cx) && same(st.prev.cy, m.cy) && same(st.prev.w, m.w) && same(st.prev.h, m.h)) return;
+  commit(); buildPanel(); render(); if (!silent) toast('Recorte aplicado · con Recortar (C) se puede ajustar de nuevo');
+}
+function shcApply() { shcFinish(false); if (S.tool === 'crop') setTool('select'); }
+function shcCancel() {
+  const st = SHC.st; SHC.st = null; SHC.drag = null;
+  if (st) { if (st.created) { st.arr.splice(0, st.arr.length, ...st.snap); S.sel = st.sel0; } else { const g = top(st.gid); if (g) g.mask = st.prev; } }
+  if (S.tool === 'crop') setTool('select'); buildPanel(); render(); toast('Recorte cancelado');
+}
+function shcRemove() { const g = shcGroup(); if (!g) return toast('Elige un recorte hecho con Recortar'); SHC.st = null; shcUnwrap(g); commit(); buildPanel(); render(); toast('Recorte quitado: se ve todo otra vez'); }
+ACT['shc-ok'] = shcApply; ACT['shc-cancel'] = shcCancel; ACT['shc-off'] = shcRemove;
+function shcMove(d, g, w) {
+  const m = g.mask, F = d.F, a = d.m0; let L = a.cx - a.w / 2, R = a.cx + a.w / 2, T = a.cy - a.h / 2, B = a.cy + a.h / 2; const mn = Math.max(.5, Math.min(2 / S.zoom, F.w / 4, F.h / 4));
+  if (d.ch === 'move') { const W = R - L, H = B - T; L = W >= F.w ? L : Math.max(F.x, Math.min(F.x + F.w - W, L + w.x - d.start.x)); T = H >= F.h ? T : Math.max(F.y, Math.min(F.y + F.h - H, T + w.y - d.start.y)); R = L + W; B = T + H; }
+  else {
+    if (d.ch.includes('l')) L = Math.max(F.x, Math.min(R - mn, w.x)); if (d.ch.includes('r')) R = Math.min(F.x + F.w, Math.max(L + mn, w.x));
+    if (d.ch.includes('t')) T = Math.max(F.y, Math.min(B - mn, w.y)); if (d.ch.includes('b')) B = Math.min(F.y + F.h, Math.max(T + mn, w.y));
+  }
+  m.cx = (L + R) / 2; m.cy = (T + B) / 2; m.w = R - L; m.h = B - T;
+}
+function shcOverlay() {
+  if (S.tool !== 'crop') return ''; const X = shcBox(); if (!X) return ''; const F = X.F, s = 1 / S.zoom, h = 5 * s, L = X.x, T = X.y, R = X.x + X.w, B = X.y + X.h;
+  let ghost = ''; /* mientras arrastras se ve, tenue, lo que queda fuera del recorte */
+  if (SHC.drag && X.g && X.g.children.length < 400) { try { const defs = []; const body = X.g.children.map(c => objSvg(c, defs)).join(''); ghost = `<g opacity=".3" pointer-events="none"><defs>${defs.join('')}</defs>${body}</g>`; } catch (e) { ghost = ''; } }
+  const hs = [['l', L, (T + B) / 2], ['r', R, (T + B) / 2], ['t', (L + R) / 2, T], ['b', (L + R) / 2, B], ['tl', L, T], ['tr', R, T], ['bl', L, B], ['br', R, B]].map(([k, x, y]) => `<rect data-shc="${k}" x="${x - h}" y="${y - h}" width="${2 * h}" height="${2 * h}" fill="#fff" stroke="#111" stroke-width="${s}" style="cursor:${k === 'l' || k === 'r' ? 'ew-resize' : k === 't' || k === 'b' ? 'ns-resize' : k === 'tl' || k === 'br' ? 'nwse-resize' : 'nesw-resize'}"/>`).join('');
+  let grid = ''; for (let i = 1; i < 3; i++) grid += `<path d="M${L + (R - L) * i / 3} ${T}V${B}M${L} ${T + (B - T) * i / 3}H${R}" stroke="#fff" stroke-opacity=".6" stroke-width="${s}" fill="none" pointer-events="none"/>`;
+  return `<g transform="translate(${S.ox} ${S.oy}) scale(${S.zoom})">${ghost}<path fill-rule="evenodd" fill="rgba(0,0,0,.45)" d="M${F.x} ${F.y}h${F.w}v${F.h}h${-F.w}z M${L} ${T}h${R - L}v${B - T}h${L - R}z" pointer-events="none"/><rect data-shc="move" x="${L}" y="${T}" width="${R - L}" height="${B - T}" fill="transparent" style="cursor:move"/><rect x="${L}" y="${T}" width="${R - L}" height="${B - T}" fill="none" stroke="#fff" stroke-width="${1.5 * s}" pointer-events="none"/><rect x="${L}" y="${T}" width="${R - L}" height="${B - T}" fill="none" stroke="#111" stroke-width="${.5 * s}" stroke-dasharray="${4 * s} ${4 * s}" pointer-events="none"/>${grid}${hs}</g>`;
+}
+{
+  const _co = cropOverlay; cropOverlay = function () { const r = _co.apply(this, arguments); if (r) return r; try { return shcOverlay(); } catch (e) { console.error(e); return ''; } };
+  const _st = setTool; setTool = function (t) { if (S.tool === 'crop' && t !== 'crop' && SHC.st) shcFinish(true); return _st.apply(this, arguments); };
+  const _bo = buildOpts; buildOpts = function () {
+    const r = _bo.apply(this, arguments);
+    try {
+      if (S.tool === 'crop' && shcBox()) { const o = $('#opts'); o.innerHTML = `<span class="tip">Arrastra las orillas para recortar · arrastra dentro para mover el recorte · no destructivo</span><button class="btn pri" data-a="shc-ok" title="Enter">Aplicar (Enter)</button><button class="btn" data-a="shc-cancel" title="Esc">Cancelar (Esc)</button>${shcGroup() ? '<button class="btn" data-a="shc-off">Quitar recorte</button>' : ''}`; o.classList.remove('tiponly'); if (typeof I18N !== 'undefined' && I18N.lang === 'en') I18N.walk(o); }
+      else if (S.tool === 'crop') { const o = $('#opts'); if (o && !o.children.length) o.textContent = 'Elige una foto, una forma, un texto o un grupo y arrastra sus orillas para recortarlo · no destructivo, se puede ajustar de nuevo'; }
+    } catch (e) { console.error(e); }
+    return r;
+  };
+  cv.addEventListener('pointerdown', e => {
+    if (S.tool !== 'crop' || e.button !== 0 || S.space) return; const ds = e.target.dataset || {};
+    if (ds.shc) { e.stopImmediatePropagation(); e.preventDefault(); const g = shcBegin(); if (!g) { render(); return; } try { cv.setPointerCapture(e.pointerId); } catch (x) { } SHC.drag = { ch: ds.shc, id: g.id, start: evPt(e), m0: clone(g.mask), F: unionB(g.children.map(bb)) }; buildOpts(); render(); return; }
+    if (ds.ch) return; /* tiradores de la foto: los maneja el recorte de fotos */
+    const el = pickTop(e), id = el && el.dataset.id, o = id && top(id);
+    if (o && o.type === 'image' && !e.shiftKey) { if (SHC.st) shcFinish(true); return; } /* una foto: se elige como siempre */
+    if (!o) return;
+    e.stopImmediatePropagation(); if (S.sel.includes(id) && !e.shiftKey) return;
+    if (SHC.st) shcFinish(true);
+    if (e.shiftKey) setSel(S.sel.includes(id) ? S.sel.filter(x => x !== id) : S.sel.concat(id)); else setSel([id]);
+    buildOpts();
+  }, true);
+  window.addEventListener('pointermove', e => { const d = SHC.drag; if (!d) return; const g = top(d.id); if (!g || !g.mask) { SHC.drag = null; return; } shcMove(d, g, evPt(e)); render(); }, true);
+  window.addEventListener('pointerup', () => { if (!SHC.drag) return; SHC.drag = null; render(); buildOpts(); }, true);
+  window.addEventListener('keydown', e => {
+    if (S.tool !== 'crop' || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '') || e.target.isContentEditable) return; const s = selObjs(); if (s.length === 1 && s[0].type === 'image') return;
+    if (e.key === 'Enter') { if (!SHC.st && !shcBox()) return; e.preventDefault(); e.stopPropagation(); shcApply(); }
+    else if (e.key === 'Escape' && SHC.st) { e.preventDefault(); e.stopPropagation(); shcCancel(); }
+  }, true);
+}
+window.__shc = { begin: shcBegin, finish: shcFinish, cancel: shcCancel, remove: shcRemove, move: shcMove, box: shcBox, overlay: shcOverlay, get st() { return SHC.st; } };
+{ const t = TOOLS.find(x => x[0] === 'crop'); if (t) t[1] = 'Recortar: fotos, formas y textos (C)'; }
 /* ================= Pestañas de documentos (como Affinity): cada documento nuevo se abre en su propia pestaña ================= */
 const DOCS = { list: [], cur: 0, n: 0, last: {} };
 /* ----- v142: cada documento tiene identidad única (uid) y pertenece a un módulo; los módulos no comparten documentos ----- */
@@ -25518,7 +25615,7 @@ function icoUser() { return (S.icons || []).map((u, i) => { if (!u || !u.d) retu
 async function icoLoad() {
   if (typeof paper === 'undefined' || !paper.Path) return; const sig = JSON.stringify((S.icons || []).map(u => u && u.d)); if (ICO_FACE && sig === ICO_SIG) return; ICO_SIG = sig;
   try {
-    const buf = icoTTF(icoBuiltIn().concat(icoUser())), f = new FontFace(ICO_FAM, buf); await f.load();
+    const buf = icoTTF(icoBuiltIn().concat(icoUser())), f = new FontFace(ICO_FAM, buf, { weight: '1 1000' }); /* v299: vale para todos los gruesos: en un texto en negrita el navegador ya no «engorda» el icono (se le cerraban los huecos) */ await f.load();
     if (ICO_FACE) document.fonts.delete(ICO_FACE); document.fonts.add(f); ICO_FACE = f; window.__icoTTF = buf;
     try { if (typeof MW_C !== "undefined") MW_C.clear(); /* v297: anchos de antes de cargar la letra nueva (el relleno con figura se pasaba del precio) */ tcache.clear(); allTexts().forEach(t => { if (!t.frame) measureText(t, true); }); } catch (e) { } render();
   } catch (e) { console.error('RS Iconos', e); }
@@ -25579,7 +25676,7 @@ function icoPalRefresh() { if (ICO_PAL && ICO_PAL.isConnected) ICO_PAL.querySele
   /* SVG exportado: la fuente de iconos va dentro del archivo si algún texto la usa */
   const _fi = fontImport; fontImport = function (objs) {
     let s = _fi.apply(this, arguments); try { const has = o => (o.type === 'text' && /[-]/.test(String(o.text || ''))) || (o.children || []).some(has);
-      if (window.__icoTTF && objs.some(has)) { const u = new Uint8Array(window.__icoTTF); let b = ''; for (let i = 0; i < u.length; i += 32768) b += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); s += `<style>@font-face{font-family:'${ICO_FAM}';src:url(data:font/ttf;base64,${btoa(b)}) format('truetype')}</style>`; } } catch (e) { } return s; };
+      if (window.__icoTTF && objs.some(has)) { const u = new Uint8Array(window.__icoTTF); let b = ''; for (let i = 0; i < u.length; i += 32768) b += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); s += `<style>@font-face{font-family:'${ICO_FAM}';font-weight:1 1000;src:url(data:font/ttf;base64,${btoa(b)}) format('truetype')}</style>`; } } catch (e) { } return s; };
   setTimeout(icoLoad, 0);
   window.__icons = { load: icoLoad, insert: icoInsert, fromSel: icoFromSel, pal: icoPal, all: icoAll, ttf: icoTTF, list: ICO_LIST };
 }
@@ -29176,10 +29273,31 @@ window.__regresion = async function () {
             __figLdr.menuOpen(sl); const pop = document.getElementById('ldmpop'); r.pop = !!pop && !!pop.querySelector('.lm.fig') && pop.querySelector('.lm.fig') === pop.querySelector('.lm') && [...pop.querySelectorAll('.pv')].some(x => /(?:[\uE900-\uE9FF]\s*){3}/.test(x.textContent));
             if (!r.pop) r.popInfo = pop ? [...pop.querySelectorAll('.lm')].slice(0, 3).map(b => b.className + '|' + b.textContent).join(' / ') + ' · ' + [...sl.options].slice(0, 3).map(x => x.value + '|' + x.textContent).join(' / ') : 'sin menú';
             __figLdr.menuClose(); r.cerrado = !document.getElementById('ldmpop'); host.remove(); }
+          await __icons.load(); r.peso = [...document.fonts].some(f => f.family.replace(/["']/g, '') === 'RS Iconos' && f.status === 'loaded' && /1000/.test(f.weight)); /* v299: sin negrita falsa */
           r.menu = /value="__fig"/.test(txBarHtml(tt)) && txBarHtml(tt).includes('value="' + tt.ldr + '"');
         } catch (e) { r.err = String(e && e.stack || e); }
         finally { S.objs = o0; S.sel = sel0; S.icons = ic0; tcache.clear(); __icons.load(); render(); buildPanel(); }
-        chk('Relleno con figura: la figura elegida se vuelve letra y se repite entre el plato y el precio', r.ok && r.ch && r.ico && r.same && r.run && r.menu && r.img && r.imgOk && r.imgIco && r.pop && r.cerrado, JSON.stringify(r)); }
+        chk('Relleno con figura: la figura elegida se vuelve letra y se repite entre el plato y el precio', r.ok && r.ch && r.ico && r.same && r.run && r.menu && r.img && r.imgOk && r.imgIco && r.pop && r.cerrado && r.peso, JSON.stringify(r)); }
+      { /* v300: la herramienta Recortar también recorta formas (y varias a la vez): no destructivo, se ajusta de nuevo, Esc cancela, «Quitar recorte» */
+        const r = {}, o0 = S.objs.slice(), sel0 = S.sel.slice(), t0 = S.tool;
+        try {
+          const a = mkRect(1000, 1000, 100, 50, { fill: '#c0392b' }), b = mkRect(1050, 1020, 100, 60, { fill: '#2980b9' }); S.objs.push(a, b); S.sel = [a.id, b.id]; setTool('crop');
+          const X = __shc.box(); r.box = !!X && Math.abs(X.w - 150) < .01 && Math.abs(X.h - 80) < .01; r.ovl = /data-shc="br"/.test(__shc.overlay());
+          const g = __shc.begin(); r.grupo = !!g && g.shcrop === 1 && g.children.length === 2 && S.objs.includes(g) && !S.objs.includes(a) && S.sel[0] === g.id;
+          __shc.move({ ch: 'r', start: { x: 0, y: 0 }, m0: clone(g.mask), F: unionB(g.children.map(bb)) }, g, { x: 1075, y: 0 }); r.corte = Math.abs(g.mask.w - 75) < .01 && Math.abs(g.mask.cx - 1037.5) < .01;
+          __shc.move({ ch: 'r', start: { x: 0, y: 0 }, m0: clone(g.mask), F: unionB(g.children.map(bb)) }, g, { x: 5000, y: 0 }); r.tope = Math.abs(g.mask.w - 150) < .01; /* no pasa de la orilla de lo recortado */
+          __shc.move({ ch: 'r', start: { x: 0, y: 0 }, m0: clone(g.mask), F: unionB(g.children.map(bb)) }, g, { x: 1075, y: 0 });
+          __shc.finish(true); r.aplicado = !__shc.st && S.objs.includes(g) && Math.abs(bb(g).w - 75) < .01;
+          const defs = []; objSvg(g, defs); r.clip = defs.some(d => /<clipPath/.test(d));
+          S.sel = [g.id]; const g2 = __shc.begin(); r.otraVez = g2 === g && __shc.st && !__shc.st.created;
+          __shc.move({ ch: 't', start: { x: 0, y: 0 }, m0: clone(g.mask), F: unionB(g.children.map(bb)) }, g, { x: 0, y: 1040 }); __shc.cancel(); r.cancela = Math.abs(g.mask.h - 80) < .01 && Math.abs(g.mask.w - 75) < .01;
+          S.sel = [g.id]; __shc.remove(); r.quitar = S.objs.includes(a) && S.objs.includes(b) && !S.objs.includes(g);
+          S.sel = [a.id]; setTool('crop'); const g3 = __shc.begin(); __shc.finish(true); r.sinCambio = !!g3 && S.objs.includes(a) && !S.objs.includes(g3);
+          const im = mk('image', { href: '', cx: 0, cy: 0, w: 10, h: 10 }); S.objs.push(im); S.sel = [im.id]; r.foto = !__shc.box(); /* una foto sola sigue con su recorte de siempre */
+          r.ok = true;
+        } catch (e) { r.err = String(e && e.stack || e); }
+        finally { S.objs = o0; S.sel = sel0; setTool(t0 === 'crop' ? 'select' : t0); render(); buildPanel(); }
+        chk('Recortar formas: la herramienta Recortar recorta formas y varias cosas a la vez (no destructivo, se ajusta, Esc cancela, se quita)', r.ok && r.box && r.ovl && r.grupo && r.corte && r.tope && r.aplicado && r.clip && r.otraVez && r.cancela && r.quitar && r.sinCambio && r.foto, JSON.stringify(r)); }
       { /* v295: fotos que quedaban vacías para siempre (33 fotos de un menú): una ficha que no se pudo leer ya no se vuelve '' y Archivo ›
            Recuperar fotos vacías… las trae del archivo guardado (mismo id o mismo nombre) */
         const R = __recFotos, a = mk('image', { href: '', name: 'taco.jpg', cx: 10, cy: 10, w: 40, h: 30 }), b = mk('image', { href: '', name: 'sope.jpg', cx: 60, cy: 10, w: 40, h: 30 }), c = mk('image', { href: '@iabc', name: 'x.jpg', cx: 90, cy: 10, w: 10, h: 10 });
