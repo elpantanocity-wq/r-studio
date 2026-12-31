@@ -351,7 +351,7 @@ body.fw-hot #fw-zone{animation:fwpulse .9s ease-in-out infinite alternate}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v301</small></span>
+    <span class="brand">R <i>Studio</i> <small style="font:600 10px IBM Plex Mono,monospace;background:var(--accent);color:var(--accent-ink);border-radius:4px;padding:1px 5px;vertical-align:middle">v303</small></span>
     <nav class="menubar" id="menubar" role="menubar" aria-label="Menú principal"></nav>
     <span style="flex:1"></span>
     <div class="modes" id="modes" role="tablist" aria-label="Modo de trabajo"><button data-m="maqueta" title="Maqueta: páginas, texto y composición (F1)">Maqueta</button><button data-m="vector" title="Vector: formas y trazados (F2)">Vector</button><button data-m="pixel" title="Píxel: capas, selecciones y pincel (F3)">Píxel</button><button data-m="revelado" title="Revelado: fotos y ajustes (F4)">Revelado</button></div>
@@ -9785,6 +9785,48 @@ Convierte la línea en puntos de texto (de los renglones elegidos, o de todo el 
 Puntos puestos solo en lo que elegiste: se borran uno por uno ⇒ Dots placed only where you selected: delete them one by one
 La línea ahora son puntos sueltos: bórralos uno por uno o elige varios y pulsa Borrar ⇒ The line is now loose dots: delete them one by one or select several and press Delete
 No hay líneas de puntos automáticas aquí (pon el cursor entre el plato y el precio y pulsa Tab) ⇒ No automatic leader lines here (put the cursor between the dish and the price and press Tab)
+Notas ⇒ Notes
+Sin estado ⇒ No status
+Borrador ⇒ Draft
+Por revisar ⇒ To review
+Falta foto ⇒ Photo missing
+Cambiar precios ⇒ Change prices
+Lista ✓ ⇒ Done ✓
+Revisar precios ⇒ Check prices
+Revisar ortografía ⇒ Check spelling
+Cambiar foto ⇒ Change photo
+Confirmar con el cliente ⇒ Confirm with the client
+Exportar PDF ⇒ Export PDF
+Pendientes ⇒ To-do
+Añadir pendiente y pulsa Enter ⇒ Add a to-do and press Enter
+Quitar pendiente ⇒ Remove to-do
+Chinchetas en la página ⇒ Pins on the page
+📌 Poner chincheta ⇒ 📌 Add pin
+📌 Haz clic en la página… ⇒ 📌 Click on the page…
+Ver en el lienzo ⇒ Show on canvas
+Quitar chincheta ⇒ Remove pin
+¿Qué hay que cambiar aquí? ⇒ What needs to change here?
+Marca el sitio exacto de un cambio. Arrástrala para moverla. Solo se ve aquí: no sale al imprimir ni en el PDF. ⇒ Mark the exact spot of a change. Drag it to move it. Only visible here: it is not printed or exported to PDF.
+Todas las páginas ⇒ All pages
+Copiar todas las notas ⇒ Copy all notes
+Ideas, cambios o recordatorios para esta página… ⇒ Ideas, changes or reminders for this page…
+Página anterior ⇒ Previous page
+Página siguiente ⇒ Next page
+Estado de la página ⇒ Page status
+La nota es de esta página ⇒ This note belongs to this page
+Todavía no hay notas ⇒ No notes yet
+Notas copiadas: pégalas donde quieras ⇒ Notes copied: paste them anywhere
+¡Página sin pendientes! ⇒ No to-dos left on this page!
+Haz clic en la página donde va la chincheta · Esc = cancelar ⇒ Click on the page where the pin goes · Esc = cancel
+Haz clic dentro de una página ⇒ Click inside a page
+Ver la nota de esta página ⇒ See this page's note
+editada ahora ⇒ edited just now
++ Revisar precios ⇒ + Check prices
++ Revisar ortografía ⇒ + Check spelling
++ Cambiar foto ⇒ + Change photo
++ Confirmar con el cliente ⇒ + Confirm with the client
++ Exportar PDF ⇒ + Export PDF
+Chincheta sin texto · clic para escribir ⇒ Empty pin · click to write
 `;
 const I18N = (() => {
   const M = new Map(); I18N_RAW.split('\n').forEach(l => { const i = l.indexOf(' ⇒ '); if (i > 0) { const k = l.slice(0, i).trim(), v = l.slice(i + 3).trim(); if (k && v && !M.has(k)) M.set(k, v); } });
@@ -27980,6 +28022,293 @@ async function openPdf(file) {
   applyAcc();
   window.__ap = { THEMES, ACCENTS, current, setTheme, setAccent, getAcc, applyAcc, quick, isDark, dialog, hook };
 }
+/* ================= v303: NOTAS DE CADA PÁGINA =================
+   Pestaña «Notas» (Maqueta y Vector). Cada página guarda su propia nota (p.notas):
+   - una hoja tipo post-it con color, para ideas y cambios
+   - un estado de la página (Borrador, Por revisar, Falta foto, Cambiar precios, Lista)
+   - pendientes con casilla y barra de avance, más atajos típicos del menú
+   - chinchetas numeradas encima de la página (solo se ven en R Studio: no salen al imprimir ni en el PDF)
+   - resumen de todas las páginas y «Copiar todas las notas»
+   Las notas viajan dentro del archivo (en el proyecto de <metadata>) y se pueden deshacer. */
+const NT = { show: true, placing: false, drag: null, focus: null, tmr: 0 };
+const NT_COLS = [['amarillo', '#ffe98a'], ['rosa', '#ffc4d6'], ['verde', '#c9efbf'], ['azul', '#c6e1ff'], ['lila', '#e2d4ff'], ['naranja', '#ffd3a8']];
+const NT_ST = [['', 'Sin estado', '#aab2bd'], ['borr', 'Borrador', '#8f99a6'], ['rev', 'Por revisar', '#e0a020'], ['foto', 'Falta foto', '#d9534f'], ['prec', 'Cambiar precios', '#8e5bd0'], ['ok', 'Lista ✓', '#2e9d5b']];
+const NT_QUICK = ['Revisar precios', 'Revisar ortografía', 'Cambiar foto', 'Confirmar con el cliente', 'Exportar PDF'];
+const ntColor = n => (NT_COLS.find(c => c[0] === (n && n.col)) || NT_COLS[0])[1];
+const ntStOf = n => NT_ST.find(s => s[0] === ((n && n.st) || '')) || NT_ST[0];
+const ntOf = p => { if (!p) return null; const n = p.notas || (p.notas = {}); if (typeof n.txt !== 'string') n.txt = ''; if (!Array.isArray(n.todo)) n.todo = []; if (!Array.isArray(n.pins)) n.pins = []; if (!n.col) n.col = 'amarillo'; if (n.st == null) n.st = ''; return n; };
+const ntHas = p => { const n = p && p.notas; return !!n && (!!(n.txt || '').trim() || (n.todo || []).length > 0 || (n.pins || []).length > 0 || !!n.st); };
+const ntLeft = p => { const n = p && p.notas; return n && n.todo ? n.todo.filter(t => !t.ok).length : 0; };
+/* una página duplicada no debe compartir la misma nota que la original */
+function ntDedupe() { const seen = new Set(); S.pages.forEach(p => { if (p.notas && typeof p.notas === 'object') { if (seen.has(p.notas)) p.notas = JSON.parse(JSON.stringify(p.notas)); seen.add(p.notas); } }); }
+function ntAgo(t) {
+  if (!t) return ''; const s = Math.max(0, (Date.now() - t) / 1000);
+  if (s < 50) return 'editada ahora'; if (s < 3600) return 'editada hace ' + Math.round(s / 60) + ' min'; if (s < 86400) return 'editada hace ' + Math.round(s / 3600) + ' h';
+  try { return 'editada el ' + new Date(t).toLocaleDateString(); } catch (e) { return ''; }
+}
+function ntCommit(now) {
+  clearTimeout(NT.tmr); const go = () => { NT.tmr = 0; S.lastLabel = 'Nota de página'; commit(); ntTabDot(); };
+  if (now) go(); else NT.tmr = setTimeout(go, 700);
+}
+const ntPgLabel = p => (typeof pageLabel === 'function' ? pageLabel(p) : (p.name || 'Página'));
+function ntPanel(body) {
+  ntDedupe(); $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === 'notas'));
+  const p = S.pages[S.pg] || S.pages[0]; if (!p) { body.innerHTML = '<div class="sec"><p class="hint">No hay páginas.</p></div>'; return; }
+  const n = p.notas ? ntOf(p) : { txt: '', todo: [], pins: [], col: 'amarillo', st: '' }, col = ntColor(n), st = ntStOf(n);
+  const done = n.todo.filter(t => t.ok).length, tot = n.todo.length, pct = tot ? Math.round(done / tot * 100) : 0;
+  const regs = S.pages.map((q, i) => [q, i]).filter(([q]) => !q.master);
+  const card = `<div class="sec nt-sec"><div class="nt-head"><span class="nt-pgname" title="La nota es de esta página">✎ ${esc(ntPgLabel(p))}</span>
+      <span class="nt-nav"><button class="ib" data-ntnav="-1" title="Página anterior" aria-label="Página anterior">‹</button><button class="ib" data-ntnav="1" title="Página siguiente" aria-label="Página siguiente">›</button></span></div>
+    <div class="nt-st">${NT_ST.slice(1).map(s => `<button class="nt-chip${s[0] === n.st ? ' on' : ''}" data-ntst="${s[0]}" style="--stc:${s[2]}" title="Estado de la página">${s[1]}</button>`).join('')}</div>
+    <div class="nt-card" style="--ntc:${col}"><div class="nt-tape"></div>
+      <textarea data-nt="txt" spellcheck="true" placeholder="Ideas, cambios o recordatorios para esta página…">${esc(n.txt)}</textarea>
+      <div class="nt-foot"><span class="nt-cols">${NT_COLS.map(c => `<button data-ntcol="${c[0]}" class="${c[0] === n.col ? 'on' : ''}" style="background:${c[1]}" title="Color de la nota: ${c[0]}" aria-label="Color ${c[0]}"></button>`).join('')}</span><span class="nt-at">${ntAgo(n.at)}</span></div></div></div>`;
+  const todo = `<div class="sec nt-sec"><h4>Pendientes${tot ? ` <small>${done} de ${tot}</small>` : ''}</h4>
+    ${tot ? `<div class="nt-bar"><i style="width:${pct}%"></i></div>` : ''}
+    <div class="nt-todo">${n.todo.map((t, i) => `<div class="nt-ti${t.ok ? ' ok' : ''}"><input type="checkbox" data-ntok="${i}" ${t.ok ? 'checked' : ''} aria-label="Hecho"><input type="text" class="nt-tt" data-ntt="${i}" value="${esc(t.t)}"><button class="ib" data-ntdel="${i}" title="Quitar pendiente" aria-label="Quitar pendiente">✕</button></div>`).join('')}</div>
+    <input type="text" class="nt-new" data-nt="new" placeholder="Añadir pendiente y pulsa Enter">
+    <div class="nt-quick">${NT_QUICK.map(q => `<button class="nt-chip" data-ntq="${esc(q)}">+ ${q}</button>`).join('')}</div></div>`;
+  const pins = `<div class="sec nt-sec"><h4>Chinchetas en la página</h4>
+    <div class="row"><button class="btn${NT.placing ? ' on' : ''}" data-nt="pin">📌 ${NT.placing ? 'Haz clic en la página…' : 'Poner chincheta'}</button><label class="lbl"><input type="checkbox" data-nt="show" ${NT.show ? 'checked' : ''}> Ver en el lienzo</label></div>
+    ${n.pins.map((q, i) => `<div class="nt-pin"><span class="nt-num" style="background:${col}">${i + 1}</span><input type="text" data-ntpt="${i}" value="${esc(q.t)}" placeholder="¿Qué hay que cambiar aquí?"><button class="ib" data-ntpd="${i}" title="Quitar chincheta" aria-label="Quitar chincheta">✕</button></div>`).join('')}
+    <p class="hint">Marca el sitio exacto de un cambio. Arrástrala para moverla. Solo se ve aquí: no sale al imprimir ni en el PDF.</p></div>`;
+  const all = `<div class="sec nt-sec"><h4>Todas las páginas</h4><div class="nt-all">${regs.map(([q, i]) => { const m = q.notas, s = ntStOf(m), l = ntLeft(q), first = m && m.txt ? m.txt.trim().split('\n')[0] : '';
+      return `<button class="nt-row${i === S.pg ? ' cur' : ''}" data-ntgo="${i}"><span class="nt-dot" style="background:${ntHas(q) ? ntColor(m) : 'transparent'}"></span><b>${esc(ntPgLabel(q))}</b>${s[0] ? `<em style="--stc:${s[2]}">${s[1]}</em>` : ''}${l ? `<small>${l} pendiente${l > 1 ? 's' : ''}</small>` : ''}<span class="nt-sn">${esc(first.slice(0, 60))}</span></button>`; }).join('')}</div>
+    <div class="row"><button class="btn" data-nt="copy">Copiar todas las notas</button></div></div>`;
+  body.innerHTML = card + todo + pins + all;
+  if (NT.focus) { const f = NT.focus; NT.focus = null; const el = body.querySelector(f); if (el) { el.focus(); if (el.setSelectionRange && el.value != null) { const L = el.value.length; try { el.setSelectionRange(L, L); } catch (e) { } } } }
+}
+function ntAllText() {
+  return S.pages.filter(p => !p.master && ntHas(p)).map(p => { const n = p.notas, s = ntStOf(n), L = ['■ ' + ntPgLabel(p) + (s[0] ? '  [' + s[1] + ']' : '')];
+    if ((n.txt || '').trim()) L.push(n.txt.trim());
+    (n.todo || []).forEach(t => L.push((t.ok ? '  ☑ ' : '  ☐ ') + t.t));
+    (n.pins || []).forEach((q, i) => L.push('  📌' + (i + 1) + ' ' + (q.t || '')));
+    return L.join('\n'); }).join('\n\n');
+}
+function ntTabDot() {
+  const b = document.querySelector('#tabs [data-t="notas"]'); if (!b) return; const p = S.pages[S.pg];
+  b.classList.toggle('nt-has', !!p && ntHas(p)); const l = p ? ntLeft(p) : 0; b.dataset.ntn = l ? String(l) : '';
+}
+function ntOpen(i, focus) { if (i != null && S.pages[i]) S.pg = i; if (!(MODETABS[S.mode] || []).some(t => t[0] === 'notas') && typeof setMode === 'function') setMode('maqueta'); S.tab = 'notas'; NT.focus = focus || null; buildTabs(); buildPanel(); render(); }
+/* ---- pestaña ---- */
+['maqueta', 'vector'].forEach(m => { if (MODETABS[m] && !MODETABS[m].some(t => t[0] === 'notas')) MODETABS[m].push(['notas', 'Notas']); });
+{
+  const _bp = buildPanel;
+  buildPanel = function () { if (S.tab === 'notas') { const r = ntPanel($('#tabbody')); ntTabDot(); return r; } const r = _bp.apply(this, arguments); ntTabDot(); return r; };
+  const _bt = buildTabs; buildTabs = function () { const r = _bt.apply(this, arguments); ntTabDot(); return r; };
+  /* en Páginas, un papelito en cada miniatura que tiene nota (clic = abrir su nota) */
+  const _pp = pagesPanel;
+  pagesPanel = function (body) {
+    const r = _pp.apply(this, arguments);
+    try { body.querySelectorAll('.pgt[data-pi]').forEach(el => { const i = +el.dataset.pi, p = S.pages[i]; if (!ntHas(p)) return; const th = el.querySelector('.pgthumb'); if (!th) return; const l = ntLeft(p), s = ntStOf(p.notas);
+      th.style.position = 'relative'; th.insertAdjacentHTML('beforeend', `<span class="nt-badge" data-ntb="${i}" style="background:${ntColor(p.notas)}" title="Ver la nota de esta página${s[0] ? ' · ' + s[1] : ''}">✎${l ? ' ' + l : ''}${s[0] ? `<i style="background:${s[2]}"></i>` : ''}</span>`); }); } catch (e) { }
+    return r;
+  };
+  const tb = $('#tabbody');
+  tb.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ntb]'); if (b) { e.stopPropagation(); e.preventDefault(); ntOpen(+b.dataset.ntb, 'textarea[data-nt="txt"]'); } }, true);
+  const cur = () => S.pages[S.pg];
+  tb.addEventListener('input', e => {
+    if (S.tab !== 'notas') return; const t = e.target, p = cur(); if (!p || !t.matches) return;
+    if (t.matches('[data-nt="txt"]')) { const n = ntOf(p); n.txt = t.value; n.at = Date.now(); ntCommit(); }
+    else if (t.matches('[data-ntt]')) { const n = ntOf(p), it = n.todo[+t.dataset.ntt]; if (it) { it.t = t.value; n.at = Date.now(); ntCommit(); } }
+    else if (t.matches('[data-ntpt]')) { const n = ntOf(p), it = n.pins[+t.dataset.ntpt]; if (it) { it.t = t.value; n.at = Date.now(); ntCommit(); } }
+  });
+  tb.addEventListener('change', e => {
+    if (S.tab !== 'notas') return; const t = e.target, p = cur(); if (!p || !t.matches) return;
+    if (t.matches('[data-ntok]')) { const n = ntOf(p), it = n.todo[+t.dataset.ntok]; if (it) { it.ok = t.checked; n.at = Date.now(); ntCommit(true); buildPanel(); if (it.ok && n.todo.length && n.todo.every(x => x.ok)) toast('¡Página sin pendientes!'); } }
+    else if (t.matches('[data-nt="show"]')) { NT.show = t.checked; renderOverlay(); }
+  });
+  tb.addEventListener('keydown', e => {
+    if (S.tab !== 'notas') return; const t = e.target; if (!t.matches || e.isComposing) return;
+    if (t.matches('[data-nt="new"]') && e.key === 'Enter') { e.preventDefault(); const v = t.value.trim(); if (!v) return; const n = ntOf(cur()); n.todo.push({ t: v, ok: false }); n.at = Date.now(); ntCommit(true); NT.focus = '[data-nt="new"]'; buildPanel(); }
+    else if (t.matches('[data-ntt]') && e.key === 'Enter') { e.preventDefault(); t.blur(); }
+    if (e.key === 'Escape' && t.blur) t.blur();
+  });
+  tb.addEventListener('click', e => {
+    if (S.tab !== 'notas') return; const b = e.target.closest && e.target.closest('button'); if (!b) return; const p = cur(); if (!p) return; const d = b.dataset;
+    if (d.ntcol) { const n = ntOf(p); n.col = d.ntcol; n.at = Date.now(); ntCommit(true); buildPanel(); renderOverlay(); }
+    else if (d.ntst != null) { const n = ntOf(p); n.st = n.st === d.ntst ? '' : d.ntst; n.at = Date.now(); ntCommit(true); buildPanel(); }
+    else if (d.ntdel != null) { const n = ntOf(p); n.todo.splice(+d.ntdel, 1); n.at = Date.now(); ntCommit(true); buildPanel(); }
+    else if (d.ntq) { const n = ntOf(p); if (!n.todo.some(t => t.t === d.ntq && !t.ok)) n.todo.push({ t: d.ntq, ok: false }); n.at = Date.now(); ntCommit(true); buildPanel(); }
+    else if (d.ntpd != null) { const n = ntOf(p); n.pins.splice(+d.ntpd, 1); n.at = Date.now(); ntCommit(true); buildPanel(); renderOverlay(); }
+    else if (d.ntgo != null) { gotoPage(+d.ntgo); }
+    else if (d.ntnav) { const R = S.pages.map((q, i) => [q, i]).filter(([q]) => !q.master).map(x => x[1]); if (!R.length) return; let k = R.indexOf(S.pg); k = k < 0 ? 0 : Math.max(0, Math.min(R.length - 1, k + (+d.ntnav))); gotoPage(R[k]); }
+    else if (d.nt === 'pin') { ntPlacing(!NT.placing); }
+    else if (d.nt === 'copy') { const s = ntAllText(); if (!s) { toast('Todavía no hay notas'); return; } const ok = () => toast('Notas copiadas: pégalas donde quieras'); try { navigator.clipboard.writeText(s).then(ok, () => { const ta = document.createElement('textarea'); ta.value = s; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); ok(); }); } catch (er) { } }
+  });
+}
+function ntPlacing(on) { NT.placing = !!on; document.body.classList.toggle('nt-placing', NT.placing); if (S.tab === 'notas') buildPanel(); if (NT.placing) toast('Haz clic en la página donde va la chincheta · Esc = cancelar'); }
+/* ---- chinchetas en el lienzo (capa de ayuda, no se exporta) ---- */
+function ntPinsAll() { const L = []; S.pages.forEach((p, pi) => { const n = p.notas; if (n && Array.isArray(n.pins)) n.pins.forEach((q, k) => L.push({ p, pi, k, q })); }); return L; }
+function ntPinHit(e) {
+  if (!NT.show) return null; const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top; let best = null, bd = 16 * 16;
+  ntPinsAll().forEach(h => { const [x, y] = w2s(h.p.x + h.q.x, h.p.y + h.q.y), d = (x - sx) ** 2 + (y - 15 - sy) ** 2; if (d <= bd) { bd = d; best = h; } }); return best;
+}
+function ntOverlay() {
+  if (!NT.show) return ''; let h = '';
+  ntPinsAll().forEach(({ p, q, k }) => { const [x, y] = w2s(p.x + q.x, p.y + q.y), c = ntColor(p.notas), on = NT.drag && NT.drag.q === q;
+    h += `<g data-ntpin="${k}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" style="pointer-events:none"><ellipse cx="1" cy="1" rx="5" ry="2" fill="rgba(0,0,0,.25)"/><path d="M0 0 L-6 -11 L6 -11 Z" fill="#c0392b"/><circle cy="-16" r="${on ? 14 : 12.5}" fill="${c}" stroke="#c0392b" stroke-width="2.5"/><text y="-11.5" text-anchor="middle" font-size="13" font-weight="700" font-family="-apple-system,Helvetica,Arial" fill="#3a2a10">${k + 1}</text></g>`; });
+  return h;
+}
+{ const _ro = renderOverlay; renderOverlay = function () { const r = _ro.apply(this, arguments); try { const x = ntOverlay(); if (x) ovl.insertAdjacentHTML('beforeend', x); } catch (er) { } return r; }; }
+{
+  const tip = document.createElement('div'); tip.id = 'nttip'; tip.style.display = 'none'; document.body.appendChild(tip);
+  const pageAt = w => S.pages.findIndex(p => !p.master && w.x >= p.x && w.x <= p.x + p.w && w.y >= p.y && w.y <= p.y + p.h);
+  cv.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    if (NT.placing) {
+      e.preventDefault(); e.stopImmediatePropagation(); const w = evPt(e); let pi = pageAt(w); if (pi < 0) pi = S.pages.findIndex(p => w.x >= p.x && w.x <= p.x + p.w && w.y >= p.y && w.y <= p.y + p.h);
+      if (pi < 0) { toast('Haz clic dentro de una página'); return; }
+      const p = S.pages[pi], n = ntOf(p); n.pins.push({ x: Math.round((w.x - p.x) * 10) / 10, y: Math.round((w.y - p.y) * 10) / 10, t: '' }); n.at = Date.now(); ntPlacing(false); ntCommit(true);
+      S.pg = pi; S.tab = 'notas'; NT.focus = `[data-ntpt="${n.pins.length - 1}"]`; buildTabs(); buildPanel(); render(); return;
+    }
+    const h = ntPinHit(e); if (!h) return;
+    e.preventDefault(); e.stopImmediatePropagation(); tip.style.display = 'none';
+    NT.drag = { p: h.p, pi: h.pi, k: h.k, q: h.q, sx: e.clientX, sy: e.clientY, x0: h.q.x, y0: h.q.y, moved: false };
+  }, true);
+  window.addEventListener('pointermove', e => {
+    const d = NT.drag;
+    if (d) { const dx = (e.clientX - d.sx) / S.zoom, dy = (e.clientY - d.sy) / S.zoom; if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 3) return; d.moved = true;
+      d.q.x = Math.round(Math.max(0, Math.min(d.p.w, d.x0 + dx)) * 10) / 10; d.q.y = Math.round(Math.max(0, Math.min(d.p.h, d.y0 + dy)) * 10) / 10; renderOverlay(); return; }
+    if (e.target !== cv && !(e.target.closest && e.target.closest('#cv'))) { tip.style.display = 'none'; return; }
+    const h = ntPinHit(e); if (!h) { if (tip.style.display !== 'none') tip.style.display = 'none'; return; }
+    const t = (h.q.t || '').trim() || 'Chincheta sin texto · clic para escribir'; tip.textContent = (h.k + 1) + ' · ' + t; tip.style.background = ntColor(h.p.notas);
+    tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 10) + 'px'; tip.style.display = 'block';
+  });
+  const end = () => { const d = NT.drag; if (!d) return; NT.drag = null; if (d.moved) { d.p.notas.at = Date.now(); ntCommit(true); renderOverlay(); } else ntOpen(d.pi, `[data-ntpt="${d.k}"]`); };
+  window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && NT.placing) { e.preventDefault(); e.stopImmediatePropagation(); ntPlacing(false); } }, true);
+  const st = document.createElement('style'); st.textContent = `
+#tabs [data-t="notas"].nt-has{position:relative}
+#tabs [data-t="notas"].nt-has::after{content:attr(data-ntn);position:absolute;top:2px;right:2px;min-width:7px;height:7px;line-height:13px;border-radius:7px;background:#e0a020;font-size:9px;color:#fff;padding:0}
+#tabs [data-t="notas"].nt-has:not([data-ntn=""])::after{height:13px;min-width:13px;padding:0 3px;top:-3px;right:-3px;box-sizing:border-box}
+.nt-sec h4 small{font-weight:400;opacity:.7;margin-left:6px}
+.nt-head{display:flex;align-items:center;gap:6px;margin-bottom:8px}.nt-pgname{flex:1;font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nt-nav{display:flex;gap:2px}
+.nt-st,.nt-quick{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px}
+.nt-chip{font:inherit;font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer}
+.nt-chip:hover{border-color:var(--accent)}
+.nt-chip.on{background:var(--stc);border-color:var(--stc);color:#fff;font-weight:600}
+.nt-quick{margin:8px 0 0}.nt-quick .nt-chip{font-size:10.5px;opacity:.85}
+.nt-card{position:relative;background:var(--ntc);border-radius:3px 3px 14px 3px;padding:16px 12px 8px;box-shadow:0 1px 2px rgba(0,0,0,.18),0 6px 14px rgba(0,0,0,.14);transform:rotate(-.6deg);margin:6px 2px 4px}
+.nt-tape{position:absolute;top:-8px;left:50%;width:64px;height:18px;margin-left:-32px;background:rgba(255,255,255,.55);box-shadow:0 1px 2px rgba(0,0,0,.12);transform:rotate(2deg)}
+.nt-card textarea{width:100%;box-sizing:border-box;min-height:150px;resize:vertical;border:0;outline:0;background:repeating-linear-gradient(transparent 0 21px,rgba(60,40,0,.13) 21px 22px);background-attachment:local;line-height:22px;font:14px/22px "Marker Felt","Chalkboard SE","Segoe Print",-apple-system,sans-serif;color:#2b2410;padding:0}
+.nt-card textarea::placeholder{color:rgba(43,36,16,.45)}
+.nt-foot{display:flex;align-items:center;gap:6px;margin-top:6px}.nt-at{margin-left:auto;font-size:10.5px;color:rgba(43,36,16,.6)}
+.nt-cols{display:flex;gap:4px}.nt-cols button{width:15px;height:15px;border-radius:50%;border:1px solid rgba(0,0,0,.25);padding:0;cursor:pointer}.nt-cols button.on{outline:2px solid #2b2410;outline-offset:1px}
+.nt-bar{height:6px;border-radius:6px;background:var(--chrome-2);overflow:hidden;margin:2px 0 8px}.nt-bar i{display:block;height:100%;background:#2e9d5b;transition:width .3s}
+.nt-ti{display:flex;align-items:center;gap:6px;margin-bottom:3px}.nt-ti .nt-tt{flex:1;min-width:0;border:1px solid transparent;background:transparent;color:var(--ink);font:inherit;font-size:12.5px;padding:3px 4px;border-radius:4px}
+.nt-ti .nt-tt:hover,.nt-ti .nt-tt:focus{border-color:var(--line);background:var(--field)}
+.nt-ti.ok .nt-tt{text-decoration:line-through;opacity:.55}.nt-ti .ib{opacity:0}.nt-ti:hover .ib{opacity:.7}
+.nt-new{width:100%;box-sizing:border-box;margin-top:4px;border:1px dashed var(--line);background:var(--field);color:var(--ink);border-radius:6px;padding:6px 8px;font:inherit;font-size:12.5px}
+.nt-pin{display:flex;align-items:center;gap:6px;margin:4px 0}.nt-pin input{flex:1;min-width:0;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:5px;padding:4px 6px;font:inherit;font-size:12.5px}
+.nt-num{flex:0 0 20px;height:20px;border-radius:50%;border:2px solid #c0392b;color:#3a2a10;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.nt-all{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
+.nt-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;text-align:left;font:inherit;font-size:12px;border:0;background:transparent;color:var(--ink);padding:6px 6px;border-radius:6px;cursor:pointer}
+.nt-row:hover{background:var(--chrome-2)}.nt-row.cur{background:var(--accent-soft)}
+.nt-row em{font-style:normal;font-size:10px;color:#fff;background:var(--stc);border-radius:999px;padding:1px 6px}.nt-row small{font-size:10.5px;color:#c07a00}
+.nt-sn{flex-basis:100%;padding-left:16px;font-size:11px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nt-sn:empty{display:none}
+.nt-dot{width:10px;height:10px;border-radius:50%;border:1px solid var(--line);flex:0 0 10px}
+.nt-badge{position:absolute;top:-6px;right:-6px;font-size:11px;line-height:1;padding:4px 6px;border-radius:3px 3px 8px 3px;color:#3a2a10;font-weight:700;box-shadow:0 2px 5px rgba(0,0,0,.3);transform:rotate(4deg);cursor:pointer;z-index:2}
+.nt-badge i{position:absolute;bottom:-3px;left:-3px;width:8px;height:8px;border-radius:50%;border:1.5px solid #fff}
+body.nt-placing #cv,body.nt-placing #cv *{cursor:crosshair!important}
+#nttip{position:fixed;z-index:99999;max-width:240px;padding:7px 9px;border-radius:3px 3px 10px 3px;color:#2b2410;font:13px/1.35 "Marker Felt","Chalkboard SE",-apple-system,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none;white-space:pre-wrap}`;
+  document.head.appendChild(st);
+}
+window.__notas = { NT, panel: ntPanel, of: ntOf, has: ntHas, left: ntLeft, text: ntAllText, overlay: ntOverlay, placing: ntPlacing, open: ntOpen, dedupe: ntDedupe };
+/* ================= v302 · Arrastrar fluido y preciso (como Affinity) =================
+   · Mientras arrastras, lo que mueves NO se vuelve a dibujar en cada fotograma: se desliza tal cual (un solo «translate»)
+     y al soltar se dibuja de verdad en su sitio. Antes cada movimiento del ratón rehacía el texto, sus puntos guía y sus fotos.
+   · ⌘ mientras arrastras = sin imán (para dejarlo justo donde quieres, sin que salte a otra orilla).
+   · Junto al cursor se ve la posición X/Y y cuánto lo has movido, en las unidades del documento.
+   · El panel se pone al día una vez por fotograma (antes una vez por cada evento del ratón). */
+const MVF = { on: false, d: null, wraps: [], b0: null, meta: false, sx: 0, sy: 0, synT: 0, enabled: true, frames: 0, float: false, fly: null };
+function mvfEligible(d) {
+  if (!MVF.enabled || !d || d.k !== 'move' || !d.moved || d.copied || !d.ids || !d.ids.length || d.ids.length > 3000) return false;
+  const tops = new Set(S.objs);
+  for (const id of d.ids) { const o = top(id); if (!o || !tops.has(o) || (o.tw && o.tw.m && o.tw.m !== 'none')) return false; } /* dentro de un grupo, o algo que hace fluir el texto alrededor: dibujo normal */
+  if (S.objs.some(o => o.conn)) return false; /* conectores: se recalculan con el dibujo normal */
+  return true;
+}
+function mvfStart(d) {
+  const C = document.getElementById('content'); if (!C) return false; const ids = new Set(d.ids), nodes = [...C.children].filter(n => n.dataset && ids.has(n.dataset.id));
+  if (new Set(nodes.map(n => n.dataset.id)).size !== ids.size) return false;
+  MVF.wraps = nodes.map(n => { const g = document.createElementNS(NS, 'g'); g.setAttribute('data-mvf', '1'); C.insertBefore(g, n); g.appendChild(n); return { g, n }; });
+  MVF.on = true; MVF.d = d; MVF.b0 = bb(d.orig[0]); MVF.frames = 0; MVF.fly = null;
+  /* capa flotante: lo que mueves va en su propia capa y la tarjeta gráfica solo la desliza (el menú de debajo no se vuelve a pintar en cada fotograma) */
+  try {
+    if (MVF.float && !cv.classList.contains('outline') && !S.editing && cv.parentNode) {
+      const fly = document.createElementNS(NS, 'svg'), w = document.getElementById('world');
+      fly.id = 'mvfly'; fly.setAttribute('xmlns', NS); fly.style.cssText = `position:absolute;left:${cv.offsetLeft}px;top:${cv.offsetTop}px;width:${cv.clientWidth}px;height:${cv.clientHeight}px;pointer-events:none;overflow:visible;will-change:transform;z-index:2`;
+      const g = document.createElementNS(NS, 'g'); g.setAttribute('transform', (w && w.getAttribute('transform')) || `translate(${S.ox} ${S.oy}) scale(${S.zoom})`); fly.appendChild(g);
+      MVF.wraps.forEach(x => g.appendChild(x.n)); cv.parentNode.insertBefore(fly, cv.nextSibling); MVF.fly = fly;
+    }
+  } catch (e) { console.error(e); if (MVF.fly) MVF.fly.remove(); MVF.fly = null; MVF.wraps.forEach(x => { if (x.n.parentNode !== x.g) x.g.appendChild(x.n); }); }
+  return true;
+}
+function mvfStop() {
+  if (!MVF.on) return; MVF.wraps.forEach(({ g, n }) => { if (g.parentNode) { g.parentNode.insertBefore(n, g); g.remove(); } else n.remove(); }); if (MVF.fly) { MVF.fly.remove(); MVF.fly = null; }
+  MVF.wraps = []; MVF.on = false; MVF.d = null; mvfHud(null);
+}
+function mvfDelta(d) { const o = top(d.ids[0]); if (!o || !MVF.b0) return null; const b = bb(o); return { dx: b.x - MVF.b0.x, dy: b.y - MVF.b0.y }; }
+/* posición y desplazamiento junto al cursor */
+function mvfHud(d) {
+  let el = document.getElementById('mvhud');
+  if (!d) { if (el) el.hidden = true; return; }
+  if (!el) { el = document.createElement('div'); el.id = 'mvhud'; el.style.cssText = 'position:fixed;z-index:9999;pointer-events:none;font:500 11px/1.35 "IBM Plex Mono",ui-monospace,monospace;color:#fff;background:rgba(20,24,30,.86);border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:4px 7px;white-space:pre;box-shadow:0 4px 14px rgba(0,0,0,.35)'; document.body.appendChild(el); }
+  try {
+    const b = unionB(d.ids.map(top).filter(Boolean).map(bb)), b0 = unionB(d.orig.map(bb)); if (!b || !b0) { el.hidden = true; return; }
+    const pg = S.pages[Math.max(0, S.pg)] || {}, u = typeof pgUnit === 'function' ? pgUnit(pg) : 'px', k = typeof pgUp === 'function' ? pgUp(pg) || 1 : 1, dg = u === 'px' || u === 'pt' ? 1 : u === 'mm' ? 1 : 3;
+    const F = v => (Math.round(v / k * Math.pow(10, dg)) / Math.pow(10, dg)).toFixed(dg), sg = v => (v > 0 ? '+' : v < 0 ? '−' : ' ') + F(Math.abs(v));
+    el.textContent = `X ${F(b.x - (pg.orgX || 0))}  Y ${F(b.y - (pg.orgY || 0))} ${u}\nΔ ${sg(b.x - b0.x)}  ${sg(b.y - b0.y)}${MVF.meta ? '   sin imán' : ''}`;
+    el.style.left = (MVF.sx + 16) + 'px'; el.style.top = (MVF.sy + 18) + 'px'; el.hidden = false;
+  } catch (e) { el.hidden = true; }
+}
+{
+  const _rc = renderContent;
+  renderContent = function () {
+    const d = S.drag;
+    if (MVF.on && d !== MVF.d) mvfStop();
+    if (MVF.on && (d.copied || !d.moved)) mvfStop(); /* p. ej. Alt = copia a mitad del arrastre */
+    if (!MVF.on && mvfEligible(d)) mvfStart(d); /* si no se puede: dibujo normal */
+    if (MVF.on) { const wt = `translate(${S.ox} ${S.oy}) scale(${S.zoom})`, W = document.getElementById('world'); if (W && W.getAttribute('transform') !== wt) W.setAttribute('transform', wt); if (MVF.fly && MVF.fly.firstChild.getAttribute('transform') !== wt) MVF.fly.firstChild.setAttribute('transform', wt); const q = mvfDelta(d); if (q) { if (MVF.fly) MVF.fly.style.transform = `translate(${q.dx * S.zoom}px,${q.dy * S.zoom}px)`; else { const tf = `translate(${q.dx} ${q.dy})`; MVF.wraps.forEach(w => { if (w.g.getAttribute('transform') !== tf) w.g.setAttribute('transform', tf); }); } } MVF.frames++; return; }
+    return _rc.apply(this, arguments);
+  };
+  const _ro = renderOverlay; renderOverlay = function () { const r = _ro.apply(this, arguments); const d = S.drag; if (d && d.k === 'move' && d.moved) mvfHud(d); else mvfHud(null); return r; };
+  const _sp = syncPanel; syncPanel = function () { if (S.drag && S.drag.k === 'move') { if (!MVF.synT) MVF.synT = requestAnimationFrame(() => { MVF.synT = 0; _sp(); }); return; } return _sp.apply(this, arguments); };
+  const _sd = snapDelta; snapDelta = function (b0, dx, dy, T) { if (MVF.meta && S.drag && S.drag.k === 'move' && S.drag.moved) { S.guides = []; return [dx, dy]; } return _sd.apply(this, arguments); };
+  window.addEventListener('pointermove', e => { MVF.meta = !!e.metaKey; MVF.sx = e.clientX; MVF.sy = e.clientY; }, true);
+  const end = () => { if (MVF.on) { mvfStop(); render(); } else { mvfHud(null); requestAnimationFrame(() => { if (!S.drag) renderOverlay(); }); } }; /* el recuadro de selección no se queda dibujado al soltar */
+  window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end); window.addEventListener('blur', end);
+}
+window.__mvf = { st: MVF, eligible: mvfEligible, stop: mvfStop };
+/* v302 · los trazados enormes (vectores calcados, logotipos) ya no se vuelven a escribir en cada fotograma:
+   se recuerda su «d» y solo se rehace si cambia algún punto (huella exacta a la centésima, la misma precisión con que se escribe) */
+{
+  const SD = new WeakMap(), _s2d = segsToD;
+  segsToD = function (subs) {
+    if (!subs || !subs.length) return _s2d.apply(this, arguments);
+    let n = 0; for (const sb of subs) n += sb.segs ? sb.segs.length : 0; if (n < 48) return _s2d.apply(this, arguments);
+    let h1 = subs.length | 0, h2 = 0x811c9dc5 | 0; const R = v => Math.round((v || 0) * 100) | 0;
+    for (const sb of subs) {
+      const s = sb.segs; h1 = (h1 * 31 + (sb.closed ? 7 : 3) + s.length) | 0;
+      for (let i = 0; i < s.length; i++) { const g = s[i], a = R(g.x), b = R(g.y), c = R(g.ix), d = R(g.iy), e = R(g.ox), k = R(g.oy); h1 = (((((((h1 * 31 + a) | 0) * 31 + b) | 0) * 31 + c) | 0) * 31 + d) | 0; h1 = (((h1 * 31 + e) | 0) * 31 + k) | 0; h2 = Math.imul(h2 ^ (a + 3 * b + 5 * c + 7 * d + 11 * e + 13 * k + i), 16777619); }
+    }
+    const c = SD.get(subs); if (c && c.h1 === h1 && c.h2 === h2 && c.n === n) return c.d;
+    const d = _s2d.apply(this, arguments); SD.set(subs, { h1, h2, n, d }); return d;
+  };
+  window.__segsCache = SD;
+}
+/* v302 · recuadro de selección: mientras lo arrastras solo cambia el recuadro, el dibujo del documento no se rehace (salvo si cambia la vista) */
+{
+  let MQV = '';
+  const _rc = renderContent;
+  renderContent = function () {
+    const d = S.drag, v = S.ox + ',' + S.oy + ',' + S.zoom;
+    if (d && d.k === 'marquee' && d.mqDrawn && MQV === v) return;
+    const r = _rc.apply(this, arguments); if (d && d.k === 'marquee') { d.mqDrawn = 1; MQV = v; } return r;
+  };
+}
 /* ================= v93: prueba de regresión — lo ya arreglado no se puede volver a romper =================
    window.__regresion() revisa, sin tocar el documento abierto (trabaja en una copia y la devuelve), todo lo que el
    usuario ya pidió y aprobó. Ejecutarla antes de instalar una versión nueva (docs/ESTADO.md ▸ Antes de instalar).
@@ -29028,7 +29357,7 @@ window.__regresion = async function () {
       const rr = mkRect(pg.x + 50, pg.y + 50, 100, 60, { fill: '#999999', stroke: '#000000', sw: 2 }); S.objs.push(rr); setSel([rr.id]); const bar = vecBar();
       chk('Barra de control Vector: relleno, trazo, terminaciones, guiones, posición y tamaño', /data-vb="fill"/.test(bar) && /data-vb="sw"/.test(bar) && /data-vb="cap"/.test(bar) && /data-vb="dashp"/.test(bar) && /data-vb="bx"/.test(bar) && /data-vb="bh"/.test(bar)); S.objs = S.objs.filter(o => o !== rr);
       const was = S.outline; ACT['vec-outline'](); const on = cv.classList.contains('outline'); ACT['vec-outline'](); chk('Vista de contorno (Ctrl+Y) se activa y se desactiva', on && !cv.classList.contains('outline') && !!S.outline === !!was);
-      chk('Modo Vector: pestañas propias (Estudio, Objeto, Trazo, Formas, Transformar, Color, Capas, IA)', MODETABS.vector.map(x => x[0]).join() === 'studio,props,text,fx,vstroke,vpf,vxf,color,layers,ai'); S.objs.length > n0 && (S.objs.length = n0); S.sel = []; render(); }
+      chk('Modo Vector: pestañas propias (Estudio, Objeto, Trazo, Formas, Transformar, Color, Capas, IA)', MODETABS.vector.map(x => x[0]).join() === 'studio,props,text,fx,vstroke,vpf,vxf,color,layers,ai,notas' /* v303: + Notas */); S.objs.length > n0 && (S.objs.length = n0); S.sel = []; render(); }
     { /* v119: biblioteca moderna de texturas, patrones y mallas */
       const T = window.__texmod, X = window.__tex, kt = Object.keys(T.TXK), kp = Object.keys(T.TXP), km = Object.keys(T.TXM);
       let flat = '', bad = '';
@@ -29299,6 +29628,51 @@ window.__regresion = async function () {
         } catch (e) { r.err = String(e && e.stack || e); }
         finally { S.objs = o0; S.sel = sel0; S.icons = ic0; tcache.clear(); __icons.load(); render(); buildPanel(); }
         chk('Relleno con figura: la figura elegida se vuelve letra y se repite entre el plato y el precio', r.ok && r.ch && r.ico && r.same && r.run && r.menu && r.img && r.imgOk && r.imgIco && r.pop && r.cerrado && r.peso, JSON.stringify(r)); }
+      { /* v303: notas de cada página: pestaña «Notas» con post-it, estado, pendientes, chinchetas en el lienzo (no se exportan) y resumen; viajan en el archivo */
+        const r = {}, P0 = JSON.parse(JSON.stringify(S.pages)), pg0 = S.pg, tab0 = S.tab, mode0 = S.mode, vw0 = [S.zoom, S.ox, S.oy], H0 = [H.a.slice(), H.i, (H.l || []).slice()];
+        try {
+          if (typeof setMode === 'function' && S.mode !== 'maqueta') setMode('maqueta');
+          S.pages.push(mkPage(400, 300, '')); relayout(); const i = S.pages.length - 1, p = S.pages[i]; S.pg = i;
+          r.tab = MODETABS.maqueta.some(t => t[0] === 'notas'); S.tab = 'notas'; buildTabs(); buildPanel();
+          const body = $('#tabbody'), ta = body.querySelector('textarea[data-nt="txt"]'); r.panel = !!ta;
+          ta.value = 'Cambiar el precio del taco'; ta.dispatchEvent(new Event('input', { bubbles: true })); r.txt = p.notas && p.notas.txt === 'Cambiar el precio del taco';
+          const nw = body.querySelector('[data-nt="new"]'); nw.value = 'Revisar foto'; nw.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); r.todo = p.notas.todo.length === 1 && !p.notas.todo[0].ok;
+          const ck = $('#tabbody').querySelector('[data-ntok="0"]'); ck.checked = true; ck.dispatchEvent(new Event('change', { bubbles: true })); r.ok = p.notas.todo[0].ok === true;
+          $('#tabbody').querySelector('[data-ntst="rev"]').click(); r.st = p.notas.st === 'rev';
+          $('#tabbody').querySelector('[data-ntcol="verde"]').click(); r.col = p.notas.col === 'verde';
+          /* chincheta: clic en la página con «Poner chincheta» */
+          __notas.placing(true); fitPage(); render(); const [sx, sy] = w2s(p.x + 100, p.y + 80), R = cv.getBoundingClientRect();
+          cv.dispatchEvent(new PointerEvent('pointerdown', { clientX: R.left + sx, clientY: R.top + sy, button: 0, bubbles: true, cancelable: true }));
+          window.dispatchEvent(new PointerEvent('pointerup', { clientX: R.left + sx, clientY: R.top + sy, button: 0 }));
+          r.pin = p.notas.pins.length === 1 && Math.abs(p.notas.pins[0].x - 100) < 2 && !NT.placing && S.objs.every(o => o.type !== 'path' || o.name !== 'x');
+          renderOverlay(); r.lienzo = !!ovl.querySelector('[data-ntpin="0"]');
+          r.export = !(typeof docSvgText === 'function' ? docSvgText() : '').includes('data-ntpin');
+          /* página duplicada: su nota no es la misma */
+          const cp = JSON.parse(JSON.stringify(p)); cp.notas = p.notas; S.pages.push(cp); __notas.dedupe(); r.dup = cp.notas !== p.notas && cp.notas.txt === p.notas.txt; S.pages.pop();
+          r.guarda = snapshot().includes('Cambiar el precio del taco'); r.resumen = __notas.text().includes('☑ Revisar foto') && __notas.text().includes('[Por revisar]');
+          S.tab = 'pages'; buildTabs(); buildPanel(); r.badge = !!$('#tabbody').querySelector(`[data-ntb="${i}"]`);
+          r.okAll = true;
+        } catch (e) { r.err = String(e && e.stack || e); }
+        finally { __notas.placing(false); clearTimeout(NT.tmr); S.pages = P0; relayout(); S.pg = pg0; [S.zoom, S.ox, S.oy] = vw0; H.a = H0[0]; H.i = H0[1]; H.l = H0[2]; updUndo(); S.tab = tab0; if (typeof setMode === 'function' && S.mode !== mode0) setMode(mode0); buildTabs(); buildPanel(); render(); }
+        chk('Notas de cada página: post-it, estado, pendientes, chinchetas en el lienzo (no se exportan), resumen y se guardan en el archivo', r.okAll && r.tab && r.panel && r.txt && r.todo && r.ok && r.st && r.col && r.pin && r.lienzo && r.export && r.dup && r.guarda && r.resumen && r.badge, JSON.stringify(r)); }
+      { /* v302: arrastrar fluido: lo que mueves se desliza sin redibujarse en cada fotograma, al soltar queda en su sitio y dibujado de verdad;
+           los trazados enormes no se reescriben si no cambian; ⌘ = sin imán; posición junto al cursor */
+        const r = {}, pg = S.pages[0], kz = [S.zoom, S.ox, S.oy, S.tool], o0 = S.objs.slice();
+        try {
+          const big = mkPath([{ closed: true, segs: Array.from({ length: 200 }, (_, i) => seg(pg.x + 50 + 40 * Math.cos(i / 31.8), pg.y + 50 + 40 * Math.sin(i / 31.8), 0, 0, 0, 0, false)) }], { fill: '#123456' });
+          const d1 = segsToD(big.subs), d2 = segsToD(big.subs); r.cache = d1 === d2 && __segsCache.has(big.subs); big.subs[0].segs[100].x += 5; r.cambia = segsToD(big.subs) !== d1;
+          setTool('select'); S.zoom = 1; S.ox = 40 - pg.x; S.oy = 40 - pg.y; const sm = mkRect(pg.x + 150, pg.y + 300, 60, 40, { fill: '#2a9d8f' }); S.objs.push(sm); S.sel = []; render(); if (window.__rs && __rs.renderNow) __rs.renderNow(); await wait(40);
+          const R = cv.getBoundingClientRect(), sc = (x, y) => { const [a, b] = w2s(x, y); return [R.left + a, R.top + b]; }, pe = (t, x, y, b, m) => new PointerEvent(t, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, buttons: b, pointerId: 1, isPrimary: true, pointerType: 'mouse', metaKey: !!m });
+          const [x0, y0] = sc(pg.x + 180, pg.y + 320), el = document.elementFromPoint(x0, y0); (el || cv).dispatchEvent(pe('pointerdown', x0, y0, 1)); await wait(260);
+          for (let i = 1; i <= 6; i++) { cv.dispatchEvent(pe('pointermove', x0 + 10 * i, y0 + 5 * i, 1, true)); await wait(30); }
+          r.desliza = __mvf.st.on && __mvf.st.frames > 0 && document.querySelectorAll('[data-mvf]').length === 1; const hud = document.getElementById('mvhud'); r.hud = !!hud && !hud.hidden && /Δ/.test(hud.textContent);
+          cv.dispatchEvent(pe('pointerup', x0 + 60, y0 + 30, 0)); window.dispatchEvent(pe('pointerup', x0 + 60, y0 + 30, 0)); await wait(60);
+          r.suelta = !__mvf.st.on && !document.querySelector('[data-mvf]') && Math.abs(sm.cx - (pg.x + 180 + 60)) < .01 && Math.abs(sm.cy - (pg.y + 320 + 30)) < .01; /* con ⌘ no se pegó a nada: exactamente 60 × 30 */
+          const node = [...document.getElementById('content').children].find(n => n.dataset && n.dataset.id === sm.id); r.dibujo = !!node && Math.abs(+node.getAttribute('x') - (pg.x + 210)) < .01;
+          r.ok = true;
+        } catch (e) { r.err = String(e && e.stack || e); }
+        finally { __mvf.stop(); S.objs = o0; S.sel = []; [S.zoom, S.ox, S.oy] = kz; setTool(kz[3]); render(); }
+        chk('Arrastrar fluido: lo que mueves se desliza sin redibujarse, al soltar queda exacto; ⌘ sin imán; trazados grandes no se reescriben', r.ok && r.cache && r.cambia && r.desliza && r.hud && r.suelta && r.dibujo, JSON.stringify(r)); }
       { /* v301: cada archivo recuerda su carpeta: las pestañas guardan archivo y carpeta al cerrar la app, y una copia («#4», «new …») usa la carpeta de su mismo menú */
         const r = {}, G = __guardar, ks = ['rs-np:Zaktun_Bar.svg', 'rs-np:Zaktun_Bar #4.svg', 'rs-ddir:Zmezcalito_menu.svg'], old = ks.map(k => localStorage.getItem(k));
         try {
